@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(94);
+select plan(99);
 
 -- RF-07 etapa B: elegir tecnico al reservar (CA-07 a CA-09): ficha y adicional del tecnico, asignacion desde la
 -- pre-reserva, liberacion al caducar o cancelar, reprogramar y credito automatico al reemplazar.
@@ -103,6 +103,7 @@ $$;
 select has_table('public', 'tecnico_ficha', 'existe tecnico_ficha');
 select has_column('public', 'asignacion_sesion', 'elegida_por_cliente', 'la asignacion sabe si la eligio el cliente');
 select has_column('public', 'asignacion_sesion', 'adicional_cobrado', 'y cuanto adicional se cobro');
+select has_column('public', 'asignacion_sesion', 'concepto_precio', 'y el concepto exacto de su linea en el precio');
 
 -- Ficha (CA-07): el propio tecnico o el administrador; el adicional solo por RF-20.
 set local role authenticated;
@@ -242,10 +243,13 @@ select is(public.t_n('asignacion_cambiada', '000000000005'), 0, 'sin avisar mien
 -- Reemplazar al elegido: credito por la diferencia (decision 10) y aviso al cliente
 insert into public.asignacion_sesion (id_reserva, id_personal, id_especialista, inicio, fin, elegida_por_cliente, adicional_cobrado)
   select id, '00000000-0000-0000-0000-0000000000e1', (select id from fn), inicio, fin_buffer, true, 20 from public.reserva where id = 'bb000000-0000-0000-0000-000000000007';
-insert into public.asignacion_sesion (id_reserva, id_personal, id_especialista, inicio, fin, elegida_por_cliente, adicional_cobrado)
-  select id, '00000000-0000-0000-0000-0000000000e2', (select id from fn), inicio, fin_buffer, true, 6 from public.reserva where id = 'bb000000-0000-0000-0000-000000000008';
+insert into public.asignacion_sesion (id_reserva, id_personal, id_especialista, inicio, fin, elegida_por_cliente, adicional_cobrado, concepto_precio)
+  select id, '00000000-0000-0000-0000-0000000000e2', (select id from fn), inicio, fin_buffer, true, 6,
+         'Adicional de Teresa Tecnica (Ingeniero de sonido)' from public.reserva where id = 'bb000000-0000-0000-0000-000000000008';
 insert into public.asignacion_sesion (id_reserva, id_personal, id_especialista, inicio, fin, elegida_por_cliente, adicional_cobrado)
   select id, '00000000-0000-0000-0000-0000000000e1', (select id from fn), inicio, fin_buffer, true, 20 from public.reserva where id = 'bb000000-0000-0000-0000-000000000009';
+update public.reserva set precio = '{"lineas":[{"concepto":"Adicional de Teresa Tecnica (Ingeniero de sonido)","cantidad":"1","unidad":"fijo","monto":"6.00"},{"concepto":"Sala","cantidad":"1","unidad":"fijo","monto":"94.00"}],"recargos":[],"total":"100.00","anticipo":"50.00","impuesto":{"porcentaje":"18.00","incluido":true,"base":"84.75","monto":"15.25"},"porcentaje_adelanto":"50.00"}'::jsonb
+  where id = 'bb000000-0000-0000-0000-000000000008';
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated"}', true);
 select alike(public.t_asig('bb000000-0000-0000-0000-000000000007',
@@ -270,6 +274,9 @@ select is((select count(*)::int from public.credito where id_reserva = 'bb000000
 select is(public.t_asig('bb000000-0000-0000-0000-000000000008',
   '[{"id_personal":"00000000-0000-0000-0000-0000000000e1","id_especialista":"' || (select id from fn) || '"}]'), 'sin error', 'reemplazo por uno mas caro');
 select is((select count(*)::int from public.credito where id_reserva = 'bb000000-0000-0000-0000-000000000008'), 0, 'no hay credito');
+select is((select precio ->> 'total' from public.reserva where id = 'bb000000-0000-0000-0000-000000000008'),
+          (select total::text from public.reserva where id = 'bb000000-0000-0000-0000-000000000008'),
+  'el reemplazo nunca sube el total: el que entra cobra a lo mas lo del reemplazado y el precio sigue cuadrando');
 select is(public.t_n('tecnico_reemplazado', '000000000008'), 1, 'pero el cliente igual se entera');
 select is(public.t_asig('bb000000-0000-0000-0000-000000000009', '[]'), 'sin error', 'quitar al elegido sin reemplazo');
 select is((select monto::text from public.credito where id_reserva = 'bb000000-0000-0000-0000-000000000009'), '20.00', 'devuelve todo el adicional');
@@ -293,8 +300,9 @@ insert into public.reserva_especialista (id_reserva, id_especialista, monto_fijo
 insert into public.cuota (id_reserva, hito, monto, estado, pagado) values
   ('bb000000-0000-0000-0000-00000000000a', 'al_reservar', 50, 'pagada', 50),
   ('bb000000-0000-0000-0000-00000000000a', 'al_terminar', 50, 'pendiente', 0);
-insert into public.asignacion_sesion (id_reserva, id_personal, id_especialista, inicio, fin, elegida_por_cliente, adicional_cobrado)
-  select id, '00000000-0000-0000-0000-0000000000e1', (select id from fn), inicio, fin_buffer, true, 20 from public.reserva where id = 'bb000000-0000-0000-0000-00000000000a';
+insert into public.asignacion_sesion (id_reserva, id_personal, id_especialista, inicio, fin, elegida_por_cliente, adicional_cobrado, concepto_precio)
+  select id, '00000000-0000-0000-0000-0000000000e1', (select id from fn), inicio, fin_buffer, true, 20,
+         'Adicional de Tomas Tecnico (Ingeniero de sonido)' from public.reserva where id = 'bb000000-0000-0000-0000-00000000000a';
 update public.reserva set precio = '{"lineas":[{"concepto":"Adicional de Tomas Tecnico (Ingeniero de sonido)","cantidad":"1","unidad":"fijo","monto":"20.00"},{"concepto":"Sala","cantidad":"1","unidad":"fijo","monto":"80.00"}],"recargos":[],"total":"100.00","anticipo":"50.00","impuesto":{"porcentaje":"18.00","incluido":true,"base":"84.75","monto":"15.25"},"porcentaje_adelanto":"50.00"}'::jsonb
   where id = 'bb000000-0000-0000-0000-00000000000a';
 set local role authenticated;
@@ -305,6 +313,26 @@ select is((select count(*)::int from public.credito where id_reserva = 'bb000000
 select is((select monto::text || '/' || estado from public.cuota where id_reserva = 'bb000000-0000-0000-0000-00000000000a' and hito = 'al_terminar') || '/' ||
           (select total::text from public.reserva where id = 'bb000000-0000-0000-0000-00000000000a'), '30.00/pendiente/80.00',
   'el saldo baja 20 y el total tambien');
+
+-- El tecnico edita su nombre tras reservar: la linea del precio se halla por el concepto guardado, no por el nombre actual.
+select pg_temp.mk('00000000000b', 'Sala C', 'c1', '2099-04-22 10:00-05', 'confirmada');
+insert into public.cuota (id_reserva, hito, monto, estado, pagado) values ('bb000000-0000-0000-0000-00000000000b', 'al_reservar', 100, 'pagada', 100);
+insert into public.asignacion_sesion (id_reserva, id_personal, id_especialista, inicio, fin, elegida_por_cliente, adicional_cobrado, concepto_precio)
+  select id, '00000000-0000-0000-0000-0000000000e1', (select id from fn), inicio, fin_buffer, true, 20,
+         'Adicional de Tomas Tecnico (Ingeniero de sonido)' from public.reserva where id = 'bb000000-0000-0000-0000-00000000000b';
+update public.reserva set precio = '{"lineas":[{"concepto":"Adicional de Tomas Tecnico (Ingeniero de sonido)","cantidad":"1","unidad":"fijo","monto":"20.00"},{"concepto":"Sala","cantidad":"1","unidad":"fijo","monto":"80.00"}],"recargos":[],"total":"100.00","anticipo":"50.00","impuesto":{"porcentaje":"18.00","incluido":true,"base":"84.75","monto":"15.25"},"porcentaje_adelanto":"50.00"}'::jsonb
+  where id = 'bb000000-0000-0000-0000-00000000000b';
+update public.usuario set nombre = 'Tomas Renombrado' where id = '00000000-0000-0000-0000-0000000000e1';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated"}', true);
+select is(public.t_asig('bb000000-0000-0000-0000-00000000000b',
+  '[{"id_personal":"00000000-0000-0000-0000-0000000000e2","id_especialista":"' || (select id from fn) || '"}]'), 'sin error', 'reemplazar tras cambiar el nombre del tecnico');
+reset role;
+select is((select precio ->> 'total' from public.reserva where id = 'bb000000-0000-0000-0000-00000000000b'),
+          (select total::text from public.reserva where id = 'bb000000-0000-0000-0000-00000000000b'),
+  'con el nombre cambiado, el total del precio sigue siendo el de la reserva');
+select is((select count(*)::int from public.reserva where id = 'bb000000-0000-0000-0000-00000000000b' and precio::text like '%Tomas%'), 0,
+  'y la linea del reemplazado salio del precio');
 
 -- Punto 7: lo publico no revela el rol ni la agenda de cualquiera.
 set local role authenticated;

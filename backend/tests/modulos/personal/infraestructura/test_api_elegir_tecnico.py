@@ -645,6 +645,66 @@ async def test_reemplazar_al_elegido_pide_confirmar_y_da_credito_y_aviso(
     sql("delete from public.notificacion where datos ->> 'id_reserva' = %s", id_reserva)
 
 
+async def test_reemplazar_por_uno_mas_caro_nunca_sube_el_total(
+    cliente: AsyncClient,
+    administrador: UsuarioDePrueba,
+    tecnico: UsuarioDePrueba,
+    tecnico_b: UsuarioDePrueba,
+    cliente_a: UsuarioDePrueba,
+    sala: str,
+    voces: str,
+    dia: str,
+    sql: Ejecutar,
+) -> None:
+    adicional(sql, tecnico, "10.00", "5.00")  # 30.00 por 2 h
+    adicional(sql, tecnico_b, "2.00", "1.00")  # 6.00 por 2 h
+    ingeniero = id_de(sql, INGENIERO)
+    r = await reservar_con(cliente, cliente_a, sala, voces, [pedido(tecnico_b, ingeniero)])
+    id_reserva = r.json()["id"]
+    sql("update public.reserva set estado = 'confirmada' where id = %s", UUID(id_reserva))
+    pagar(sql, id_reserva)
+    total_antes = sql("select total from public.reserva where id = %s", UUID(id_reserva))[0][0]
+    ok = await put_confirmado(cliente, id_reserva, [pedido(tecnico, ingeniero)], administrador)
+    assert ok.status_code == 200, ok.text
+    assert sql("select total from public.reserva where id = %s", UUID(id_reserva)) == [
+        (total_antes,)
+    ]  # el estudio absorbe el exceso
+    vista = await cliente.get(f"/api/v1/reservas/{id_reserva}", headers=con(cliente_a))
+    assert Decimal(vista.json()["precio"]["total"]) == total_antes
+    assert sql("select count(*) from public.credito where id_reserva = %s", UUID(id_reserva)) == [
+        (0,)
+    ]
+    sql("delete from public.notificacion where datos ->> 'id_reserva' = %s", id_reserva)
+
+
+async def test_reemplazar_tras_cambiar_el_nombre_del_tecnico_mantiene_el_precio_cuadrado(
+    cliente: AsyncClient,
+    administrador: UsuarioDePrueba,
+    tecnico: UsuarioDePrueba,
+    tecnico_b: UsuarioDePrueba,
+    cliente_a: UsuarioDePrueba,
+    sala: str,
+    voces: str,
+    dia: str,
+    sql: Ejecutar,
+) -> None:
+    adicional(sql, tecnico, "10.00", "5.00")  # 30.00 por 2 h
+    ingeniero = id_de(sql, INGENIERO)
+    r = await reservar_con(cliente, cliente_a, sala, voces, [pedido(tecnico, ingeniero)])
+    id_reserva = r.json()["id"]
+    sql("update public.reserva set estado = 'confirmada' where id = %s", UUID(id_reserva))
+    pagar(sql, id_reserva)
+    sql("update public.usuario set nombre = 'Nombre editado' where id = %s", tecnico.id)
+    ok = await put_confirmado(cliente, id_reserva, [pedido(tecnico_b, ingeniero)], administrador)
+    assert ok.status_code == 200, ok.text
+    vista = await cliente.get(f"/api/v1/reservas/{id_reserva}", headers=con(cliente_a))
+    total = sql("select total from public.reserva where id = %s", UUID(id_reserva))[0][0]
+    precio = vista.json()["precio"]
+    assert Decimal(precio["total"]) == total
+    assert not [x for x in precio["lineas"] if x["concepto"].startswith("Adicional de")]
+    sql("delete from public.notificacion where datos ->> 'id_reserva' = %s", id_reserva)
+
+
 async def test_reprogramar_tras_reemplazar_no_devuelve_otra_vez_el_adicional(
     cliente: AsyncClient,
     administrador: UsuarioDePrueba,
