@@ -5,6 +5,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
+from pydantic import AwareDatetime
 
 from bugalu.compartido.autenticacion import obtener_claims
 from bugalu.compartido.base_datos import transaccion_con_identidad
@@ -61,8 +62,8 @@ def _hoy() -> date:
 async def listar_tecnicos(
     request: Request,
     claims: Claims,
-    inicio: Annotated[datetime | None, Query()] = None,
-    fin: Annotated[datetime | None, Query()] = None,
+    inicio: Annotated[AwareDatetime | None, Query()] = None,
+    fin: Annotated[AwareDatetime | None, Query()] = None,
     id_reserva: Annotated[UUID | None, Query()] = None,
 ) -> list[e.Tecnico]:
     async with transaccion_con_identidad(request.app.state.pool, claims) as conexion:

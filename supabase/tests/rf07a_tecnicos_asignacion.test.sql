@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(63);
+select plan(72);
 
 -- RF-07 etapa A: funciones cobrables, tecnicos y asignacion a sesiones de sala (CA-01 a CA-06, CA-13).
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data)
@@ -79,6 +79,8 @@ select lives_ok($$insert into public.especialista (nombre, monto_fijo, monto_var
   'el administrador crea una funcion sin montos');
 select throws_ok($$insert into public.especialista (nombre, monto_fijo, monto_variable, unidad) values ('Con monto', 10, 0, 'hora')$$, '42501', null,
   'los montos de una funcion nueva no se escriben directo (sensibles)');
+select throws_ok($$insert into public.especialista (nombre, monto_fijo, monto_variable, unidad, cobrable) values ('Cobrable directa', 0, 0, 'lapso_30', true)$$,
+  '42501', null, 'una cobrable solo nace por vista previa y confirmacion (RF-20)');
 select throws_ok($$update public.especialista set cobrable = true where nombre = 'Operador de mezcla'$$, '42501', null, 'cobrable es sensible: sin update directo');
 select throws_ok($$update public.especialista set monto_fijo = 5 where nombre = 'Operador de mezcla'$$, '42501', null, 'el monto sigue siendo sensible');
 
@@ -214,7 +216,7 @@ update public.reserva set estado = 'cancelada', motivo_cancelacion = 'administra
 select is((select count(*)::int from public.asignacion_sesion where id_reserva = 'aa000000-0000-0000-0000-000000000009'), 0, 'al cancelar la reserva se liberan');
 select is(public.t_n('asignacion_quitada', '000000000009'), 1, 'y se avisa');
 update public.reserva set estado = 'pre_reservada' where id = 'aa000000-0000-0000-0000-000000000008';
-select is((select count(*)::int from public.asignacion_sesion where id_reserva = 'aa000000-0000-0000-0000-000000000008'), 0, 'si deja de estar confirmada, se liberan');
+select is((select count(*)::int from public.asignacion_sesion where id_reserva = 'aa000000-0000-0000-0000-000000000008'), 1, 'volver a pre_reservada no libera: solo la cancelacion');
 
 -- Lectura (CA-06)
 set local role authenticated;
@@ -234,11 +236,43 @@ set local role anon;
 select throws_ok($$select * from public.asignaciones_de_reserva('aa000000-0000-0000-0000-000000000001')$$, '42501', null, 'anon no llama a la funcion');
 reset role;
 
+-- Choque inverso: una asesoria no se agenda ni se reprograma sobre una sesion de sala del mismo profesional.
+alter table public.reserva disable trigger reserva_asesoria_valida;
+select throws_ok($$insert into public.reserva (id, tipo, id_cliente, id_profesional, inicio, fin, total, estado, vence_pago)
+  values ('aa000000-0000-0000-0000-0000000000b1', 'asesoria', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000ad',
+  '2099-03-03 10:30-05', '2099-03-03 11:00-05', 50, 'confirmada', '2099-01-01')$$, '23P01', null,
+  'agendar una asesoria sobre la asignacion del profesional se rechaza');
+select throws_ok($$insert into public.reserva (id, tipo, id_cliente, id_profesional, inicio, fin, total, estado, vence_pago)
+  values ('aa000000-0000-0000-0000-0000000000b2', 'asesoria', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000ad',
+  '2099-03-03 11:00-05', '2099-03-03 11:30-05', 50, 'confirmada', '2099-01-01')$$, '23P01', null,
+  'el margen de la sesion de sala tambien cuenta');
+select lives_ok($$insert into public.reserva (id, tipo, id_cliente, id_profesional, inicio, fin, total, estado, vence_pago)
+  values ('aa000000-0000-0000-0000-0000000000b3', 'asesoria', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000ad',
+  '2099-03-03 12:00-05', '2099-03-03 12:30-05', 50, 'confirmada', '2099-01-01')$$, 'fuera de la sesion y su margen si se agenda');
+select throws_ok($$update public.reserva set inicio = '2099-03-03 10:00-05', fin = '2099-03-03 10:30-05'
+  where id = 'aa000000-0000-0000-0000-0000000000b3'$$, '23P01', null, 'reprogramar sobre la asignacion tambien se rechaza');
+alter table public.reserva enable trigger reserva_asesoria_valida;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated"}', true);
+select is((select count(*)::int from public.ocupacion_profesional('00000000-0000-0000-0000-0000000000ad', '2099-03-03 00:00-05', '2099-03-04 00:00-05')
+  where inicio = '2099-03-03 10:00-05' and fin = '2099-03-03 11:30-05'), 1, 'la disponibilidad marca la sesion de sala (con su margen) como ocupada');
+reset role;
+
+-- Una sesion en curso conserva a su tecnico aunque deje el personal; las futuras se liberan con aviso.
+select pg_temp.mk('0000000000c0', 'Sala B', date_trunc('hour', now()) - interval '1 hour', 2);
+insert into public.asignacion_sesion (id_reserva, id_personal, id_especialista, inicio, fin)
+  select id, '00000000-0000-0000-0000-0000000000e2', 'ef000000-0000-0000-0000-000000000001', inicio, fin_buffer
+  from public.reserva where id = 'aa000000-0000-0000-0000-0000000000c0';
+
 -- Un tecnico que deja el personal pierde funciones y asignaciones futuras.
 update public.usuario set rol = 'cliente' where id = '00000000-0000-0000-0000-0000000000e1';
 select is((select count(*)::int from public.tecnico_funcion where id_personal = '00000000-0000-0000-0000-0000000000e1')
   + (select count(*)::int from public.asignacion_sesion where id_personal = '00000000-0000-0000-0000-0000000000e1'), 0,
   'al bajar el rol se quitan funciones y asignaciones futuras');
+select is(public.t_n('asignacion_quitada', '000000000004'), 1, 'y se avisa de cada sesion futura que se libera');
+update public.usuario set rol = 'cliente' where id = '00000000-0000-0000-0000-0000000000e2';
+select is((select count(*)::int from public.asignacion_sesion where id_reserva = 'aa000000-0000-0000-0000-0000000000c0'), 1, 'la sesion en curso conserva su asignacion');
+select is((select count(*)::int from public.asignacion_sesion where id_personal = '00000000-0000-0000-0000-0000000000e2' and inicio > now()), 0, 'las futuras de la otra persona se liberan');
 
 select * from finish();
 rollback;

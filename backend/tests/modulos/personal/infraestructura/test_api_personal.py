@@ -112,6 +112,20 @@ async def test_listar_tecnicos_pide_tramo_completo_y_solo_el_administrador(
     assert (await cliente.get("/api/v1/tecnicos")).status_code == 401
 
 
+async def test_fechas_sin_zona_o_mezcladas_son_422_nunca_500(
+    cliente: AsyncClient, administrador: UsuarioDePrueba
+) -> None:
+    for q in (
+        "inicio=2027-06-10T10:00:00-05:00&fin=2027-06-10T12:00:00",
+        "inicio=2027-06-10T10:00:00&fin=2027-06-10T12:00:00",
+        "inicio=ayer&fin=hoy",
+    ):
+        r = await cliente.get(
+            f"/api/v1/tecnicos?{q}".replace("+", "%2B"), headers=con(administrador)
+        )
+        assert r.status_code == 422 and codigo(r) == "datos_invalidos", q
+
+
 async def test_el_administrador_cambia_las_funciones_y_puede_dejarlas_en_cero(
     cliente: AsyncClient, administrador: UsuarioDePrueba, personal: UsuarioDePrueba, sql: Ejecutar
 ) -> None:
@@ -177,7 +191,10 @@ async def test_quitar_una_funcion_con_sesiones_futuras_es_409_y_no_cambia_nada(
     )
     assert r.status_code == 409 and codigo(r) == "funcion_con_asignaciones"
     [a] = r.json()["error"]["detalles"]["asignaciones"]
-    assert a["folio"].startswith("R-") and a["funcion"] == INGENIERO
+    assert set(a) == {"id_reserva", "folio", "inicio", "fin", "funcion"}
+    assert a["id_reserva"] == reserva and a["folio"].startswith("R-")
+    assert a["funcion"] == {"id": ingeniero, "nombre": INGENIERO}
+    assert a["inicio"].endswith("-05:00") and a["fin"].endswith("-05:00")
     assert sql(
         "select count(*) from public.tecnico_funcion where id_personal = %s", tecnico.id
     ) == [(2,)]

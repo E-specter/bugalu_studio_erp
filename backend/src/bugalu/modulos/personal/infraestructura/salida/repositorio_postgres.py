@@ -94,7 +94,7 @@ class RepositorioPersonalPostgres:
         self, id_usuario: UUID, funciones: Collection[UUID]
     ) -> list[dict[str, Any]]:
         filas = await self._filas(
-            "select r.folio, r.inicio, r.fin, e.nombre from public.asignacion_sesion a "
+            "select r.id, r.folio, r.inicio, r.fin, e.id, e.nombre from public.asignacion_sesion a "
             "join public.reserva r on r.id = a.id_reserva "
             "join public.especialista e on e.id = a.id_especialista "
             "where a.id_personal = %s and a.id_especialista = any(%s) and r.fin > now() "
@@ -102,7 +102,13 @@ class RepositorioPersonalPostgres:
             (id_usuario, list(funciones)),
         )
         return [
-            {"folio": f[0], "inicio": a_lima(f[1]), "fin": a_lima(f[2]), "funcion": f[3]}
+            {
+                "id_reserva": str(f[0]),
+                "folio": f[1],
+                "inicio": a_lima(f[2]),
+                "fin": a_lima(f[3]),
+                "funcion": {"id": str(f[4]), "nombre": f[5]},
+            }
             for f in filas
         ]
 
