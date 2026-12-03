@@ -181,3 +181,36 @@ async def test_simular_rechaza_una_funcion_no_cobrable(
         },
     )
     assert r.status_code == 422 and r.json()["error"]["codigo"] == "datos_invalidos"
+
+
+async def test_el_nombre_es_unico_sin_distinguir_mayusculas_ni_tildes(
+    cliente: AsyncClient, administrador: dict[str, str]
+) -> None:
+    assert (
+        await cliente.post(
+            ESPECIALISTAS,
+            json={"nombre": "Cabina técnica", "cobrable": False},
+            headers=administrador,
+        )
+    ).status_code == 201
+    for nombre in ("CABINA TECNICA", "cabina técnica"):
+        r = await cliente.post(
+            ESPECIALISTAS, json={"nombre": nombre, "cobrable": False}, headers=administrador
+        )
+        assert (r.status_code, r.json()["error"]["codigo"]) == (409, "especialista_duplicado")
+    for existente in ("ingeniero de sonido", "OPERADOR DE MEZCLA"):  # sembrada / alta cobrable
+        if existente.startswith("OPERADOR"):
+            p = await cliente.post(
+                PREV, json={"recurso": "especialista", "cambios": COBRABLE}, headers=administrador
+            )
+            await cliente.post(
+                CONF,
+                json={"token": p.json()["token"], "palabra": "CONFIRMAR"},
+                headers=administrador,
+            )
+        r = await cliente.post(
+            PREV,
+            json={"recurso": "especialista", "cambios": {**COBRABLE, "nombre": existente}},
+            headers=administrador,
+        )
+        assert (r.status_code, r.json()["error"]["codigo"]) == (409, "especialista_duplicado")

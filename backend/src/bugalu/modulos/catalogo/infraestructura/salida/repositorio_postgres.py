@@ -102,9 +102,10 @@ class RepositorioCatalogoPostgres:
         return _especialista(filas[0])
 
     async def existe_especialista(self, nombre: str) -> bool:
-        return bool(
-            await self._filas("select 1 from public.especialista where nombre = %s", (nombre,))
-        )
+        clave = "lower(translate({}, 'áéíóúüÁÉÍÓÚÜ', 'aeiouuAEIOUU'))"  # igual que el indice unico
+        donde = f"{clave.format('nombre')} = {clave.format('%s')}"
+        consulta = f"select 1 from public.especialista where {donde}"
+        return bool(await self._filas(consulta, (nombre,)))
 
     async def contar_servicios_que_traen(self, id_especialista: UUID) -> int:
         filas = await self._filas(
