@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(133);
+select plan(144);
 
 -- RF-07 etapa B: elegir tecnico al reservar (CA-07 a CA-09): ficha y adicional del tecnico, asignacion desde la
 -- pre-reserva, liberacion al caducar o cancelar, reprogramar y credito automatico al reemplazar.
@@ -462,6 +462,47 @@ select is((select count(*)::int from public.asignacion_retenida where id_reserva
   'cancelar por el estudio retiene al elegido con su linea');
 select is((select count(*)::int from public.asignacion_sesion where id_reserva = 'bb000000-0000-0000-0000-000000000011'), 0, 'y no ocupa su agenda');
 select is((select count(*)::int from public.asignacion_retenida where id_reserva = 'bb000000-0000-0000-0000-000000000012'), 0, 'la cancelacion del cliente no retiene nada');
+
+-- Un heredero retenido por la cancelacion del estudio vuelve como heredero (no elegido por el cliente) y su linea sale
+-- en la siguiente reprogramacion normal; si el cliente elige la devolucion, no queda nada retenido.
+select pg_temp.mk('000000000014', 'Sala B', 'c1', '2099-05-06 10:00-05', 'confirmada');
+insert into public.cuota (id_reserva, hito, monto, estado, pagado) values ('bb000000-0000-0000-0000-000000000014', 'al_reservar', 100, 'pagada', 100);
+insert into public.asignacion_sesion (id_reserva, id_personal, id_especialista, inicio, fin, elegida_por_cliente, adicional_cobrado, concepto_precio)
+  select id, '00000000-0000-0000-0000-0000000000e1', (select id from fn), inicio, fin_buffer, true, 20, 'Adicional de Tomas Renombrado (Ingeniero de sonido)'
+  from public.reserva where id = 'bb000000-0000-0000-0000-000000000014';
+update public.reserva set precio = '{"lineas":[{"concepto":"Adicional de Tomas Renombrado (Ingeniero de sonido)","cantidad":"1","unidad":"fijo","monto":"20.00"},{"concepto":"Sala","cantidad":"1","unidad":"fijo","monto":"80.00"}],"recargos":[],"total":"100.00","anticipo":"50.00","impuesto":{"porcentaje":"18.00","incluido":true,"base":"84.75","monto":"15.25"},"porcentaje_adelanto":"50.00"}'::jsonb where id = 'bb000000-0000-0000-0000-000000000014';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated"}', true);
+select is(public.t_asig('bb000000-0000-0000-0000-000000000014', '[{"id_personal":"00000000-0000-0000-0000-0000000000e2","id_especialista":"' || (select id from fn) || '"}]'), 'sin error', 'A por B (hereda la linea)');
+select lives_ok($$select public.cancelar_reserva('bb000000-0000-0000-0000-000000000014', 'Averia en la sala', null, 'estudio')$$, 'el estudio cancela');
+reset role;
+select is((select elegida_por_cliente::text from public.asignacion_retenida where id_reserva = 'bb000000-0000-0000-0000-000000000014'), 'false', 'B se retiene como heredero');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
+select lives_ok($$select public.reprogramar_reserva('bb000000-0000-0000-0000-000000000014', '2099-05-07 10:00-05', null, null, null, '{"total": "1"}', 1, '[]')$$, 'el cliente reprograma tras el estudio');
+reset role;
+select is((select elegida_por_cliente::text || '/' || concepto_precio || '/' || adicional_cobrado from public.asignacion_sesion where id_reserva = 'bb000000-0000-0000-0000-000000000014'),
+  'false/Adicional de Teresa Tecnica (Ingeniero de sonido)/6.00', 'B vuelve como heredero con su linea');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
+select lives_ok($$select public.reprogramar_reserva('bb000000-0000-0000-0000-000000000014', '2099-05-08 10:00-05', 1, 80, null, '{"lineas":[{"concepto":"Sala","cantidad":"1","unidad":"fijo","monto":"80.00"}],"recargos":[],"total":"80.00","anticipo":"40.00","impuesto":{"porcentaje":"18.00","incluido":true,"base":"67.80","monto":"12.20"},"porcentaje_adelanto":"50.00"}', 80, '[]')$$, 'reprogramacion normal');
+reset role;
+select is((select elegida_por_cliente::text || '/' || coalesce(concepto_precio, 'nulo') || '/' || adicional_cobrado from public.asignacion_sesion where id_reserva = 'bb000000-0000-0000-0000-000000000014'),
+  'false/nulo/0.00', 'B no es elegido y su linea salio');
+select is((select precio ->> 'total' from public.reserva where id = 'bb000000-0000-0000-0000-000000000014'), (select total::text from public.reserva where id = 'bb000000-0000-0000-0000-000000000014'), 'el precio cuadra');
+
+select pg_temp.mk('000000000015', 'Sala C', 'c1', '2099-05-09 10:00-05', 'confirmada');
+insert into public.cuota (id_reserva, hito, monto, estado, pagado) values ('bb000000-0000-0000-0000-000000000015', 'al_reservar', 100, 'pagada', 100);
+insert into public.asignacion_sesion (id_reserva, id_personal, id_especialista, inicio, fin, elegida_por_cliente, adicional_cobrado, concepto_precio)
+  select id, '00000000-0000-0000-0000-0000000000e1', (select id from fn), inicio, fin_buffer, true, 20, 'Adicional de Tomas Renombrado (Ingeniero de sonido)'
+  from public.reserva where id = 'bb000000-0000-0000-0000-000000000015';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated"}', true);
+select lives_ok($$select public.cancelar_reserva('bb000000-0000-0000-0000-000000000015', 'Averia en la sala', null, 'estudio')$$, 'el estudio cancela otra');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
+select lives_ok($$select public.elegir_estudio_devolucion('bb000000-0000-0000-0000-000000000015')$$, 'el cliente elige la devolucion');
+reset role;
+select is((select count(*)::int from public.asignacion_retenida where id_reserva = 'bb000000-0000-0000-0000-000000000015'), 0, 'y no queda nada retenido');
 
 -- Quien deja el personal: sus sesiones futuras con linea se rebajan o acreditan (no queda cobrando a quien ya no esta).
 select pg_temp.mk('00000000000f', 'Sala D', 'c1', '2099-04-28 10:00-05', 'confirmada');
