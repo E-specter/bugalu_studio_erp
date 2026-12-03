@@ -451,5 +451,9 @@ class FuncionConAsignaciones(Conflicto):
     codigo = "funcion_con_asignaciones"
 
 
+class FuncionConLinea(Conflicto):
+    codigo = "funcion_con_linea"
+
+
 class FuncionNoAdmitida(DatosInvalidos):
     codigo = "funcion_no_admitida"

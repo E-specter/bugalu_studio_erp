@@ -54,7 +54,7 @@ _DESCRIPCION = {
     401: "Token ausente, invalido o caducado",
     403: "Sin permiso para esta operacion",
     404: "No encontrado",
-    409: "reserva_no_confirmada, personal_ocupado o funcion_con_asignaciones",
+    409: "reserva_no_confirmada, personal_ocupado, funcion_con_asignaciones o funcion_con_linea",
     413: "La foto pesa mas de 2 MB",
     422: "Datos invalidos, funcion_no_admitida, rol_no_admitido o rango_invalido",
     428: "El adicional o el reemplazo de un tecnico elegido pide confirmacion",

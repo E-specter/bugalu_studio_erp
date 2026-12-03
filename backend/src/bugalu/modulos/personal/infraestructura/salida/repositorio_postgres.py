@@ -10,6 +10,7 @@ from psycopg.types.json import Jsonb
 
 from bugalu.compartido.errores import (
     DatosInvalidos,
+    FuncionConLinea,
     FuncionNoAdmitida,
     NoEncontrado,
     PersonalOcupado,
@@ -323,6 +324,10 @@ def _traducir(error: Error) -> Exception:
                 }
                 for r in detalle or []
             ]
+        )
+    if codigo == "funcion_con_linea":
+        return FuncionConLinea(
+            "Quien cobra un adicional no cambia de funcion: quitalo y vuelve a anadirlo.", detalle
         )
     if codigo == "funcion_no_admitida":
         return FuncionNoAdmitida("La persona no tiene esa funcion.", detalle)
