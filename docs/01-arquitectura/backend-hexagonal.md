@@ -28,7 +28,7 @@ infraestructura  →  aplicacion  →  dominio
 
 ### Dependencias entre módulos
 
-Un solo sentido, sin ciclos: `pagos → reservas → catalogo`; `identidad` y `notificaciones` no importan de otros módulos. Lo que dos módulos comparten (reglas puras, errores, esquemas base) va a `compartido/` o al módulo del que dependen los demás (p. ej. `compartido/plazos.py` con `calcular_vence_pago`; los esquemas de parámetros en `catalogo`). La prueba `backend/tests/test_dependencias_entre_modulos.py` lo hace cumplir.
+Un solo sentido, sin ciclos: `pagos → reservas → catalogo`; `identidad` y `notificaciones` no importan de otros módulos. Lo que dos módulos comparten (reglas puras, errores, esquemas base) va a `compartido/` o al módulo del que dependen los demás (p. ej. `compartido/plazos.py` con `calcular_vence_pago`; los esquemas de parámetros en `catalogo`). `personal` solo importa de `compartido/`; sus choques con asesorías se resuelven en la base ([RF-07](../03-requerimientos/RF-07.md)). La prueba `backend/tests/test_dependencias_entre_modulos.py` lo hace cumplir.
 
 ## Estructura
 

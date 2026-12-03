@@ -43,8 +43,12 @@ Todos usan cabecera, etiqueta y título (el asunto), saludo, cuerpo, botón y pi
 | `asesoria_realizada` | Cliente | Cuenta | ASESORÍA | Párrafo y tabla | Ver mi constancia → `{url}/app/asesorias/constancia?id={id}` | No |
 | `recordatorio_asesoria` | Cliente y profesional | Cuenta | ASESORÍA | Párrafos y tabla | Ver mi asesoría / Ver la asesoría → `{url}/app/asesorias/detalle?id={id_reserva}` | No |
 | `recordatorio_reserva` | Cliente | Cuenta | RESERVA | Párrafos y tabla | Ver mi reserva → `{url}/app/reservas/detalle?id={id_reserva}` | No |
+| `asignacion_creada` | Técnico | Cuenta | SESIÓN | Párrafos y tabla | Ver la sesión → detalle | `REQUEST` |
+| `asignacion_cambiada` | Técnico | Cuenta | SESIÓN | Párrafo y tabla | Ver la sesión → detalle | `REQUEST` (reemplaza) |
+| `asignacion_quitada` | Técnico | Cuenta | SESIÓN | Párrafo y tabla | Ver mis sesiones → `{url}/app/agenda/mias` | `CANCEL` |
 
 - Asuntos de las filas nuevas de asesoría y recordatorio ([RF-15-correos](../pantallas/RF-15-correos.md)): `asesoria_realizada` «Tu constancia de asistencia · {folio}»; `recordatorio_asesoria` «Recordatorio: asesoría del {D MMM} a las {HH:mm}»; `recordatorio_reserva` «Recordatorio: tu sesión del {D MMM} a las {HH:mm}».
+- Asuntos de las filas de asignación ([RF-07-correos](../pantallas/RF-07-correos.md)): `asignacion_creada` «Nueva sesión: {fecha}, {HH:mm} · {función}»; `asignacion_cambiada` «Sesión {folio}: {cambió tu función | nuevo horario}»; `asignacion_quitada` «Sesión {folio}: ya no estás asignado».
 - "Detalle" es `{url}/app/reservas/detalle?id={id_reserva}`; el personal y el Administrador también lo abren ([mis reservas](../pantallas/RF-04-mis-reservas.md)).
 - `texto_legal_nuevo`, `{ruta}` según `tipo`: `terminos_uso` → `terminos-de-uso`, `politica_privacidad` → `privacidad`, `condiciones_contratacion` → `condiciones-de-contratacion`, `declaracion_agrupacion` → `declaracion-de-agrupacion` ([textos legales](../pantallas/RF-17-textos-legales.md)).
 - "Tiene evento" y el contenido del bloque de calendario: [evento de calendario](evento-calendario.md#qué-avisos-lo-llevan).

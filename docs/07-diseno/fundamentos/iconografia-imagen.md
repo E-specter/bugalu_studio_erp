@@ -31,6 +31,7 @@ Figma usa dos sistemas: glifos de texto como marcadores en las pantallas del `er
 | Subir / descargar | `upload` / `download` |
 | Comentario | `message-square` |
 | Calendario, franja; agenda (destino del personal) | `calendar` |
+| Sesiones (destino del personal, RF-07) | `headphones` |
 | Mis reservas / franjas / tarifas (destinos de navegación) | `calendar-check` / `calendar-cog` / `tag` |
 | Horario cerrado ([calendario](../componentes/calendario.md)) | `lock` |
 | Información / pendiente / error | `info` / `clock` / `alert-triangle` |

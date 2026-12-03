@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-03
+
+- **RF-07 Asignar personal técnico a sala, etapa A (implementada; B y C pendientes):** funciones cobrables y no cobrables en el catálogo (nombre único sin distinguir mayúsculas ni tildes), técnicos con de 0 a 10 funciones y asignación de uno o más técnicos a una sesión confirmada o en curso sin choques (con el margen de 30 min y las asesorías de la persona). Avisos con `.ics` al técnico al asignarlo, cambiarlo o quitarlo; alertas de sesiones sin técnico; "Mis sesiones" para el técnico. Migraciones `20270101100000` a `20270101140000`. Backend 82743d2, 91a6fd8, f4079a8; frontend 9802652, f553053 (pruebas reales); specs 0858fcb. Auditoría en `docs/superpowers/auditorias/2026-12-03-rf07.md`. Contrato y tareas en `docs/03-requerimientos/RF-07.md`.
+
 ## 2026-11-19
 
 - **RF-15 Agendar asesoría artística, etapa C (implementada; RF-15 completo):** realizada o no asistió desde su ventana, notas internas del profesional y del Administrador (nunca al cliente) y constancia de asistencia inmutable, imprimible desde "Mis asesorías" y enlazada en el correo. Recordatorio de 24 h para asesorías y sala confirmadas, una vez por horario y de nuevo tras reprogramar; ensayo habilitado por una asesoría. Migraciones `20261231110000` a `20261231130000`. Backend 0d1c985, 2f7a6be; frontend 5678bf7, 79d7f43; auditoría en `docs/superpowers/auditorias/2026-11-19-rf15c.md`. Contrato y tareas en `docs/03-requerimientos/RF-15.md`.
