@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(99);
+select plan(112);
 
 -- RF-07 etapa B: elegir tecnico al reservar (CA-07 a CA-09): ficha y adicional del tecnico, asignacion desde la
 -- pre-reserva, liberacion al caducar o cancelar, reprogramar y credito automatico al reemplazar.
@@ -333,6 +333,44 @@ select is((select precio ->> 'total' from public.reserva where id = 'bb000000-00
   'con el nombre cambiado, el total del precio sigue siendo el de la reserva');
 select is((select count(*)::int from public.reserva where id = 'bb000000-0000-0000-0000-00000000000b' and precio::text like '%Tomas%'), 0,
   'y la linea del reemplazado salio del precio');
+
+-- La linea heredada: quien entra por un reemplazo cobra (y se rebaja o acredita) como un elegido.
+select pg_temp.mk('00000000000c', 'Sala C', 'c1', '2099-04-24 10:00-05', 'confirmada');
+insert into public.cuota (id_reserva, hito, monto, estado, pagado) values ('bb000000-0000-0000-0000-00000000000c', 'al_reservar', 100, 'pagada', 100);
+insert into public.asignacion_sesion (id_reserva, id_personal, id_especialista, inicio, fin, elegida_por_cliente, adicional_cobrado, concepto_precio)
+  select id, '00000000-0000-0000-0000-0000000000e1', (select id from fn), inicio, fin_buffer, true, 20,
+         'Adicional de Tomas Renombrado (Ingeniero de sonido)' from public.reserva where id = 'bb000000-0000-0000-0000-00000000000c';
+update public.reserva set precio = '{"lineas":[{"concepto":"Adicional de Tomas Renombrado (Ingeniero de sonido)","cantidad":"1","unidad":"fijo","monto":"20.00"},{"concepto":"Sala","cantidad":"1","unidad":"fijo","monto":"80.00"}],"recargos":[],"total":"100.00","anticipo":"50.00","impuesto":{"porcentaje":"18.00","incluido":true,"base":"84.75","monto":"15.25"},"porcentaje_adelanto":"50.00"}'::jsonb where id = 'bb000000-0000-0000-0000-00000000000c';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated"}', true);
+select is(public.t_asig('bb000000-0000-0000-0000-00000000000c', '[{"id_personal":"00000000-0000-0000-0000-0000000000e2","id_especialista":"' || (select id from fn) || '"}]'), 'sin error', 'A por B con la linea en el precio');
+select is((select concepto_precio || '/' || adicional_cobrado from public.asignacion_sesion where id_reserva = 'bb000000-0000-0000-0000-00000000000c' and id_personal = '00000000-0000-0000-0000-0000000000e2'),
+  'Adicional de Teresa Tecnica (Ingeniero de sonido)/6.00', 'B queda con la linea heredada y su monto');
+select alike(public.t_asig('bb000000-0000-0000-0000-00000000000c', '[]', false), 'confirmacion_requerida|%', 'quitar a B pide confirmar');
+select is(public.t_asig('bb000000-0000-0000-0000-00000000000c', '[]'), 'sin error', 'y confirmado, lo quita');
+reset role;
+select is((select precio ->> 'total' from public.reserva where id = 'bb000000-0000-0000-0000-00000000000c'), (select total::text from public.reserva where id = 'bb000000-0000-0000-0000-00000000000c'), 'el precio sigue cuadrando');
+select is((select total::text || '/' || (select sum(monto) from public.credito where id_reserva = 'bb000000-0000-0000-0000-00000000000c') from public.reserva where id = 'bb000000-0000-0000-0000-00000000000c'),
+  '80.00/20.00', 'el total baja las dos diferencias y se acreditan (14 + 6)');
+select is((select count(*)::int from public.reserva where id = 'bb000000-0000-0000-0000-00000000000c' and precio::text like '%Adicional de%'), 0, 'sin ninguna linea de adicional');
+
+select pg_temp.mk('00000000000d', 'Sala C', 'c1', '2099-04-25 10:00-05', 'confirmada');
+insert into public.cuota (id_reserva, hito, monto, estado, pagado) values ('bb000000-0000-0000-0000-00000000000d', 'al_reservar', 100, 'pagada', 100);
+insert into public.asignacion_sesion (id_reserva, id_personal, id_especialista, inicio, fin, elegida_por_cliente, adicional_cobrado, concepto_precio)
+  select id, '00000000-0000-0000-0000-0000000000e1', (select id from fn), inicio, fin_buffer, true, 20,
+         'Adicional de Tomas Renombrado (Ingeniero de sonido)' from public.reserva where id = 'bb000000-0000-0000-0000-00000000000d';
+update public.reserva set precio = '{"lineas":[{"concepto":"Adicional de Tomas Renombrado (Ingeniero de sonido)","cantidad":"1","unidad":"fijo","monto":"20.00"},{"concepto":"Sala","cantidad":"1","unidad":"fijo","monto":"80.00"}],"recargos":[],"total":"100.00","anticipo":"50.00","impuesto":{"porcentaje":"18.00","incluido":true,"base":"84.75","monto":"15.25"},"porcentaje_adelanto":"50.00"}'::jsonb where id = 'bb000000-0000-0000-0000-00000000000d';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated"}', true);
+select is(public.t_asig('bb000000-0000-0000-0000-00000000000d', '[{"id_personal":"00000000-0000-0000-0000-0000000000e2","id_especialista":"' || (select id from fn) || '"}]'), 'sin error', 'A por B');
+select is(public.t_asig('bb000000-0000-0000-0000-00000000000d', '[{"id_personal":"00000000-0000-0000-0000-0000000000e1","id_especialista":"' || (select id from fn) || '"}]'), 'sin error', 'y B por A');
+reset role;
+select is((select precio ->> 'total' from public.reserva where id = 'bb000000-0000-0000-0000-00000000000d'), (select total::text from public.reserva where id = 'bb000000-0000-0000-0000-00000000000d'), 'el total no subio');
+select is((select concepto_precio from public.asignacion_sesion where id_reserva = 'bb000000-0000-0000-0000-00000000000d'), 'Adicional de Tomas Renombrado (Ingeniero de sonido)', 'A vuelve con la linea');
+select lives_ok($$update public.reserva set inicio = '2099-04-26 10:00-05', fin = '2099-04-26 12:00-05', fin_buffer = '2099-04-26 12:30-05'
+  where id = 'bb000000-0000-0000-0000-00000000000d'$$, 'reprogramar tras el reemplazo');
+select is((select coalesce(concepto_precio, 'nulo') || '/' || adicional_cobrado from public.asignacion_sesion where id_reserva = 'bb000000-0000-0000-0000-00000000000d'), 'nulo/0.00',
+  'el no elegido pierde la linea heredada');
 
 -- Punto 7: lo publico no revela el rol ni la agenda de cualquiera.
 set local role authenticated;
