@@ -17,12 +17,14 @@ from bugalu.compartido.errores import (
     ExcepcionYaAplicada,
     FranjaSolapada,
     FueraDeHorario,
+    FuncionNoAdmitida,
     LimiteReprogramaciones,
     NivelCambiado,
     NoAplicable,
     NoCancelable,
     NoEncontrado,
     NotaRequerida,
+    PersonalOcupado,
     PrecioCambiado,
     ReprogramacionNoPermitida,
     SinPermiso,
@@ -53,6 +55,7 @@ from bugalu.modulos.reservas.dominio.modelos import (
     ReservaVisible,
     Sala,
     ServicioReservado,
+    TecnicoElegido,
     VistaCancelacion,
     VistaReprogramacion,
 )
@@ -141,6 +144,13 @@ _REPROGRAMACION = {
 }
 
 
+def _personal_ocupado(error: Error) -> PersonalOcupado:
+    """Al cliente solo le llegan los ids de quienes no estan libres, nunca las sesiones ajenas."""
+    choques = json.loads(error.diag.message_detail or "[]")
+    ids = list(dict.fromkeys(c["id_personal"] for c in choques))
+    return PersonalOcupado("Alguien ya esta ocupado en ese horario.", {"tecnicos": ids})
+
+
 def _traducir_reprogramacion(error: Error) -> ErrorDeNegocio:
     """Errores de las funciones de reprogramar y de la eleccion tras el estudio."""
     if isinstance(error, errors.NoDataFound):
@@ -156,6 +166,8 @@ def _traducir_reprogramacion(error: Error) -> ErrorDeNegocio:
         codigo == "fuera_de_horario"
     ):  # asesorias: el horario nuevo no cabe en un bloque del profesional
         return FueraDeHorario("La asesoria completa no cabe en un horario publicado.")
+    if codigo == "personal_ocupado":  # el tecnico elegido ya no cabe en el horario nuevo
+        return _personal_ocupado(error)
     if codigo in ("nivel_cambiado", "precio_cambiado"):
         d = json.loads(error.diag.message_detail or "{}")  # sin el desglose: lo suma el caso de uso
         centimos = Decimal("0.01")
@@ -453,6 +465,40 @@ class RepositorioReservasPostgres:
             )
         return id_reserva
 
+    async def asignar_tecnicos_elegidos(
+        self, id_reserva: UUID, tecnicos: Sequence[TecnicoElegido]
+    ) -> None:
+        pedidos = [
+            {
+                "id_personal": str(t.id_personal),
+                "id_especialista": str(t.id_especialista),
+                "adicional": str(t.adicional),
+            }
+            for t in tecnicos
+        ]
+        try:
+            await self._conexion.execute(
+                "select public.asignar_tecnicos_elegidos(%s, %s)", (id_reserva, Jsonb(pedidos))
+            )
+        except Error as error:
+            codigo = error.diag.message_primary
+            if codigo == "personal_ocupado":
+                raise _personal_ocupado(error) from None
+            if codigo == "funcion_no_admitida":
+                raise FuncionNoAdmitida(
+                    "La persona no tiene esa funcion.",
+                    json.loads(error.diag.message_detail or "{}"),
+                ) from None
+            raise
+
+    async def tecnicos_elegidos(self, id_reserva: UUID) -> list[tuple[UUID, UUID]]:
+        filas = await self._filas(
+            "select id_personal, id_especialista from public.asignaciones_de_reserva(%s) "
+            "where elegida_por_cliente",
+            (id_reserva,),
+        )
+        return [(f[0], f[1]) for f in filas]
+
     async def encolar_aviso_reserva(self, id_reserva: UUID) -> None:
         await self._conexion.execute("select public.encolar_aviso_reserva(%s)", (id_reserva,))
 
@@ -727,7 +773,16 @@ class RepositorioReservasPostgres:
             raise _traducir_reprogramacion(e) from None
         f = filas[0]
         return ContextoReprogramacion(
-            f[0], f[1], f[2], f[3], f[4], _con_impuesto(f[5], f[8]), f[6], tuple(f[7]), f[8]
+            f[0],
+            f[1],
+            f[2],
+            f[3],
+            f[4],
+            _con_impuesto(f[5], f[8]),
+            f[6],
+            tuple(f[7]),
+            f[8],
+            tuple(await self.tecnicos_elegidos(id_reserva)),
         )
 
     async def vista_reprogramacion(

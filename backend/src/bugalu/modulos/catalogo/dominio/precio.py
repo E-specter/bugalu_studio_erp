@@ -54,6 +54,38 @@ class Especialista:
 
 
 @dataclass(frozen=True)
+class Adicional:
+    """Adicional por excelencia del tecnico elegido (RF-07 B): monto inicial + por 30 min."""
+
+    id_personal: UUID
+    id_especialista: UUID
+    persona: str
+    funcion: str
+    monto_fijo: Decimal
+    monto_30: Decimal
+
+    def monto(self, bloques: int) -> Decimal:
+        return _centimos(self.monto_fijo + self.monto_30 * bloques)
+
+
+@dataclass(frozen=True)
+class PedidoTecnico:
+    """El tecnico que el cliente pide para una de las funciones cobradas."""
+
+    id_especialista: UUID
+    id_personal: UUID
+
+
+@dataclass(frozen=True)
+class TecnicoParaPrecio:
+    id: UUID
+    nombre: str
+    funciones: frozenset[UUID]  # las funciones activas que ejerce
+    monto_fijo: Decimal
+    monto_30: Decimal
+
+
+@dataclass(frozen=True)
 class Recargos:
     noche: Decimal
     desde_noche: time
@@ -109,6 +141,12 @@ class Simulacion:
 
 def _centimos(monto: Decimal) -> Decimal:
     return monto.quantize(_CENTIMO, rounding=ROUND_HALF_UP)
+
+
+def monto_de_funcion(e: Especialista, bloques: int) -> Decimal:
+    """Lo que cuesta una funcion en un tramo de `bloques` de 30 min, sin recargos ni IGV."""
+    por_bloque = e.monto_variable / 2 if e.unidad is Unidad.HORA else e.monto_variable
+    return _centimos(e.monto_fijo) + _centimos(por_bloque * bloques)
 
 
 def desglosar_igv_incluido(total: Decimal, porcentaje: Decimal) -> tuple[Decimal, Decimal]:
@@ -177,6 +215,7 @@ def calcular_simulacion(
     feriados: Collection[date],
     impuestos: ConfiguracionImpuestos,
     porcentaje_adelanto: int,
+    adicionales: Sequence[Adicional] = (),
 ) -> Simulacion:
     if not (servicio.ocupa_sala and servicio.activo):
         raise ServicioNoReservable("El servicio no se reserva en el calendario.")
@@ -198,6 +237,12 @@ def calcular_simulacion(
             lineas.append(Linea(nombre, cantidad, unidad.value, _centimos(por_bloque * n)))
         if fijo:
             lineas.append(Linea(f"{nombre} (monto fijo)", Decimal(1), "fijo", _centimos(fijo)))
+
+    for a in adicionales:  # sin recargos: el adicional es un monto aparte del tiempo de sala
+        if monto := a.monto(n):
+            lineas.append(
+                Linea(f"Adicional de {a.persona} ({a.funcion})", Decimal(1), "fijo", monto)
+            )
 
     acumulado: dict[TipoRecargo, tuple[int, Decimal]] = {}
     for bloque in bloques:

@@ -69,3 +69,19 @@ def test_quitada_explica_el_motivo() -> None:
     assert "se canceló" in armar("asignacion_quitada", cancelada).cuerpo
     quitado = {**DATOS_AVISOS["asignacion_quitada"], "motivo": "quitado"}
     assert "Ya no estás asignado" in armar("asignacion_quitada", quitado).cuerpo
+
+
+def test_el_reemplazo_avisa_al_cliente_con_el_credito_y_sin_evento() -> None:
+    c = armar("tecnico_reemplazado")
+    assert c.evento is None
+    assert c.asunto == "Cambio de técnico en tu sesión R-2027-00042"
+    for texto in ("Tomás Técnico", "Te atenderá Teresa Técnica", "Crédito a tu favor: S/ 14,00"):
+        assert texto in c.cuerpo
+    assert "Mis créditos" in c.cuerpo and "reprogramar tu sesión sin costo" in c.cuerpo
+
+
+def test_un_reemplazo_sin_diferencia_dice_que_el_precio_no_cambia() -> None:
+    d = DATOS_AVISOS["tecnico_reemplazado"]
+    sin = {**d, "credito": 0, "reemplazos": [{**d["reemplazos"][0], "credito": 0}]}
+    c = armar("tecnico_reemplazado", sin)
+    assert "Tu precio no cambia." in c.cuerpo and "Crédito a tu favor" not in c.cuerpo

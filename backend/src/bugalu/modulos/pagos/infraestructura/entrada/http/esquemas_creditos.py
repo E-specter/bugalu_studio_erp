@@ -25,7 +25,7 @@ class Credito(BaseModel):
     saldo: Decimal
     vence: datetime
     estado: Literal["vigente", "agotado", "vencido"]
-    tipo: Literal["nivel_1", "nivel_2", "reprogramacion", "excepcion"]
+    tipo: Literal["nivel_1", "nivel_2", "reprogramacion", "excepcion", "cambio_tecnico"]
     origen: OrigenCredito
     devolucion: Devolucion | None = None
 

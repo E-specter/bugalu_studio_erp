@@ -1,5 +1,5 @@
 from collections.abc import Collection, Mapping, Sequence
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -13,6 +13,7 @@ from bugalu.modulos.catalogo.dominio.precio import (
     Feriado,
     Recargos,
     Servicio,
+    TecnicoParaPrecio,
     Unidad,
 )
 
@@ -178,6 +179,38 @@ class RepositorioCatalogoPostgres:
             return None
         nombre, p30, p60 = filas[0]
         return nombre, {"precio_30": p30 or "no_ofrece", "precio_60": p60 or "no_ofrece"}
+
+    async def obtener_adicional_tecnico(
+        self, id_tecnico: UUID
+    ) -> tuple[str, dict[str, str]] | None:
+        filas = await self._filas(
+            "select coalesce(nullif(u.nombre, ''), 'Sin nombre'), "
+            "to_char(coalesce(t.adicional_fijo, 0), 'FM999999990.00'), "
+            "to_char(coalesce(t.adicional_30, 0), 'FM999999990.00') "
+            "from public.usuario u left join public.tecnico_ficha t on t.id = u.id "
+            "where u.id = %s and u.rol in ('personal', 'administrador')",
+            (id_tecnico,),
+        )
+        if not filas:
+            return None
+        nombre, fijo, monto_30 = filas[0]
+        return nombre, {"monto_fijo": fijo, "monto_30": monto_30}
+
+    async def obtener_tecnicos_para_precio(self, ids: Collection[UUID]) -> list[TecnicoParaPrecio]:
+        filas = await self._filas(
+            "select id, nombre, funciones, adicional_fijo, adicional_30 "
+            "from public.tecnicos_para_precio(%s)",
+            (list(ids),),
+        )
+        return [TecnicoParaPrecio(f[0], f[1], frozenset(f[2]), f[3], f[4]) for f in filas]
+
+    async def tecnico_ocupado(
+        self, id_personal: UUID, inicio: datetime, fin: datetime, excepto: UUID | None
+    ) -> bool:
+        filas = await self._filas(
+            "select public.tecnico_ocupado(%s, %s, %s, %s)", (id_personal, inicio, fin, excepto)
+        )
+        return bool(filas[0][0])
 
     async def contar_operaciones_vigentes(self) -> int:
         filas = await self._filas(

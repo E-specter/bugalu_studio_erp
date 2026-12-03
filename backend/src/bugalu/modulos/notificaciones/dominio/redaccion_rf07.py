@@ -1,9 +1,10 @@
 """Avisos de RF-07 al tecnico: asignado, cambiado y quitado (sin importes ni contacto)."""
 
 from collections.abc import Callable
+from decimal import Decimal
 from typing import Any
 
-from bugalu.modulos.notificaciones.dominio.formato import _fecha, _lima
+from bugalu.modulos.notificaciones.dominio.formato import _fecha, _lima, _soles
 
 
 def _hora(iso: str) -> str:
@@ -77,8 +78,43 @@ def _quitada(datos: dict[str, Any]) -> tuple[str, str]:
     )
 
 
+def _reemplazada(datos: dict[str, Any]) -> tuple[str, str]:
+    """Al cliente: el tecnico que eligio no podra ir (decision 10); una fila por reemplazo."""
+    reemplazos = datos["reemplazos"]
+    primero = reemplazos[0]
+    nuevo = primero.get("tecnico_nuevo")
+    quien = f"Te atenderá {nuevo}." if nuevo else "El estudio te confirmará quién te atiende."
+    filas = ""
+    for r in reemplazos:
+        credito = Decimal(str(r["credito"]))
+        filas += (
+            f"Función: {r['funcion']}\nAntes: {r['tecnico_anterior']}\n"
+            f"Ahora: {r.get('tecnico_nuevo') or 'por confirmar'}\n"
+            + (f"Crédito a tu favor: {_soles(credito)}\n" if credito > 0 else "")
+        )
+    total = Decimal(str(datos["credito"]))
+    cierre = (
+        f"Te devolvemos la diferencia del adicional que pagaste como crédito de {_soles(total)}, "
+        f"que vence el {_fecha(_lima(datos['credito_vence']))}. Lo ves en Mis créditos y se usa "
+        "en tus próximas reservas."
+        if total > 0 and datos.get("credito_vence")
+        else "Tu precio no cambia."
+    )
+    anterior = primero["tecnico_anterior"]
+    return (
+        f"Cambio de técnico en tu sesión {datos['folio']}",
+        f"{anterior}, a quien elegiste como {primero['funcion']} para tu sesión "
+        f"{datos['folio']}, no podrá acompañarte. {quien}\n\n"
+        f"Folio: {datos['folio']}\n"
+        f"Fecha y hora: {_franja(datos['inicio'], datos['fin'])} (hora de Lima)\n{filas}\n"
+        f"{cierre}\n\nSi prefieres conservar a {anterior}, podemos reprogramar tu sesión sin "
+        f"costo a un horario en que pueda acompañarte. Escríbenos y lo hacemos por ti.\n",
+    )
+
+
 REDACTORES_RF07: dict[str, Callable[[dict[str, Any]], tuple[str, str]]] = {
     "asignacion_creada": _creada,
     "asignacion_cambiada": _cambiada,
     "asignacion_quitada": _quitada,
+    "tecnico_reemplazado": _reemplazada,
 }

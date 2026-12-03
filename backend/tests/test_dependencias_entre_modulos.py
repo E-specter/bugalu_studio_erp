@@ -15,7 +15,8 @@ PERMITIDOS: dict[str, set[str]] = {
     "reservas": {"catalogo"},
     "pagos": {"catalogo", "reservas"},
     "asesorias": {"catalogo", "reservas"},
-    "personal": set(),  # solo SQL: no importa de otros modulos
+    # tecnicos: precio puro de catalogo y la validacion de foto de asesorias; el resto es SQL
+    "personal": {"catalogo", "asesorias"},
 }
 
 

@@ -111,6 +111,8 @@ class PrevisualizarCambio:
     async def _operaciones_vigentes(
         self, recurso: str, id_recurso: UUID | None, diferencias: Mapping[str, tuple[str, str]]
     ) -> int:
+        if recurso == "tecnico":
+            return 0
         if recurso == "profesional" and id_recurso:  # sus asesorias conservan el precio agendado
             return await self._catalogo.contar_asesorias_vigentes(id_recurso)
         if sensibles.afecta_reservas_vigentes(recurso, diferencias):
@@ -125,6 +127,8 @@ class PrevisualizarCambio:
         diferencias: Mapping[str, tuple[str, str]],
         ahora: datetime,
     ) -> list[Ejemplo]:
+        if recurso == "tecnico":  # las reservas ya hechas conservan el adicional que pagaron
+            return []
         if recurso == "profesional":
             return impacto.ejemplos_profesional(diferencias)
         if recurso == "parametros":

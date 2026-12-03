@@ -65,6 +65,10 @@ DATOS_AVISOS: dict[str, dict[str, Any]] = {
         "anterior_fin": "2027-03-01T17:00:00+00:00",
     },
     "asignacion_quitada": {**_T, "motivo": "no_cabe"},
+    "tecnico_reemplazado": {
+        **_R, "credito": 14, "credito_vence": "2027-04-10T04:59:59+00:00",
+        "reemplazos": [{"funcion": "Ingeniero de sonido", "tecnico_anterior": "Tomás Técnico", "tecnico_nuevo": "Teresa Técnica", "credito": 14}],
+    },
     "recordatorio_asesoria": {
         **_R, "folio": "A-2027-00007", "para": "cliente", "profesional": "Pablo Uno", "cliente": "Ana Torres",
         "duracion": 30, "modalidad": "virtual", "lugar": None, "enlace": None, "tolerancia": 15,

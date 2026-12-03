@@ -23,8 +23,12 @@ class ReemplazarAsignaciones:
         self._personal = personal
 
     async def ejecutar(
-        self, id_reserva: UUID, pedidos: Sequence[PedidoAsignacion]
+        self,
+        id_reserva: UUID,
+        pedidos: Sequence[PedidoAsignacion],
+        confirmar_reemplazo: bool = False,
     ) -> list[Asignacion]:
+        """Quitar o reemplazar a un tecnico elegido por el cliente pide confirmar (428)."""
         await exigir_administrador(self._personal)
-        await self._personal.reemplazar_asignaciones(id_reserva, pedidos)
+        await self._personal.reemplazar_asignaciones(id_reserva, pedidos, confirmar_reemplazo)
         return await self._personal.listar_asignaciones(id_reserva)

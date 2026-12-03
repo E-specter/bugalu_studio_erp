@@ -4,6 +4,7 @@ from decimal import Decimal
 from typing import Any, Protocol
 from uuid import UUID
 
+from bugalu.modulos.catalogo.dominio.precio import PedidoTecnico
 from bugalu.modulos.reservas.dominio.disponibilidad import Tramo
 from bugalu.modulos.reservas.dominio.modelos import (
     Cierre,
@@ -17,6 +18,7 @@ from bugalu.modulos.reservas.dominio.modelos import (
     Reserva,
     ReservaVisible,
     Sala,
+    TecnicoElegido,
     VistaCancelacion,
     VistaReprogramacion,
 )
@@ -33,8 +35,13 @@ class Cotizador(Protocol):
         fin: datetime,
         id_especialistas: Sequence[UUID],
         parametros: dict[str, Any] | None = None,
+        tecnicos: Sequence[PedidoTecnico] = (),
+        excepto: UUID | None = None,
     ) -> Cotizacion:
-        """`parametros`: los guardados en una reserva (IGV, adelanto); sin ellos, los vigentes."""
+        """`parametros`: los guardados en una reserva (IGV, adelanto); sin ellos, los vigentes.
+
+        `tecnicos`: los que pide el cliente (FuncionNoAdmitida, PersonalOcupado); `excepto`: la
+        reserva que se reprograma."""
         ...
 
 
@@ -115,6 +122,17 @@ class RepositorioReservas(Protocol):
 
     async def insertar_reserva(self, nueva: NuevaReserva) -> UUID:
         """TramoNoDisponible si la base detecta un solape. Con sus cuotas y especialistas."""
+        ...
+
+    async def asignar_tecnicos_elegidos(
+        self, id_reserva: UUID, tecnicos: Sequence[TecnicoElegido]
+    ) -> None:
+        """Deja a los tecnicos pedidos asignados desde la pre-reserva (misma transaccion).
+        PersonalOcupado o FuncionNoAdmitida."""
+        ...
+
+    async def tecnicos_elegidos(self, id_reserva: UUID) -> list[tuple[UUID, UUID]]:
+        """(id_personal, id_especialista) de los que el cliente eligio en esa reserva."""
         ...
 
     async def encolar_aviso_reserva(self, id_reserva: UUID) -> None: ...

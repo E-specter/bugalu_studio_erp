@@ -6,11 +6,12 @@ from uuid import UUID
 from psycopg import AsyncConnection
 
 from bugalu.modulos.catalogo.aplicacion.simular_precio.caso_de_uso import SimularPrecio
+from bugalu.modulos.catalogo.dominio.precio import BLOQUE, PedidoTecnico
 from bugalu.modulos.catalogo.infraestructura.entrada.http.esquemas import Simulacion
 from bugalu.modulos.catalogo.infraestructura.salida.repositorio_postgres import (
     RepositorioCatalogoPostgres,
 )
-from bugalu.modulos.reservas.dominio.modelos import Cotizacion, EspecialistaAplicado
+from bugalu.modulos.reservas.dominio.modelos import Cotizacion, EspecialistaAplicado, TecnicoElegido
 
 
 class CotizadorCatalogo:
@@ -27,10 +28,13 @@ class CotizadorCatalogo:
         fin: datetime,
         id_especialistas: Sequence[UUID],
         parametros: dict[str, Any] | None = None,
+        tecnicos: Sequence[PedidoTecnico] = (),
+        excepto: UUID | None = None,
     ) -> Cotizacion:
         c = await self._simular.cotizar(
-            id_sala, id_servicio, inicio, fin, id_especialistas, parametros
+            id_sala, id_servicio, inicio, fin, id_especialistas, parametros, tecnicos, excepto
         )
+        bloques = int((fin - inicio) / BLOQUE)
         return Cotizacion(
             categoria=c.servicio.categoria,
             precio=Simulacion.desde_dominio(c.simulacion).model_dump(mode="json"),
@@ -41,4 +45,8 @@ class CotizadorCatalogo:
                 for e in c.especialistas
             ),
             parametros_aplicados=c.parametros_aplicados,
+            tecnicos=tuple(
+                TecnicoElegido(a.id_personal, a.id_especialista, a.monto(bloques))
+                for a in c.adicionales
+            ),
         )

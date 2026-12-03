@@ -242,6 +242,14 @@ class NuevoFeriado(BaseModel):
     nombre: TextoCorto
 
 
+class PedidoTecnicoCuerpo(BaseModel):
+    """Un tecnico pedido para una de las funciones cobradas (RF-07 CA-09)."""
+
+    model_config = ConfigDict(extra="forbid")
+    id_especialista: UUID
+    id_personal: UUID
+
+
 class NuevaSimulacion(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id_sala: UUID
@@ -249,11 +257,14 @@ class NuevaSimulacion(BaseModel):
     inicio: AwareDatetime
     fin: AwareDatetime
     especialistas: Annotated[list[UUID], Field(max_length=20)] = []
+    tecnicos: Annotated[list[PedidoTecnicoCuerpo], Field(max_length=20)] = []
 
 
 # --- RF-20: cambios sensibles -------------------------------------------------------------------
 
-Recurso = Literal["impuestos", "servicio", "especialista", "recargos", "parametros", "profesional"]
+Recurso = Literal[
+    "impuestos", "servicio", "especialista", "recargos", "parametros", "profesional", "tecnico"
+]
 PorcentajeIgv = Annotated[
     Decimal, Field(ge=0, le=Decimal("99.99"), max_digits=4, decimal_places=2, allow_inf_nan=False)
 ]
@@ -303,6 +314,20 @@ class PreciosTexto(BaseModel):
 
 class SensiblesProfesional(_Cuerpo):
     precios: PreciosProfesional
+
+
+class AdicionalTecnico(_Cuerpo):
+    """Adicional por excelencia de un tecnico (RF-07 CA-07): monto inicial y por 30 min."""
+
+    monto_fijo: Monto | None = None
+    monto_30: Monto | None = None
+
+
+class AdicionalTexto(BaseModel):
+    """Valor de un tecnico tras confirmar."""
+
+    monto_fijo: str
+    monto_30: str
 
 
 class NuevaPrevisualizacion(BaseModel):

@@ -19,7 +19,10 @@ from pydantic import (
 )
 
 from bugalu.compartido.esquemas import TextoCorto, TextoLargo
-from bugalu.modulos.catalogo.infraestructura.entrada.http.esquemas import Simulacion
+from bugalu.modulos.catalogo.infraestructura.entrada.http.esquemas import (
+    PedidoTecnicoCuerpo,
+    Simulacion,
+)
 from bugalu.modulos.reservas.aplicacion.consultar_disponibilidad.caso_de_uso import (
     Disponibilidad as DisponibilidadDominio,
 )
@@ -218,6 +221,7 @@ class NuevaReserva(BaseModel):
     inicio: Instante
     fin: Instante
     especialistas: Annotated[list[UUID], Field(max_length=20)] = []
+    tecnicos: Annotated[list[PedidoTecnicoCuerpo], Field(max_length=20)] = []
     detalle: TextoLargo | None = None
     version_condiciones: Annotated[str, StringConstraints(pattern=r"^[0-9]+\.[0-9]+\.[0-9]+$")]
 

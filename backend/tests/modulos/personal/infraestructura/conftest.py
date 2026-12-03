@@ -6,6 +6,7 @@ from tests.modulos.reservas.infraestructura.conftest import (  # noqa: F401
     cliente,
     cliente_a,
     cliente_b,
+    franja,
     personal,
     reservar,
     reservas_intactas,

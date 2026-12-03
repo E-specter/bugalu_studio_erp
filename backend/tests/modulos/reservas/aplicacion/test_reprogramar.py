@@ -1,6 +1,7 @@
 """RF-18 CA-08 a CA-10 y CA-13: se valida el horario nuevo y el calculo lo hace la base."""
 
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -86,6 +87,8 @@ class CotizadorFalso:
     def __init__(self) -> None:
         self.llamadas = 0
         self.parametros: dict[str, Any] | None = None
+        self.tecnicos: list[Any] = []
+        self.excepto: UUID | None = None
 
     async def cotizar(
         self,
@@ -95,9 +98,12 @@ class CotizadorFalso:
         fin: datetime,
         id_especialistas: Sequence[UUID],
         parametros: dict[str, Any] | None = None,
+        tecnicos: Sequence[Any] = (),
+        excepto: UUID | None = None,
     ) -> Cotizacion:
         self.llamadas += 1
         self.parametros = parametros
+        self.tecnicos, self.excepto = list(tecnicos), excepto
         assert fin - inicio == timedelta(hours=2)  # la misma duracion
         return Cotizacion("ensayo", PRECIO_NUEVO, Decimal("240.00"), Decimal("120.00"), (), {})
 
@@ -162,3 +168,12 @@ async def test_se_cotiza_con_los_parametros_guardados_de_la_reserva() -> None:
     falso, cotizador = ReprogramacionFalsa(), CotizadorFalso()
     await SimularReprogramacion(falso, cotizador).ejecutar(ID, t(20, 10), AHORA)
     assert cotizador.parametros == {"porcentaje_igv": "18.00"}
+
+
+async def test_se_cotiza_con_los_tecnicos_elegidos_y_sin_contar_la_propia_reserva() -> None:
+    falso, cotizador = ReprogramacionFalsa(), CotizadorFalso()
+    persona, funcion = uuid4(), uuid4()
+    falso.contexto = replace(falso.contexto, tecnicos=((persona, funcion),))
+    await ReprogramarReserva(falso, cotizador).ejecutar(ID, t(20, 10), 1, Decimal("240.00"), AHORA)
+    assert [(p.id_personal, p.id_especialista) for p in cotizador.tecnicos] == [(persona, funcion)]
+    assert cotizador.excepto == ID  # el elegido debe seguir libre, sin contar esta reserva

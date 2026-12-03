@@ -277,6 +277,19 @@ class ConfirmacionRequerida(ErrorDeNegocio):
         super().__init__("Este cambio necesita vista previa y confirmación.", {"campos": campos})
 
 
+class ReemplazoRequiereConfirmacion(ErrorDeNegocio):
+    """Quitar o reemplazar a un tecnico que el cliente eligio cuesta un credito (RF-07 B)."""
+
+    codigo = "confirmacion_requerida"
+    estado_http = 428
+
+    def __init__(self, reemplazos: list[dict[str, Any]]) -> None:
+        super().__init__(
+            "Reemplazar al tecnico que eligio el cliente necesita confirmacion.",
+            {"reemplazos": reemplazos},
+        )
+
+
 class SinCambios(DatosInvalidos):
     codigo = "sin_cambios"
 

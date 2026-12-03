@@ -235,7 +235,7 @@ async def test_asignar_dos_tecnicos_y_que_cada_quien_vea_lo_suyo(
     suyas = await cliente.get(ruta, headers=con(cliente_a))
     assert suyas.status_code == 200 and len(suyas.json()) == 2
     for a in suyas.json():  # el cliente no ve mas que nombre y funcion
-        assert set(a) == {"id", "id_reserva", "persona", "funcion"}
+        assert set(a) == {"id", "id_reserva", "persona", "funcion", "elegida_por_cliente"}
         assert set(a["persona"]) == {"id", "nombre"} and set(a["funcion"]) == {"id", "nombre"}
     assert (await cliente.get(ruta, headers=con(tecnico))).status_code == 200
     ajena = await cliente.get(ruta, headers=con(cliente_b))

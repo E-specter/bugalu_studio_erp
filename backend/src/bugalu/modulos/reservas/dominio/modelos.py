@@ -217,6 +217,7 @@ class ContextoReprogramacion:
     total: Decimal
     id_especialistas: tuple[UUID, ...]
     parametros_aplicados: dict[str, Any] = field(default_factory=dict)  # los de la reserva
+    tecnicos: tuple[tuple[UUID, UUID], ...] = ()  # (id_personal, id_especialista) elegidos
 
 
 @dataclass(frozen=True)
@@ -282,6 +283,15 @@ class EspecialistaAplicado:
 
 
 @dataclass(frozen=True)
+class TecnicoElegido:
+    """El tecnico que el cliente pidio para una funcion y el adicional que se le cobra (RF-07 B)."""
+
+    id_personal: UUID
+    id_especialista: UUID
+    adicional: Decimal
+
+
+@dataclass(frozen=True)
 class Cotizacion:
     categoria: str
     precio: dict[str, Any]
@@ -289,6 +299,7 @@ class Cotizacion:
     anticipo: Decimal
     especialistas: tuple[EspecialistaAplicado, ...]
     parametros_aplicados: dict[str, Any]  # IGV y parametros vigentes al cotizar (RF-20 CA-07)
+    tecnicos: tuple[TecnicoElegido, ...] = ()
 
 
 @dataclass(frozen=True)

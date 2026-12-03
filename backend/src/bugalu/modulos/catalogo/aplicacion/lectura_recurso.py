@@ -27,6 +27,10 @@ async def cargar(
         encontrado = await catalogo.obtener_precios_profesional(id_recurso)
         if encontrado:
             return encontrado
+    elif recurso == "tecnico" and id_recurso:
+        adicional = await catalogo.obtener_adicional_tecnico(id_recurso)
+        if adicional:
+            return adicional
     elif recurso == "impuestos":
         return "Impuestos", await catalogo.obtener_impuestos()
     elif recurso == "recargos":
@@ -44,5 +48,6 @@ def valores(recurso: str, objeto: Any) -> dict[str, str]:
         "recargos": sensibles.valores_recargos,
         "parametros": sensibles.valores_parametros,
         "profesional": dict,  # ya son {precio_30, precio_60} en texto canonico
+        "tecnico": dict,  # {monto_fijo, monto_30} en texto canonico
     }
     return leer[recurso](objeto)

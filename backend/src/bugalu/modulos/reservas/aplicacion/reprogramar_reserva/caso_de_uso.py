@@ -11,6 +11,7 @@ from bugalu.compartido.errores import (
     PrecioCambiado,
     TramoNoDisponible,
 )
+from bugalu.modulos.catalogo.dominio.precio import PedidoTecnico
 from bugalu.modulos.reservas.aplicacion.clientes import con_clientes
 from bugalu.modulos.reservas.dominio import disponibilidad as calculo
 from bugalu.modulos.reservas.dominio import reserva as reglas
@@ -66,6 +67,8 @@ async def _planificar(
         fin,
         contexto.id_especialistas,
         contexto.parametros_aplicados,
+        [PedidoTecnico(funcion, persona) for persona, funcion in contexto.tecnicos],
+        id_reserva,  # el elegido debe seguir libre (409 personal_ocupado)
     )
     return _Plan(franja.id, cotizacion.precio, cotizacion.total, cotizacion.especialistas)
 

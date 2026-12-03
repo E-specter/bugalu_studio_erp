@@ -56,12 +56,13 @@ _MODELOS: dict[str, type[BaseModel]] = {
     "recargos": e.CambiosRecargos,
     "parametros": e.CambiosParametros,
     "profesional": e.SensiblesProfesional,
+    "tecnico": e.AdicionalTecnico,
 }
 
 
 def _texto_de_cambios(cuerpo: e.NuevaPrevisualizacion) -> dict[str, str]:
     """Valida `cambios` como el endpoint del recurso y lo pasa a {campo: texto canonico}."""
-    con_id = cuerpo.recurso in ("servicio", "especialista", "profesional")
+    con_id = cuerpo.recurso in ("servicio", "especialista", "profesional", "tecnico")
     alta = cuerpo.recurso == "especialista" and cuerpo.id_recurso is None  # funcion nueva (RF-07)
     if (cuerpo.id_recurso is not None) != con_id and not alta:
         raise DatosInvalidos(
@@ -119,6 +120,7 @@ def _valor(recurso: str, objeto: Any) -> dict[str, Any]:
         "recargos": e.Recargos.desde_dominio,
         "parametros": lambda valores: e.Parametros(**valores),
         "profesional": lambda precios: e.PreciosTexto(**precios),
+        "tecnico": lambda adicional: e.AdicionalTexto(**adicional),
     }
     valor: dict[str, Any] = construir[recurso](objeto).model_dump(mode="json")
     return valor

@@ -85,6 +85,7 @@ AVISOS: dict[str, Aviso] = {
     "asignacion_creada": _aviso("SESIÓN", "Ver la sesión", _DETALLE),
     "asignacion_cambiada": _aviso("SESIÓN", "Ver la sesión", _DETALLE),
     "asignacion_quitada": _aviso("SESIÓN", "Ver mis sesiones", "/app/agenda/mias"),
+    "tecnico_reemplazado": _VER_MI,
     "asesoria_realizada": _aviso(
         "ASESORÍA", "Ver mi constancia", "/app/asesorias/constancia?id={id_reserva}"
     ),

@@ -11,6 +11,7 @@ from bugalu.modulos.catalogo.dominio.precio import (
     Feriado,
     Recargos,
     Servicio,
+    TecnicoParaPrecio,
 )
 
 
@@ -75,6 +76,22 @@ class RepositorioCatalogo(Protocol):
         self, id_profesional: UUID
     ) -> tuple[str, dict[str, str]] | None:
         """(nombre, {precio_30, precio_60} en texto canonico o `no_ofrece`) de un perfil (RF-15)."""
+        ...
+
+    async def obtener_adicional_tecnico(
+        self, id_tecnico: UUID
+    ) -> tuple[str, dict[str, str]] | None:
+        """(nombre, {monto_fijo, monto_30} en texto canonico) de un tecnico."""
+        ...
+
+    async def obtener_tecnicos_para_precio(self, ids: Collection[UUID]) -> list[TecnicoParaPrecio]:
+        """Los que existen entre `ids` y son personal o administrador."""
+        ...
+
+    async def tecnico_ocupado(
+        self, id_personal: UUID, inicio: datetime, fin: datetime, excepto: UUID | None
+    ) -> bool:
+        """Tiene una sesion o asesoria viva en [inicio, fin) (`fin` ya con margen)."""
         ...
 
     async def contar_asesorias_vigentes(self, id_profesional: UUID) -> int:

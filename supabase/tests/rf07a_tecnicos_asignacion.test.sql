@@ -228,7 +228,7 @@ select is((select count(*)::int from public.asignacion_sesion), 0, 'el cliente n
 select is((select count(*)::int from public.asignaciones_de_reserva('aa000000-0000-0000-0000-000000000001')), 1, 'el cliente ve las asignaciones de su reserva por la funcion');
 select is((select string_agg(persona || '/' || funcion, ',') from public.asignaciones_de_reserva('aa000000-0000-0000-0000-000000000001')),
   'Tomas Tecnico/Asistente de cabina', 'con nombre y funcion');
-select is((select proargnames::text from pg_proc where proname = 'asignaciones_de_reserva'), '{p_id,id,id_reserva,id_personal,persona,id_especialista,funcion}',
+select is((select proargnames::text from pg_proc where proname = 'asignaciones_de_reserva'), '{p_id,id,id_reserva,id_personal,persona,id_especialista,funcion,elegida_por_cliente,adicional}',
   'la funcion no devuelve telefono ni correo');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated"}', true);
 select is((select count(*)::int from public.asignaciones_de_reserva('aa000000-0000-0000-0000-000000000001')), 0, 'otro cliente no ve las de una reserva ajena');

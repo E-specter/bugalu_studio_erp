@@ -5,10 +5,13 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from bugalu.compartido.errores import DatosInvalidos
+from bugalu.compartido.errores import DatosInvalidos, FuncionNoAdmitida, PersonalOcupado
 from bugalu.modulos.catalogo.dominio.precio import (
+    BLOQUE,
+    Adicional,
     ConfiguracionImpuestos,
     Especialista,
+    PedidoTecnico,
     Servicio,
     Simulacion,
     bloques_del_tramo,
@@ -26,6 +29,7 @@ class Cotizacion:
     especialistas: tuple[Especialista, ...]
     simulacion: Simulacion
     parametros_aplicados: dict[str, Any]  # los mismos con los que se calculo el precio
+    adicionales: tuple[Adicional, ...] = ()  # de los tecnicos que el cliente eligio (RF-07 B)
 
 
 class SimularPrecio:
@@ -41,8 +45,12 @@ class SimularPrecio:
         inicio: datetime,
         fin: datetime,
         id_especialistas: Sequence[UUID],
+        tecnicos: Sequence[PedidoTecnico] = (),
     ) -> Simulacion:
-        return (await self.cotizar(id_sala, id_servicio, inicio, fin, id_especialistas)).simulacion
+        cotizacion = await self.cotizar(
+            id_sala, id_servicio, inicio, fin, id_especialistas, tecnicos=tecnicos
+        )
+        return cotizacion.simulacion
 
     async def cotizar(
         self,
@@ -52,8 +60,12 @@ class SimularPrecio:
         fin: datetime,
         id_especialistas: Sequence[UUID],
         parametros: dict[str, Any] | None = None,
+        tecnicos: Sequence[PedidoTecnico] = (),
+        excepto: UUID | None = None,
     ) -> Cotizacion:
-        """`parametros`: los guardados en una reserva (reprogramar); sin ellos, los vigentes."""
+        """`parametros`: los guardados en una reserva (reprogramar); sin ellos, los vigentes.
+
+        `tecnicos`: los que el cliente pide (RF-07 B); `excepto`: la reserva que se reprograma."""
         if not await self._catalogo.existe_sala(id_sala):
             raise DatosInvalidos("La sala no existe.")
         servicio = await self._catalogo.obtener_servicio(id_servicio)
@@ -78,6 +90,8 @@ class SimularPrecio:
         ]
         fechas = {b.date() for b in bloques_del_tramo(inicio, fin)}  # valida el tramo
         extra = [conocidos[i] for i in elegidos]
+        cobrados = combinar_especialistas(por_defecto, extra)
+        adicionales = await self._adicionales(tecnicos, cobrados, inicio, fin, excepto)
         vigentes = (
             parametros or await self._catalogo.parametros_vigentes()
         )  # una lectura: precio y reserva coinciden
@@ -93,7 +107,58 @@ class SimularPrecio:
                 Decimal(vigentes["porcentaje_igv"]), vigentes["precios_incluyen_igv"]
             ),
             vigentes["porcentaje_adelanto"],
+            adicionales,
         )
-        return Cotizacion(
-            servicio, tuple(combinar_especialistas(por_defecto, extra)), simulacion, vigentes
-        )
+        return Cotizacion(servicio, tuple(cobrados), simulacion, vigentes, adicionales)
+
+    async def _adicionales(
+        self,
+        tecnicos: Sequence[PedidoTecnico],
+        cobrados: Sequence[Especialista],
+        inicio: datetime,
+        fin: datetime,
+        excepto: UUID | None,
+    ) -> tuple[Adicional, ...]:
+        if not tecnicos:
+            return ()
+        por_funcion = {e.id: e for e in cobrados}
+        if (
+            len({t.id_personal for t in tecnicos}) < len(tecnicos)
+            or len({t.id_especialista for t in tecnicos}) < len(tecnicos)
+            or any(t.id_especialista not in por_funcion for t in tecnicos)
+        ):
+            raise DatosInvalidos(
+                "Los tecnicos repiten o no son de una funcion cobrada.", {"campo": "tecnicos"}
+            )
+        datos = {
+            d.id: d
+            for d in await self._catalogo.obtener_tecnicos_para_precio(
+                [t.id_personal for t in tecnicos]
+            )
+        }
+        adicionales: list[Adicional] = []
+        for t in tecnicos:
+            d = datos.get(t.id_personal)
+            if d is None or t.id_especialista not in d.funciones:
+                raise FuncionNoAdmitida(
+                    "La persona no tiene esa funcion.",
+                    {"id_personal": str(t.id_personal), "id_especialista": str(t.id_especialista)},
+                )
+            adicionales.append(
+                Adicional(
+                    d.id,
+                    t.id_especialista,
+                    d.nombre,
+                    por_funcion[t.id_especialista].nombre,
+                    d.monto_fijo,
+                    d.monto_30,
+                )
+            )
+        ocupados = [
+            str(a.id_personal)
+            for a in adicionales
+            if await self._catalogo.tecnico_ocupado(a.id_personal, inicio, fin + BLOQUE, excepto)
+        ]
+        if ocupados:
+            raise PersonalOcupado("Alguien ya esta ocupado en ese horario.", {"tecnicos": ocupados})
+        return tuple(adicionales)

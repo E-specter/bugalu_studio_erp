@@ -9,8 +9,8 @@ BUCKET = "profesionales"
 TIMEOUT_SEGUNDOS = 10.0
 
 
-def url_publica(url_supabase: str, ruta: str) -> str:
-    return f"{url_supabase.rstrip('/')}/storage/v1/object/public/{BUCKET}/{ruta}"
+def url_publica(url_supabase: str, ruta: str, bucket: str = BUCKET) -> str:
+    return f"{url_supabase.rstrip('/')}/storage/v1/object/public/{bucket}/{ruta}"
 
 
 class AlmacenFotosStorage:
@@ -20,8 +20,9 @@ class AlmacenFotosStorage:
         clave_publicable: str,
         token_usuario: str,
         transporte: httpx.AsyncBaseTransport | None = None,
+        bucket: str = BUCKET,
     ) -> None:
-        self._base = f"{url_supabase.rstrip('/')}/storage/v1/object/{BUCKET}"
+        self._base = f"{url_supabase.rstrip('/')}/storage/v1/object/{bucket}"
         self._cabeceras = {"Authorization": f"Bearer {token_usuario}", "apikey": clave_publicable}
         self._transporte = transporte
 

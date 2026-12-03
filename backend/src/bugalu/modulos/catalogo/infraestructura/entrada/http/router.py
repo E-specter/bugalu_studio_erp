@@ -30,6 +30,7 @@ from bugalu.modulos.catalogo.aplicacion.obtener_recargos.caso_de_uso import Obte
 from bugalu.modulos.catalogo.aplicacion.reemplazar_recargos.caso_de_uso import ReemplazarRecargos
 from bugalu.modulos.catalogo.aplicacion.simular_precio.caso_de_uso import SimularPrecio
 from bugalu.modulos.catalogo.dominio import precio
+from bugalu.modulos.catalogo.dominio.precio import PedidoTecnico
 from bugalu.modulos.catalogo.infraestructura.entrada.http.esquemas import (
     CambiosEspecialista,
     CambiosServicio,
@@ -251,11 +252,16 @@ async def eliminar_feriado(request: Request, claims: Claims, fecha: date) -> Res
     "/simulaciones",
     response_model=Simulacion,
     summary="Simula el precio de un tramo (publico, no vinculante)",
-    responses=_respuestas(422),
+    responses=_respuestas(409, 422),
 )
 async def simular_precio(request: Request, cuerpo: NuevaSimulacion) -> Simulacion:
     async with transaccion_publica(_pool(request)) as conexion:
         simulacion = await SimularPrecio(RepositorioCatalogoPostgres(conexion)).ejecutar(
-            cuerpo.id_sala, cuerpo.id_servicio, cuerpo.inicio, cuerpo.fin, cuerpo.especialistas
+            cuerpo.id_sala,
+            cuerpo.id_servicio,
+            cuerpo.inicio,
+            cuerpo.fin,
+            cuerpo.especialistas,
+            [PedidoTecnico(t.id_especialista, t.id_personal) for t in cuerpo.tecnicos],
         )
     return Simulacion.desde_dominio(simulacion)

@@ -8,6 +8,7 @@ from bugalu.compartido.autenticacion import obtener_claims, obtener_claims_opcio
 from bugalu.compartido.base_datos import transaccion_con_identidad, transaccion_publica
 from bugalu.compartido.esquemas import RespuestaError
 from bugalu.compartido.roles import SOLO_CLIENTES
+from bugalu.modulos.catalogo.dominio.precio import PedidoTecnico
 from bugalu.modulos.catalogo.infraestructura.entrada.http.esquemas import (
     CambiosParametros,
     Parametros,
@@ -268,6 +269,7 @@ async def registrar_reserva(request: Request, claims: Claims, cuerpo: NuevaReser
             cuerpo.detalle,
             cuerpo.version_condiciones,
             ahora,
+            [PedidoTecnico(t.id_especialista, t.id_personal) for t in cuerpo.tecnicos],
         )
     return Reserva.desde_dominio(reserva)
 
