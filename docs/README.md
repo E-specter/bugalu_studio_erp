@@ -31,7 +31,7 @@ Flujos: [ciclo-servicio](02-dominio/flujos/ciclo-servicio.md) · [registrar-rese
 
 ## Requerimientos
 
-Orden de implementación (fase 7, revisado por el usuario el 2026-11-16): RF-01 → RF-03/04 → RF-05/06 → RF-20 y RF-17 → RF-18 → RF-16 → RF-15 → RF-02 (cotización y árbol de precios) → RF-19 → RF-07/08 → RF-09/10 → RF-11/12 → RF-13 → RF-14. Antes de abrir al público: RF-16, RF-17, textos legales revisados por un abogado y los requisitos empresariales de [requisitos-empresariales](06-operacion/requisitos-empresariales.md).
+Orden de implementación (fase 7, revisado por el usuario el 2026-11-16 y el 2026-12-03): RF-01 → RF-03/04 → RF-05/06 → RF-20 y RF-17 → RF-18 → RF-16 → RF-15 → RF-07 → RF-08 → RF-02 (cotización y árbol de precios, en etapas) → RF-19 (Google Calendar y Meet por API, evaluando costo) → RF-14A → RF-09/10 → RF-11/12 → RF-13 → RF-14B. Las decisiones de negocio se toman con el usuario al empezar cada RF, partiendo de la recomendación más eficiente y favorable para el estudio.
 
 | RF | Título | Módulo | Estado |
 |---|---|---|---|
