@@ -794,12 +794,11 @@ test('usuarios: filtro Profesionales y opcion Profesional artistico', async ({ p
   await page.goto('/app/usuarios?rol=profesional');
   await expect(page.getByRole('link', { name: 'Profesionales' }).first()).toHaveAttribute('aria-current', 'true');
   await page.goto(`/app/usuarios/editar?id=${U9}`);
-  await expect(page.getByRole('textbox', { name: 'Especialidad' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Especialidad' })).toHaveCount(0); // RF-07
   await page.getByLabel('Profesional artístico').check();
   await expect(dice(page, 'Da asesorías y publica sus horarios. Entra con correo y contraseña.')).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Especialidad' })).toBeHidden();
   await sinViolaciones(page);
-  await page.getByRole('button', { name: 'Guardar rol y especialidad' }).click();
+  await page.getByRole('button', { name: 'Guardar rol' }).click();
   await expect(page).toHaveURL(/\/app\/asesorias\/\?aviso=profesional-asignado|\/app\/asesorias\/$/);
   expect(patches[0].cuerpo).toEqual({ rol: 'profesional' });
 });
@@ -810,11 +809,9 @@ test('usuarios: 409 profesional_con_asesorias conserva los datos', async ({ page
   await page.goto(`/app/usuarios/editar?id=${U8}`);
   await expect(page.getByLabel('Profesional artístico')).toBeChecked();
   await page.getByLabel('Personal del estudio').check();
-  await page.getByRole('textbox', { name: 'Especialidad' }).fill('Mezcla');
-  await page.getByRole('button', { name: 'Guardar rol y especialidad' }).click();
+  await page.getByRole('button', { name: 'Guardar rol' }).click();
   await expect(dice(page, 'Nico Ruiz tiene asesorías pendientes o confirmadas. Cancélalas o espera a que terminen antes de quitarle el rol.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ver sus asesorías' })).toHaveAttribute('href', `/app/asesorias/agenda?profesional=${U8}`);
-  await expect(page.getByRole('textbox', { name: 'Especialidad' })).toHaveValue('Mezcla');
 });
 
 test('usuarios: 409 cliente_con_operaciones conserva los datos', async ({ page }) => {
@@ -822,7 +819,7 @@ test('usuarios: 409 cliente_con_operaciones conserva los datos', async ({ page }
   await simular(page, 'PATCH', `/usuarios/${U9}`, errorApi(409, 'cliente_con_operaciones'));
   await page.goto(`/app/usuarios/editar?id=${U9}`);
   await page.getByLabel('Profesional artístico').check();
-  await page.getByRole('button', { name: 'Guardar rol y especialidad' }).click();
+  await page.getByRole('button', { name: 'Guardar rol' }).click();
   await expect(dice(page, 'Eva Soto tiene reservas, créditos, pagos o devoluciones vivos')).toBeVisible();
   await expect(dice(page, 'Espera a que terminen o resuélvelos antes de asignarle el rol de profesional.')).toBeVisible();
   await expect(page.getByLabel('Profesional artístico')).toBeChecked();

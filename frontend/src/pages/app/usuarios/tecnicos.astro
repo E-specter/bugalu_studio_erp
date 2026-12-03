@@ -1,0 +1,18 @@
+---
+import LayoutApp from '../../../layouts/LayoutApp.astro';
+import EncabezadoPantalla from '../../../componentes/EncabezadoPantalla.astro';
+import Boton from '../../../componentes/Boton.astro';
+import Tecnicos from '../../../islas/Tecnicos.astro';
+---
+
+<LayoutApp titulo="Técnicos">
+  <EncabezadoPantalla
+    titulo="Técnicos"
+    indice="[A16] EQUIPO / TÉCNICOS"
+    ruta={[{ etiqueta: 'Inicio', href: '/app/' }, { etiqueta: 'Usuarios', href: '/app/usuarios' }, { etiqueta: 'Técnicos' }]}
+    descripcion="El personal que puede ir a sesiones y qué hace cada uno."
+  >
+    <Boton slot="acciones" variante="secundario" href="/app/tarifas/especialista/nueva">Crear función</Boton>
+  </EncabezadoPantalla>
+  <Tecnicos vista="lista" />
+</LayoutApp>

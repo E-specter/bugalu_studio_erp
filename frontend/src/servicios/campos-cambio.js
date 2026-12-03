@@ -6,6 +6,8 @@ const unidad = (singular, plural) => (v) => `${v} ${Number(v) === 1 ? singular :
 const sinFormato = (v) => v;
 
 export const CAMPOS = {
+  nombre: ['NOMBRE', sinFormato], // RF-07: función nueva
+  cobrable: ['SE COBRA AL CLIENTE', (v) => (String(v) === 'true' ? 'Sí' : 'No')],
   tarifa_hora: ['TARIFA POR HORA', soles],
   monto_fijo: ['MONTO FIJO', soles],
   monto_variable: ['MONTO VARIABLE', soles],
@@ -36,5 +38,6 @@ export const CAMPOS = {
 // [etiqueta, valor formateado] de un cambio {campo, anterior, nuevo}.
 export function formatearCambio({ campo, anterior, nuevo }) {
   const [etiqueta, dar] = CAMPOS[campo] ?? [campo.toUpperCase(), sinFormato];
-  return { etiqueta, anterior: dar(anterior), nuevo: dar(nuevo) };
+  // Una creación (función nueva) no tiene valor anterior: ANTES es "—".
+  return { etiqueta, anterior: anterior == null ? '—' : dar(anterior), nuevo: dar(nuevo) };
 }

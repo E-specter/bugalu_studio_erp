@@ -228,6 +228,14 @@ test.describe('02 Servicio', () => {
     await expect(page).toHaveURL(/\/reservar\/confirmar\/\?.*esp=e2/);
   });
 
+  test('RF-07: una función no cobrable que llegue en el catálogo no se ofrece al cliente', async ({ page }) => {
+    await montar(page, { especialistas: () => json(200, [...ESP, { id: 'e9', nombre: 'Asistente de cabina', cobrable: false, monto_fijo: '0.00', monto_variable: '0.00', unidad: 'hora', activo: true }]) });
+    await page.goto(PASO2);
+    const grupo = page.getByRole('group', { name: 'Especialistas' });
+    await expect(grupo.getByRole('checkbox')).toHaveCount(2);
+    await expect(grupo).not.toContainText('Asistente de cabina');
+  });
+
   test('con sesión, continuar va a confirmar', async ({ page }) => {
     await montar(page);
     await page.goto(`${PASO2}&servicio=s1`);

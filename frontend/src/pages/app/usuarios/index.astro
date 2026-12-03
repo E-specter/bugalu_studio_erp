@@ -1,6 +1,7 @@
 ---
 import LayoutApp from '../../../layouts/LayoutApp.astro';
 import EncabezadoPantalla from '../../../componentes/EncabezadoPantalla.astro';
+import Boton from '../../../componentes/Boton.astro';
 import Solicitudes from '../../../islas/Solicitudes.astro';
 ---
 
@@ -9,7 +10,9 @@ import Solicitudes from '../../../islas/Solicitudes.astro';
     titulo="Usuarios"
     indice="[A2] EQUIPO / USUARIOS"
     ruta={[{ etiqueta: 'Inicio', href: '/app/' }, { etiqueta: 'Usuarios' }]}
-    descripcion="Todas las cuentas del estudio. Cambia el rol o la especialidad de cualquiera."
-  />
+    descripcion="Todas las cuentas del estudio. Cambia el rol de cualquiera."
+  >
+    <Boton slot="acciones" variante="secundario" href="/app/usuarios/tecnicos">Técnicos y funciones</Boton>
+  </EncabezadoPantalla>
   <Solicitudes vista="usuarios" />
 </LayoutApp>

@@ -15,10 +15,6 @@ export const listarUsuarios = (rol, documentoRepetido = false) => {
   return pedir(`/api/v1/usuarios${consulta ? `?${consulta}` : ''}`);
 };
 
-/**
- * Profesional artistico: solo `rol` (sus especialidades van en su ficha).
- * @param {string} id
- * @param {{rol: string, especialidad?: string | null}} cambios
- */
-export const cambiarUsuario = (id, { rol, especialidad }) =>
-  pedir(`/api/v1/usuarios/${encodeURIComponent(id)}`, { method: 'PATCH', cuerpo: { rol, especialidad } });
+// Solo `rol`: la especialidad de texto libre ya no se edita (RF-07; el dato se conserva) y las funciones van en Tecnicos.
+export const cambiarUsuario = (id, { rol }) =>
+  pedir(`/api/v1/usuarios/${encodeURIComponent(id)}`, { method: 'PATCH', cuerpo: { rol } });

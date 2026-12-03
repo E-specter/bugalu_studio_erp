@@ -1,0 +1,18 @@
+---
+import LayoutApp from '../../../layouts/LayoutApp.astro';
+import EncabezadoPantalla from '../../../componentes/EncabezadoPantalla.astro';
+import Boton from '../../../componentes/Boton.astro';
+import Asignaciones from '../../../islas/Asignaciones.astro';
+---
+
+<LayoutApp titulo="Sesiones sin técnico">
+  <EncabezadoPantalla
+    titulo="Sesiones sin técnico"
+    indice="[A17] SALA / SIN TÉCNICO"
+    ruta={[{ etiqueta: 'Inicio', href: '/app/' }, { etiqueta: 'Agenda', href: '/app/agenda/' }, { etiqueta: 'Sin técnico' }]}
+    descripcion="Reservas confirmadas con especialistas cobrados que aún no tienen a nadie asignado."
+  >
+    <Boton slot="acciones" variante="secundario" href="/app/agenda/">Agenda de sala</Boton>
+  </EncabezadoPantalla>
+  <Asignaciones vista="pendientes" />
+</LayoutApp>

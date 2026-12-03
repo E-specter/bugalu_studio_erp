@@ -184,6 +184,7 @@ import BarraAcciones from '../componentes/BarraAcciones.astro';
     // Todos los errores del contrato: los que dejan seguir aqui conservan lo escrito; el resto devuelve al formulario.
     async fallo({ estado, codigo, ...error }) {
       if (estado === 422 && codigo === 'palabra_incorrecta') return this.errorPalabra();
+      if (estado === 409 && codigo === 'especialista_duplicado') return this.cerrar({ estado: 'volver', aviso: ['error', 'Ya hay una función con ese nombre', 'Usa otro o edita la existente.'] });
       if (estado === 409 && codigo === 'confirmacion_no_valida') return this.renovar('informacion', 'La vista previa caducó y la actualizamos', 'Revisa el impacto y vuelve a aplicar.', false);
       if (estado === 409 && codigo === 'cambio_desactualizado') {
         return this.renovar('aviso', `Otro administrador cambió ${this.previa.nombre_recurso} mientras revisabas`, 'ANTES ya muestra los valores actuales: revísalos y vuelve a escribir CONFIRMAR.', true);

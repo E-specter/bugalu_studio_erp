@@ -51,7 +51,7 @@ for (const t of tamanos) {
     await expect(filas).toHaveCount(3);
     await expect(filas.nth(1)).toContainText('Ana Pérez');
     await expect(filas.nth(1)).toContainText('ana@correo.com');
-    await expect(filas.nth(1)).toContainText('Ingeniería de mezcla');
+    await expect(filas.nth(1)).not.toContainText('Ingeniería de mezcla'); // RF-07: la especialidad de texto libre ya no se muestra
     await expect(filas.nth(1)).toContainText('10 ene 2026');
     await expect(filas.nth(2)).toContainText('Marta Ríos');
     await expect(page.getByRole('link', { name: 'Revisar solicitud de Ana Pérez' })).toHaveAttribute('href', `/app/solicitudes/revisar?id=${U1}`);
@@ -196,8 +196,8 @@ for (const t of tamanos) {
     await expect(s1).toContainText('ana@correo.com');
     await expect(page.getByRole('radio', { name: /Personal del estudio/ })).toBeChecked();
     await expect(page.getByRole('radio', { name: /Administrador/ })).not.toBeChecked();
-    await expect(page.getByLabel('Especialidad')).toHaveValue('Ingeniería de mezcla');
-    await expect(page.getByText('Para quien da asesorías, escribe asesoria.')).toBeVisible();
+    await expect(page.getByLabel('Especialidad')).toHaveCount(0);
+    await expect(s1).not.toContainText('Ingeniería de mezcla');
     await expect(page.getByRole('button', { name: 'Aprobar acceso' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Rechazar solicitud' })).toBeVisible();
     await sinViolaciones(page);
@@ -206,41 +206,25 @@ for (const t of tamanos) {
   });
 }
 
-test('revisar: orden de foco rol, especialidad, aprobar, motivo, rechazar', async ({ page }) => {
+test('revisar: orden de foco rol, aprobar, motivo, rechazar', async ({ page }) => {
   await simular(page, 'GET', '/solicitudes-acceso', json(200, PENDIENTES));
   await page.goto(REVISAR);
   await page.getByRole('radio', { name: /Personal del estudio/ }).focus();
-  for (const nombre of [/Especialidad/, 'Aprobar acceso', /Motivo del rechazo/, 'Rechazar solicitud']) {
+  for (const nombre of ['Aprobar acceso', /Motivo del rechazo/, 'Rechazar solicitud']) {
     await page.keyboard.press('Tab');
     await expect(page.getByRole(nombre === 'Aprobar acceso' || nombre === 'Rechazar solicitud' ? 'button' : 'textbox', { name: nombre })).toBeFocused();
   }
 });
 
-test('revisar: aprobar envia rol y especialidad y vuelve a la bandeja con el aviso', async ({ page }) => {
+test('revisar: aprobar envia el rol (y la especialidad guardada, sin mostrarla) y vuelve a la bandeja con el aviso', async ({ page }) => {
   await simular(page, 'GET', '/solicitudes-acceso', json(200, PENDIENTES));
   const aprobar = await simular(page, 'POST', `/solicitudes-acceso/${U1}/aprobar`, json(200, sol(U1, 'Ana Pérez', { estado: 'aprobada' })));
   await page.goto(REVISAR);
   await page.getByRole('radio', { name: /Administrador/ }).check();
-  await page.getByLabel('Especialidad').fill('  asesoria ');
   await page.getByRole('button', { name: 'Aprobar acceso' }).click();
   await page.waitForURL('**/app/solicitudes?aviso=solicitud-aprobada');
-  expect(aprobar[0].cuerpo).toEqual({ rol: 'administrador', especialidad: 'asesoria' });
+  expect(aprobar[0].cuerpo).toEqual({ rol: 'administrador', especialidad: 'Ingeniería de mezcla' });
   await expect(page.locator('[data-avisos] .aviso')).toContainText('Solicitud aprobada. La persona ya puede entrar al panel.');
-});
-
-test('revisar: aprobar sin especialidad marca el campo y no envia', async ({ page }) => {
-  await simular(page, 'GET', '/solicitudes-acceso', json(200, PENDIENTES));
-  const aprobar = await simular(page, 'POST', `/solicitudes-acceso/${U1}/aprobar`, json(200, {}));
-  await page.goto(REVISAR);
-  await page.getByLabel('Especialidad').fill('');
-  await page.getByRole('button', { name: 'Aprobar acceso' }).click();
-  const campo = page.getByLabel('Especialidad');
-  await expect(campo).toBeFocused();
-  await expect(campo).toHaveAttribute('aria-invalid', 'true');
-  await expect(page.getByText('Escribe la especialidad.')).toBeVisible();
-  expect(aprobar).toHaveLength(0);
-  await sinViolaciones(page);
-  await page.screenshot({ path: 'pruebas/capturas/solicitudes-revisar-error-campo-1440.png', fullPage: true });
 });
 
 test('revisar: rechazar exige motivo y lo envia', async ({ page }) => {
@@ -288,12 +272,10 @@ for (const f of fallosEnvio) {
     await simular(page, 'GET', '/solicitudes-acceso', json(200, PENDIENTES));
     await simular(page, 'POST', `/solicitudes-acceso/${U1}/aprobar`, f.r);
     await page.goto(REVISAR);
-    await page.getByLabel('Especialidad').fill('Mezcla');
     await page.getByRole('button', { name: 'Aprobar acceso' }).click();
     await expect(page.getByRole('main')).toContainText(f.texto);
     if (f.conserva) {
       await expect(page.locator('[data-avisos] .aviso-error')).toBeFocused();
-      await expect(page.getByLabel('Especialidad')).toHaveValue('Mezcla');
       await expect(page.getByRole('button', { name: 'Aprobar acceso' })).toBeEnabled();
     }
     await sinViolaciones(page);
@@ -303,7 +285,7 @@ for (const f of fallosEnvio) {
 
 // --- 3. Usuarios ---
 for (const t of tamanos) {
-  test(`usuarios: lista con rol y especialidad a ${t.nombre}`, async ({ page }) => {
+  test(`usuarios: lista con rol, sin especialidad, a ${t.nombre}`, async ({ page }) => {
     const consola = vigilarConsola(page);
     await page.setViewportSize({ width: t.ancho, height: t.alto });
     const api = await simular(page, 'GET', '/usuarios', json(200, USUARIOS));
@@ -313,7 +295,7 @@ for (const t of tamanos) {
     const eva = page.getByRole('row').filter({ hasText: 'Eva Soto' });
     await expect(eva).toContainText('Cliente');
     await expect(eva).toContainText('—');
-    await expect(page.getByRole('row').filter({ hasText: 'Luis Mora' })).toContainText('asesoria');
+    await expect(page.getByRole('row').filter({ hasText: 'Luis Mora' })).not.toContainText('asesoria');
     await expect(page.getByRole('link', { name: 'Cambiar rol de Luis Mora' })).toHaveAttribute('href', `/app/usuarios/editar?id=${U2}`);
     await expect(page.getByRole('link', { name: 'Todos' })).toHaveAttribute('aria-current', 'true');
     expect(api[0].url.searchParams.has('rol')).toBe(false);
@@ -393,7 +375,7 @@ test('usuarios: rol fuera de la lista cerrada muestra respuesta inesperada', asy
 });
 
 for (const t of tamanos) {
-  test(`editar: datos de la persona, rol y especialidad a ${t.nombre}`, async ({ page }) => {
+  test(`editar: datos de la persona y rol a ${t.nombre}`, async ({ page }) => {
     const consola = vigilarConsola(page);
     await page.setViewportSize({ width: t.ancho, height: t.alto });
     await preparar(page);
@@ -403,8 +385,7 @@ for (const t of tamanos) {
     await expect(page.getByRole('region', { name: /persona/i })).toContainText('luis@correo.com');
     await expect(page.getByRole('radio', { name: /Personal del estudio/ })).toBeChecked();
     await expect(page.getByRole('radio', { name: /Cliente/ })).not.toBeChecked();
-    await expect(page.getByRole('textbox', { name: 'Especialidad' })).toHaveValue('asesoria');
-    await expect(page.getByText('Déjala vacía si es cliente.')).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Especialidad' })).toHaveCount(0);
     await expect(page.getByText('Estás cambiando tu propio rol.')).toHaveCount(0);
     await sinViolaciones(page);
     expect(consola).toEqual([]);
@@ -412,15 +393,14 @@ for (const t of tamanos) {
   });
 }
 
-test('editar: guardar envia rol y especialidad y vuelve a usuarios', async ({ page }) => {
+test('editar: guardar envia solo el rol y vuelve a usuarios', async ({ page }) => {
   await preparar(page);
   const patch = await simular(page, 'PATCH', `/usuarios/${U2}`, json(200, USUARIOS[1]));
   await page.goto(EDITAR);
   await page.getByRole('radio', { name: /Cliente/ }).check();
-  await page.getByRole('textbox', { name: 'Especialidad' }).fill('');
-  await page.getByRole('button', { name: 'Guardar rol y especialidad' }).click();
+  await page.getByRole('button', { name: 'Guardar rol' }).click();
   await page.waitForURL('**/app/usuarios?aviso=usuario-actualizado');
-  expect(patch[0].cuerpo).toEqual({ rol: 'cliente', especialidad: null });
+  expect(patch[0].cuerpo).toEqual({ rol: 'cliente' });
 });
 
 test('editar: ultimo administrador se explica en el formulario y conserva los datos', async ({ page }) => {
@@ -428,12 +408,12 @@ test('editar: ultimo administrador se explica en el formulario y conserva los da
   await simular(page, 'PATCH', `/usuarios/${U1}`, errorApi(409, 'ultimo_administrador', 'x'));
   await page.goto(`/app/usuarios/editar?id=${U1}`);
   await page.getByRole('radio', { name: /Personal del estudio/ }).check();
-  await page.getByRole('button', { name: 'Guardar rol y especialidad' }).click();
+  await page.getByRole('button', { name: 'Guardar rol' }).click();
   const aviso = page.locator('[data-avisos] .aviso-error');
   await expect(aviso).toContainText('No puedes quitar el último administrador. Da el rol de Administrador a otra persona antes de cambiar este.');
   await expect(aviso).toBeFocused();
   await expect(page.getByRole('radio', { name: /Personal del estudio/ })).toBeChecked();
-  await expect(page.getByRole('button', { name: 'Guardar rol y especialidad' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Guardar rol' })).toBeEnabled();
   await sinViolaciones(page);
   await page.screenshot({ path: 'pruebas/capturas/solicitudes-editar-ultimo-administrador-1440.png', fullPage: true });
 });
@@ -447,7 +427,7 @@ test('editar: a si mismo avisa y, al dejar de ser administrador, va a /app/', as
   await sinViolaciones(page);
   await page.screenshot({ path: 'pruebas/capturas/solicitudes-editar-propio-1440.png', fullPage: true });
   await page.getByRole('radio', { name: /Personal del estudio/ }).check();
-  await page.getByRole('button', { name: 'Guardar rol y especialidad' }).click();
+  await page.getByRole('button', { name: 'Guardar rol' }).click();
   await page.waitForURL('**/app/');
 });
 
@@ -455,7 +435,7 @@ test('editar: 503 al guardar deja el formulario y avisa', async ({ page }) => {
   await preparar(page);
   await simular(page, 'PATCH', `/usuarios/${U2}`, errorApi(503, 'x'));
   await page.goto(EDITAR);
-  await page.getByRole('button', { name: 'Guardar rol y especialidad' }).click();
+  await page.getByRole('button', { name: 'Guardar rol' }).click();
   await expect(page.locator('[data-avisos] .aviso-error')).toContainText('El servicio no responde. Inténtalo de nuevo en unos minutos.');
-  await expect(page.getByRole('textbox', { name: 'Especialidad' })).toHaveValue('asesoria');
+  await expect(page.getByRole('radio', { name: /Personal del estudio/ })).toBeChecked();
 });

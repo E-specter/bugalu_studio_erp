@@ -17,7 +17,8 @@ const destinos = [
   { etiqueta: 'Inicio', href: '/app/', icono: 'house' as const },
   { etiqueta: 'Reservas', href: '/app/reservas/', icono: 'calendar-check' as const, solo: 'cliente' },
   { etiqueta: 'Asesorías', href: '/app/asesorias/mias', icono: 'messages-square' as const, solo: 'cliente' },
-  { etiqueta: 'Agenda', href: '/app/agenda/', icono: 'calendar' as const, solo: 'personal administrador' },
+  { etiqueta: 'Agenda', href: '/app/agenda/', icono: 'calendar' as const, solo: 'personal administrador', vivo: 'agenda' },
+  { etiqueta: 'Sesiones', href: '/app/agenda/mias', icono: 'headphones' as const, solo: 'personal' }, // RF-07: MIS SESIONES (9 caracteres como máximo en la barra táctil)
   { etiqueta: 'Ficha', href: '/app/ficha/', icono: 'id-card' as const, solo: 'profesional' },
   { etiqueta: 'Horarios', href: '/app/horarios/', icono: 'calendar-cog' as const, solo: 'profesional' },
   { etiqueta: 'Asesorías', href: '/app/asesorias/agenda', icono: 'messages-square' as const, solo: 'profesional' },
@@ -72,6 +73,7 @@ const actual = destinos.map((d) => d.href).filter((href) => href === Astro.url.p
 <script>
   import { obtenerPerfil } from '../servicios/api.js';
   import { listarPagos } from '../servicios/pagos.js';
+  import { asignacionesPendientes } from '../servicios/personal.js';
   import { obtenerToken, cerrarSesion, areaRecordada } from '../servicios/sesion.js';
 
   // Rol del perfil cargado: muestra los destinos del Administrador y fija la variante (Estudio o Portal).
@@ -104,6 +106,8 @@ const actual = destinos.map((d) => d.href).filter((href) => href === Astro.url.p
     if (rol === 'administrador') {
       const vistos = avisos; // un conteo que la pantalla ya avisó es más reciente que esta carga inicial: no se pisa
       listarPagos().then((l) => vistos === avisos && contarPagos(l.length), () => vistos === avisos && contarPagos(0));
+      // Contador de AGENDA (RF-07 CA-05): una falla nunca se ve en la navegación.
+      asignacionesPendientes().then((l) => contarSesiones(Array.isArray(l) ? l.length : 0), () => contarSesiones(0));
     }
     document.querySelectorAll<HTMLElement>('[data-area]').forEach((e) => { e.textContent = portal ? 'Portal del artista' : 'Panel interno'; e.removeAttribute('data-neutro'); });
   }
@@ -127,20 +131,23 @@ const actual = destinos.map((d) => d.href).filter((href) => href === Astro.url.p
     caja.replaceChildren(...(nodo ? [nodo] : []));
   }
 
-  // Contador de PAGOS (navegacion-lateral.md): 0 o error, sin contador. Más de 99: "99+".
-  function contarPagos(n: unknown) {
+  // Contadores de la navegación (navegacion-lateral.md): 0 o error, sin contador. Más de 99: "99+".
+  function contar(clave: string, n: unknown, uno: string, varios: string) {
     const total = Number(n);
-    document.querySelectorAll<HTMLElement>('[data-contador="pagos"]').forEach((c) => {
+    document.querySelectorAll<HTMLElement>(`[data-contador="${clave}"]`).forEach((c) => {
       c.hidden = !(total > 0);
       c.querySelector('.etiqueta span:last-child')!.textContent = total > 99 ? '99+' : String(total);
-      c.closest('a')!.querySelector('[data-contador-texto]')!.textContent = !(total > 0) ? '' : total > 99 ? 'más de 99 pagos por validar' : `${total} ${total === 1 ? 'pago por validar' : 'pagos por validar'}`;
+      c.closest('a')!.querySelector('[data-contador-texto]')!.textContent = !(total > 0) ? '' : total > 99 ? `más de 99 ${varios}` : `${total} ${total === 1 ? uno : varios}`;
     });
   }
+  const contarPagos = (n: unknown) => contar('pagos', n, 'pago por validar', 'pagos por validar');
+  const contarSesiones = (n: unknown) => contar('agenda', n, 'sesión sin técnico', 'sesiones sin técnico');
 
   document.addEventListener('bugalu:pagos-por-validar', (e) => {
     avisos++;
     contarPagos((e as CustomEvent).detail);
   });
+  document.addEventListener('bugalu:asignaciones-pendientes', (e) => contarSesiones((e as CustomEvent).detail));
   document.addEventListener('bugalu:perfil', (e) => aplicar((e as CustomEvent).detail));
   // La pantalla de perfil ya pide los datos y avisa con el evento; las demás los piden aquí (solo con sesión).
   if (!document.querySelector('bugalu-perfil') && (await obtenerToken())) obtenerPerfil().then(aplicar, () => {});

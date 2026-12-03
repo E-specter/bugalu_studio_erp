@@ -1,0 +1,16 @@
+---
+import LayoutApp from '../../../layouts/LayoutApp.astro';
+import EncabezadoPantalla from '../../../componentes/EncabezadoPantalla.astro';
+import Tecnicos from '../../../islas/Tecnicos.astro';
+---
+
+<!-- La descripción y el último paso de la ruta reciben el nombre de la persona cuando la isla la carga. -->
+<LayoutApp titulo="Editar funciones">
+  <EncabezadoPantalla
+    titulo="Editar funciones"
+    indice="[A16] EQUIPO / TÉCNICOS"
+    ruta={[{ etiqueta: 'Inicio', href: '/app/' }, { etiqueta: 'Usuarios', href: '/app/usuarios' }, { etiqueta: 'Técnicos', href: '/app/usuarios/tecnicos' }, { etiqueta: 'Persona' }]}
+    descripcion="Qué puede hacer esta persona en una sesión. Solo se le asigna con estas funciones."
+  />
+  <Tecnicos vista="funciones" />
+</LayoutApp>

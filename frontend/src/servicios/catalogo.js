@@ -6,7 +6,8 @@ const ruta = (parte) => encodeURIComponent(parte);
 export const listarServicios = () => pedir('/api/v1/servicios', { sinToken: true });
 export const actualizarServicio = (id, cambios) => pedir(`/api/v1/servicios/${ruta(id)}`, { method: 'PATCH', cuerpo: cambios });
 
-export const listarEspecialistas = () => pedir('/api/v1/especialistas', { sinToken: true });
+// Publica: solo las funciones cobrables y activas (RF-07); el filtro por `cobrable` es una red de seguridad.
+export const listarEspecialistas = () => pedir('/api/v1/especialistas', { sinToken: true }).then((l) => (Array.isArray(l) ? l.filter((e) => e.cobrable !== false) : l));
 export const actualizarEspecialista = (id, cambios) => pedir(`/api/v1/especialistas/${ruta(id)}`, { method: 'PATCH', cuerpo: cambios });
 
 export const obtenerRecargos = () => pedir('/api/v1/recargos');

@@ -1,0 +1,18 @@
+---
+import LayoutApp from '../../../layouts/LayoutApp.astro';
+import EncabezadoPantalla from '../../../componentes/EncabezadoPantalla.astro';
+import Boton from '../../../componentes/Boton.astro';
+import Asignaciones from '../../../islas/Asignaciones.astro';
+---
+
+<LayoutApp titulo="Mis sesiones">
+  <EncabezadoPantalla
+    titulo="Mis sesiones"
+    indice="[R2] SALA / MIS SESIONES"
+    ruta={[{ etiqueta: 'Inicio', href: '/app/' }, { etiqueta: 'Agenda', href: '/app/agenda/' }, { etiqueta: 'Mis sesiones' }]}
+    descripcion="Las sesiones a las que te asignaron y qué haces en cada una."
+  >
+    <Boton slot="acciones" variante="secundario" href="/app/agenda/">Agenda de sala</Boton>
+  </EncabezadoPantalla>
+  <Asignaciones vista="mias" />
+</LayoutApp>

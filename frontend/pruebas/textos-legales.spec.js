@@ -701,7 +701,7 @@ test('ficha: sin aceptaciones y con error en U3 (el resto sigue usable)', async 
   await otra.goto(`/app/usuarios/editar?id=${UID}`);
   await expect(otra.getByText('No pudimos cargar los textos aceptados.')).toBeVisible();
   await expect(otra.getByRole('button', { name: 'Reintentar' })).toBeVisible();
-  await expect(otra.getByRole('button', { name: 'Guardar rol y especialidad' })).toBeEnabled();
+  await expect(otra.getByRole('button', { name: 'Guardar rol' })).toBeEnabled();
 });
 
 // --- Cobertura permanente (auditoria B, ronda 1) ---

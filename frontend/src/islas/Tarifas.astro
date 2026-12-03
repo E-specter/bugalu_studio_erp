@@ -11,14 +11,15 @@ import EstadosIsla from '../componentes/internos/EstadosIsla.astro';
 import EstilosGestion from '../componentes/internos/EstilosGestion.astro';
 
 interface Props {
-  vista: 'lista' | 'servicio' | 'especialista' | 'recargos' | 'impuestos';
+  vista: 'lista' | 'servicio' | 'especialista' | 'funcion-nueva' | 'recargos' | 'impuestos';
 }
 const { vista } = Astro.props;
 // Panel de la vista mientras carga o falla (codigos y titulos de la spec RF-02-tarifas).
-const principal = { lista: { codigo: 'T1', titulo: 'Servicios' }, servicio: { codigo: 'S1', titulo: 'Servicio' }, especialista: { codigo: 'E1', titulo: 'Especialista' }, recargos: { codigo: 'R1', titulo: 'Recargos por horario' }, impuestos: { codigo: 'I1', titulo: 'IGV' } }[vista];
+const principal = { lista: { codigo: 'T1', titulo: 'Servicios' }, servicio: { codigo: 'S1', titulo: 'Servicio' }, especialista: { codigo: 'E1', titulo: 'Función' }, 'funcion-nueva': { codigo: 'N1', titulo: 'Función' }, recargos: { codigo: 'R1', titulo: 'Recargos por horario' }, impuestos: { codigo: 'I1', titulo: 'IGV' } }[vista];
 const aviso = 'Los cambios valen para las simulaciones y reservas nuevas; las ya hechas guardan su precio.';
 const ayudaCambio = 'Si cambias un importe o un porcentaje, te mostraremos el impacto y te pediremos confirmarlo.';
 const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
+const ayudaCobro = 'Se ofrece al reservar y suma al precio. Desmárcala para trabajos de apoyo, como asistente de cabina.';
 ---
 
 <EstilosGestion />
@@ -35,6 +36,7 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
 
   <template data-sello="neutra"><EtiquetaTecnica texto=" " /></template>
   <template data-sello="exito"><EtiquetaTecnica variante="exito" texto=" " /></template>
+  <template data-sello="aviso"><EtiquetaTecnica variante="aviso" texto=" " /></template>
 
   {vista === 'lista' && (
     <>
@@ -47,12 +49,13 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
             </div>
             <Tabla titulo="Servicios" columnas={['Servicio', 'Categoría', 'Ocupa sala', 'Tarifa por hora', 'Monto fijo', 'Por defecto', 'Estado', '']} numericas={[3, 4]} />
           </Panel>
-          <Panel codigo="T2" titulo="Especialistas">
+          <Panel codigo="T2" titulo="Funciones" ayuda="Lo que hace cada técnico. Las que se cobran son los especialistas que el cliente elige al reservar.">
+            <Boton slot="acciones" variante="secundario" href="/app/tarifas/especialista/nueva">Crear función</Boton>
             <div data-vacio="especialistas" hidden>
-              <p class="gestion-vacio-titulo">Aún no hay especialistas cargados.</p>
+              <p class="gestion-vacio-titulo">Aún no hay funciones cargadas.</p>
               <p>Se cargan con la base de datos inicial; avisa al equipo técnico.</p>
             </div>
-            <Tabla titulo="Especialistas" columnas={['Especialista', 'Monto fijo', 'Monto variable', 'Unidad', 'Estado', '']} numericas={[1, 2]} />
+            <Tabla titulo="Funciones" columnas={['Función', 'Cobro', 'Fijo', 'Variable', 'Unidad', 'Estado', '']} numericas={[2, 3]} />
           </Panel>
         </div>
       </template>
@@ -71,8 +74,9 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
       <template data-fila-especialista>
         <tr>
           <th scope="row" data-nombre></th>
-          <td class="tabla-num" data-etiqueta="Monto fijo" data-fijo></td>
-          <td class="tabla-num" data-etiqueta="Monto variable" data-variable></td>
+          <td data-etiqueta="Cobro" data-cobro></td>
+          <td class="tabla-num" data-etiqueta="Fijo" data-fijo></td>
+          <td class="tabla-num" data-etiqueta="Variable" data-variable></td>
           <td data-etiqueta="Unidad" data-unidad></td>
           <td data-etiqueta="Estado" data-activo></td>
           <td><Boton variante="secundario" href="#" data-editar>Editar<span class="visualmente-oculto" data-objeto></span></Boton></td>
@@ -117,7 +121,7 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
   {vista === 'especialista' && (
     <template data-estado="datos">
       <div class="gestion-rejilla">
-        <Panel codigo="E1" titulo="Especialista">
+        <Panel codigo="E1" titulo="Función">
           <dl class="gestion-datos">
             <div><dt>Nombre</dt><dd data-campo="nombre"></dd></div>
           </dl>
@@ -126,21 +130,61 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
           <Panel codigo="E2" titulo="Tarifa" variante="lateral">
             <form novalidate method="post" class="gestion-formulario" data-formulario="especialista">
               <Aviso titulo={aviso} />
-              <div class="gestion-fila-campos">
-                <Campo nombre="monto_fijo" etiqueta="Monto fijo (S/)" ayuda="Se cobra una vez por reserva." obligatorio {...ayudaImporte} />
-                <Campo nombre="monto_variable" etiqueta="Monto variable (S/)" ayuda="Se cobra por cada hora o media hora de la reserva, según la unidad." obligatorio {...ayudaImporte} />
+              <Casilla nombre="cobrable" etiqueta="Se cobra al cliente" detalle={ayudaCobro} aria-controls="tarifa-cobro" />
+              <p class="gestion-ayuda" data-ayuda-cobro hidden>Si deja de cobrarse, ya no se ofrece al reservar. Las reservas ya hechas guardan su precio.</p>
+              <div class="gestion-formulario" id="tarifa-cobro" data-tarifa-cobro>
+                <div class="gestion-fila-campos">
+                  <Campo nombre="monto_fijo" etiqueta="Monto fijo (S/)" ayuda="Se cobra una vez por reserva." obligatorio {...ayudaImporte} />
+                  <Campo nombre="monto_variable" etiqueta="Monto variable (S/)" ayuda="Se cobra por cada hora o media hora de la reserva, según la unidad." obligatorio {...ayudaImporte} />
+                </div>
+                <fieldset class="gestion-grupo">
+                  <legend>Unidad</legend>
+                  <Casilla tipo="radio" nombre="unidad" valor="hora" etiqueta="Por hora" />
+                  <Casilla tipo="radio" nombre="unidad" valor="lapso_30" etiqueta="Por media hora" />
+                </fieldset>
               </div>
-              <fieldset class="gestion-grupo">
-                <legend>Unidad</legend>
-                <Casilla tipo="radio" nombre="unidad" valor="hora" etiqueta="Por hora" />
-                <Casilla tipo="radio" nombre="unidad" valor="lapso_30" etiqueta="Por media hora" />
-              </fieldset>
               <Casilla nombre="activo" etiqueta="Activo" />
-              <div><Boton tipo="submit" data-envio>Guardar especialista</Boton><p class="gestion-ayuda">{ayudaCambio}</p></div>
+              <div><Boton tipo="submit" data-envio>Guardar función</Boton><p class="gestion-ayuda">{ayudaCambio}</p></div>
             </form>
           </Panel>
         </div>
       </div>
+    </template>
+  )}
+
+  {vista === 'funcion-nueva' && (
+    <template data-estado="datos">
+      <form novalidate method="post" class="gestion-rejilla" data-formulario="funcion-nueva">
+        <Panel codigo="N1" titulo="Función">
+          <div class="gestion-formulario">
+            <Campo nombre="nombre" etiqueta="Nombre" obligatorio autocomplete="off" />
+            <fieldset class="gestion-grupo">
+              <legend>Cobro</legend>
+              <Casilla nombre="cobrable" etiqueta="Se cobra al cliente" detalle={ayudaCobro} marcada aria-controls="tarifa-cobro" />
+            </fieldset>
+          </div>
+        </Panel>
+        <div class="gestion-lateral">
+          <Panel codigo="N2" titulo="Tarifa" variante="lateral">
+            <div class="gestion-formulario">
+              <p data-no-cobra hidden>No suma al precio ni se ofrece al reservar.</p>
+              <div class="gestion-formulario" id="tarifa-cobro" data-tarifa-cobro>
+                <div class="gestion-fila-campos">
+                  <Campo nombre="monto_fijo" etiqueta="Monto fijo (S/)" ayuda="Se cobra una vez por reserva." obligatorio {...ayudaImporte} />
+                  <Campo nombre="monto_variable" etiqueta="Monto variable (S/)" ayuda="Se cobra por cada hora o media hora de la reserva, según la unidad." obligatorio {...ayudaImporte} />
+                </div>
+                <fieldset class="gestion-grupo">
+                  <legend>Unidad</legend>
+                  <Casilla tipo="radio" nombre="unidad" valor="hora" etiqueta="Por hora" marcada />
+                  <Casilla tipo="radio" nombre="unidad" valor="lapso_30" etiqueta="Por media hora" />
+                </fieldset>
+              </div>
+              <Aviso titulo={aviso} />
+              <div><Boton tipo="submit" data-envio>Crear función</Boton><p class="gestion-ayuda" data-ayuda-cambio>{ayudaCambio}</p></div>
+            </div>
+          </Panel>
+        </div>
+      </form>
     </template>
   )}
 
@@ -225,7 +269,8 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
 <script>
   // @ts-nocheck
   import { IslaGestion } from '../servicios/isla-gestion.js';
-  import { listarServicios, actualizarServicio, listarEspecialistas, actualizarEspecialista, obtenerRecargos, guardarRecargos, obtenerImpuestos, listarFeriados, crearFeriado, quitarFeriado } from '../servicios/catalogo.js';
+  import { listarServicios, actualizarServicio, actualizarEspecialista, obtenerRecargos, guardarRecargos, obtenerImpuestos, listarFeriados, crearFeriado, quitarFeriado } from '../servicios/catalogo.js';
+  import { crearFuncion, listarFunciones as listarEspecialistas } from '../servicios/personal.js';
   import { leerImporte, mostrarImporte, porcentaje, soles, hoyLima, esFecha, diaMes, diaMesAnio } from '../servicios/formatos.js';
   import { mostrarAviso, enfocarAviso, quitarError, limpiarAvisos } from '../servicios/formulario.js';
 
@@ -235,6 +280,7 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
   const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
   const ERROR_IMPORTE = 'Escribe un importe de 0 o más, con hasta dos decimales, como 120,50.';
   const ERROR_PORCENTAJE = 'Escribe un porcentaje de 0 o más.';
+  const ERROR_NOMBRE = 'Escribe el nombre de la función.';
 
   // Solo los campos que difieren de lo cargado: un campo no tocado nunca viaja, para no deshacer el cambio de otro administrador.
   const diferentes = (nuevo, cargado, normalizar = (v) => leerImporte(v)) => Object.fromEntries(Object.entries(nuevo).filter(([n, v]) => v !== normalizar(cargado[n], n)));
@@ -243,12 +289,24 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
   class BugaluTarifas extends IslaGestion {
     avisosUrl = {
       'servicio-actualizado': ['Servicio actualizado', 'El precio nuevo se aplica a las simulaciones y reservas desde ahora.'],
-      'especialista-actualizado': ['Especialista actualizado', 'El precio nuevo se aplica a las simulaciones y reservas desde ahora.'],
+      'especialista-actualizado': ['Función actualizada', 'El precio nuevo se aplica a las simulaciones y reservas desde ahora.'],
     };
+
+    // RF-07: "Función creada" lleva el cobro (`cobro=si|no`, solo texto) y dos acciones; el resto de claves, como siempre.
+    avisoDeUrl() {
+      const url = new URL(location.href);
+      if (url.searchParams.get('aviso') !== 'funcion-creada') return super.avisoDeUrl();
+      const cobra = url.searchParams.get('cobro') === 'si';
+      url.searchParams.delete('aviso');
+      url.searchParams.delete('cobro');
+      history.replaceState(null, '', url);
+      const enlaces = [{ texto: 'Asignarla a técnicos', href: '/app/usuarios/tecnicos' }, ...(cobra ? [{ texto: 'Ver en el registro de cambios', href: '/app/cambios?recurso=especialista' }] : [])];
+      enfocarAviso(mostrarAviso(this, 'exito', 'Función creada', cobra ? 'Ya se ofrece al reservar.' : 'No se cobra ni se ofrece al cliente.', { enlaces }));
+    }
 
     iniciar() {
       this.registro = new URLSearchParams(location.search).get('id') ?? '';
-      this.noEncontrada = [this.vista === 'servicio' ? 'No encontramos este servicio.' : 'No encontramos este especialista.'];
+      this.noEncontrada = [this.vista === 'servicio' ? 'No encontramos este servicio.' : 'No encontramos esta función.'];
       this.addEventListener('click', (e) => {
         const boton = e.target.closest('[data-quitar-feriado]');
         if (boton) this.quitarElFeriado(boton);
@@ -259,6 +317,7 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
       const accion = formulario.dataset.formulario;
       if (accion === 'servicio') this.guardarServicio(formulario);
       else if (accion === 'especialista') this.guardarEspecialista(formulario);
+      else if (accion === 'funcion-nueva') this.crearLaFuncion(formulario);
       else if (accion === 'recargos') this.guardarRecargos(formulario);
       else if (accion === 'impuestos') this.guardarImpuestos(formulario);
       else this.anadirFeriado(formulario);
@@ -267,14 +326,22 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
     errorEnvio(error) {
       // Red de seguridad: el backend exige la revision aunque la isla no haya detectado un campo sensible.
       if (error.estado === 428 && error.codigo === 'confirmacion_requerida' && this.ctx) this.revisar(this.ctx);
+      else if (error.estado === 409 && error.codigo === 'especialista_duplicado') this.duplicada();
+      else if (error.estado === 409 && error.codigo === 'funcion_por_defecto') enfocarAviso(mostrarAviso(this, 'error', 'Esta función va incluida por defecto en un servicio', 'Quítala de ese servicio en Tarifas antes de dejar de cobrarla.'));
       else if (error.estado === 404 && this.registro) this.sustituir('no-encontrada');
       else if (error.estado === 422 && error.codigo === 'sin_cambios') enfocarAviso(mostrarAviso(this, 'informacion', 'Ya tiene esos valores. No hay nada que cambiar.'));
-      else if (error.estado === 409) this.errorCampo(this.querySelector('[name="feriado-fecha"]'), 'Ya hay un feriado en esa fecha.');
+      else if (error.estado === 409 && this.vista === 'recargos') this.errorCampo(this.querySelector('[name="feriado-fecha"]'), 'Ya hay un feriado en esa fecha.');
       else if (error.estado === 422 && error.detalles?.campo && this.querySelector(`[name="${error.detalles.campo.replace('.', '_')}"]`)) {
         const entrada = this.querySelector(`[name="${error.detalles.campo.replace('.', '_')}"]`);
-        this.errorCampo(entrada, entrada.type === 'text' ? ERROR_IMPORTE : this.vista === 'impuestos' ? ERROR_IGV : ERROR_PORCENTAJE);
+        this.errorCampo(entrada, entrada.name === 'nombre' ? ERROR_NOMBRE : entrada.type === 'text' ? ERROR_IMPORTE : this.vista === 'impuestos' ? ERROR_IGV : ERROR_PORCENTAJE);
       } else return false;
       return true;
+    }
+
+    // 409 `especialista_duplicado`: bajo NOMBRE, con salida a la lista.
+    duplicada() {
+      const enlace = Object.assign(document.createElement('a'), { href: '/app/tarifas', textContent: 'Ver funciones' });
+      this.errorCampo(this.querySelector('[name="nombre"]'), ['Ya hay una función con ese nombre. Usa otro o edita la existente. ', enlace]);
     }
 
     errorCampo(entrada, mensaje) {
@@ -321,15 +388,17 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
         fila.querySelector('[data-objeto]').textContent = ` ${s.nombre}`;
       });
       this.llenarTabla('especialistas', 'data-fila-especialista', especialistas, (fila, e) => {
+        const cobra = e.cobrable !== false;
         fila.querySelector('[data-nombre]').textContent = e.nombre;
-        fila.querySelector('[data-fijo]').textContent = soles(e.monto_fijo);
-        fila.querySelector('[data-variable]').textContent = soles(e.monto_variable);
-        fila.querySelector('[data-unidad]').textContent = unidades[e.unidad] ?? e.unidad;
+        fila.querySelector('[data-cobro]').append(cobra ? this.sello('neutra', 'SE COBRA') : this.sello('aviso', 'NO SE COBRA'));
+        fila.querySelector('[data-fijo]').textContent = cobra ? soles(e.monto_fijo) : '—';
+        fila.querySelector('[data-variable]').textContent = cobra ? soles(e.monto_variable) : '—';
+        fila.querySelector('[data-unidad]').textContent = cobra ? unidades[e.unidad] ?? e.unidad : '—';
         fila.querySelector('[data-activo]').append(this.selloActivo(e.activo));
         fila.querySelector('[data-editar]').href = `/app/tarifas/especialista?id=${encodeURIComponent(e.id)}`;
         fila.querySelector('[data-objeto]').textContent = ` ${e.nombre}`;
       });
-      return `${plural(servicios.length, 'servicio', 'servicios')} y ${plural(especialistas.length, 'especialista', 'especialistas')}`;
+      return `${plural(servicios.length, 'servicio', 'servicios')} y ${plural(especialistas.length, 'función', 'funciones')}`;
     }
 
     // --- Servicio ---
@@ -347,7 +416,7 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
       this.querySelector('[name="monto_fijo"]').value = mostrarImporte(s.monto_fijo);
       this.querySelector('[name="activo"]').checked = s.activo;
       const modelo = this.querySelector('template[data-casilla-especialista]');
-      this.querySelector('[data-especialistas]').replaceChildren(...especialistas.map((e) => {
+      this.querySelector('[data-especialistas]').replaceChildren(...especialistas.filter((e) => e.cobrable !== false).map((e) => {
         const casilla = modelo.content.cloneNode(true);
         casilla.querySelector('.casilla-etiqueta').textContent = e.nombre;
         const entrada = casilla.querySelector('input');
@@ -402,8 +471,47 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
       const unidad = this.querySelector(`[name="unidad"][value="${e.unidad === 'lapso_30' ? 'lapso_30' : 'hora'}"]`);
       unidad.checked = true;
       this.querySelector('[name="activo"]').checked = e.activo;
-      this.encabezado(`Cuánto suma ${e.nombre} a cada reserva.`, e.nombre);
-      return `Especialista ${e.nombre}`;
+      const cobrable = this.querySelector('[name="cobrable"]');
+      cobrable.checked = e.cobrable !== false;
+      this.alternarCobro(this);
+      cobrable.addEventListener('change', () => this.alternarCobro(this));
+      this.encabezado(`Si se cobra y cuánto suma ${e.nombre} a cada reserva.`, e.nombre);
+      return `Función ${e.nombre}`;
+    }
+
+    // SE COBRA AL CLIENTE controla los montos: sin cobro se ocultan (y se conservan) y no se validan.
+    alternarCobro(raiz) {
+      const cobra = raiz.querySelector('[name="cobrable"]').checked;
+      raiz.querySelector('[data-tarifa-cobro]').hidden = !cobra;
+      raiz.querySelector('[data-ayuda-cobro]')?.toggleAttribute('hidden', cobra);
+      raiz.querySelector('[data-no-cobra]')?.toggleAttribute('hidden', cobra);
+      raiz.querySelector('[data-ayuda-cambio]')?.toggleAttribute('hidden', !cobra);
+    }
+
+    // --- Función nueva ---
+
+    'funcion-nueva'() {
+      this.mostrar('datos');
+      this.querySelector('[name="cobrable"]').addEventListener('change', () => this.alternarCobro(this));
+      return 'Crear función';
+    }
+
+    crearLaFuncion(formulario) {
+      if (this.ocupado) return;
+      const nombre = formulario.querySelector('[name="nombre"]');
+      quitarError(nombre);
+      const cobra = formulario.querySelector('[name="cobrable"]').checked;
+      const errores = nombre.value.trim() ? [] : [{ entrada: nombre, mensaje: ERROR_NOMBRE, texto: this.etiqueta(nombre) }];
+      // Sin cobro no se piden ni se validan los montos: viajan en cero (precision 4 de RF-07).
+      const { valores, errores: deImportes } = cobra ? this.importes(formulario, ['monto_fijo', 'monto_variable']) : { valores: { monto_fijo: '0.00', monto_variable: '0.00' }, errores: [] };
+      if (!this.validar([...errores, ...deImportes])) return;
+      const cuerpo = { nombre: nombre.value.trim(), cobrable: cobra, ...valores, unidad: cobra ? formulario.querySelector('[name="unidad"]:checked').value : 'hora' };
+      const exito = () => location.assign(`/app/tarifas?aviso=funcion-creada&cobro=${cobra ? 'si' : 'no'}`);
+      // Una función cobrable nueva es cambio sensible (RF-20): sin recurso previo, ANTES es "—".
+      const ctx = { formulario, peticion: { recurso: 'especialista', cambios: cuerpo }, exito };
+      if (cobra) return this.revisar(ctx);
+      this.ctx = ctx; // red de seguridad: un 428 del POST abre la misma revisión
+      this.enviar(formulario.querySelector('[data-envio]'), 'Creando…', () => crearFuncion(cuerpo), exito, true);
     }
 
     guardarEspecialista(formulario) {
@@ -413,7 +521,8 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
       const e = this.cargado;
       const activo = formulario.querySelector('[name="activo"]').checked;
       const unidad = formulario.querySelector('[name="unidad"]:checked').value;
-      const cambios = { ...diferentes(valores, e), ...(unidad !== e.unidad && { unidad }) };
+      const cobrable = formulario.querySelector('[name="cobrable"]').checked;
+      const cambios = { ...diferentes(valores, e), ...(unidad !== e.unidad && { unidad }), ...(cobrable !== (e.cobrable !== false) && { cobrable }) };
       const sensible = Object.keys(cambios).length > 0;
       const exito = () => location.assign('/app/tarifas?aviso=especialista-actualizado');
       this.ctx = { formulario, peticion: { recurso: 'especialista', id_recurso: this.registro, cambios }, resto: activo !== e.activo ? () => actualizarEspecialista(this.registro, { activo }) : null, restoNombre: 'Activo', exito };

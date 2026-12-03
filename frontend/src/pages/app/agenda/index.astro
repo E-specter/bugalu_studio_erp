@@ -1,7 +1,9 @@
 ---
 import LayoutApp from '../../../layouts/LayoutApp.astro';
 import EncabezadoPantalla from '../../../componentes/EncabezadoPantalla.astro';
+import Boton from '../../../componentes/Boton.astro';
 import Calendario from '../../../islas/Calendario.astro';
+import Asignaciones from '../../../islas/Asignaciones.astro';
 ---
 
 <LayoutApp titulo="Agenda de sala">
@@ -10,6 +12,11 @@ import Calendario from '../../../islas/Calendario.astro';
     indice="[R1] SALA / AGENDA"
     ruta={[{ etiqueta: 'Inicio', href: '/app/' }, { etiqueta: 'Agenda' }]}
     descripcion="Reservas y horas libres de la sala. Abre una reserva para ver su detalle."
-  />
+  >
+    <!-- RF-07: nace oculto y el layout lo muestra según el rol (personal y Administrador con funciones). -->
+    <Boton slot="acciones" variante="secundario" href="/app/agenda/mias" data-solo="personal administrador" hidden>Mis sesiones</Boton>
+  </EncabezadoPantalla>
+  <!-- RF-07: aviso de sesiones sin técnico (solo Administrador, solo con pendientes) sobre el panel AGENDA. -->
+  <Asignaciones vista="aviso" />
   <Calendario modo="personal" />
 </LayoutApp>

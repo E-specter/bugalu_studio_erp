@@ -384,6 +384,7 @@ const filtros = [
                 <div data-fila="condiciones"><dt>Condiciones</dt><dd data-campo="condiciones"></dd></div>
               </dl>
             </Panel>
+            {!asesoria && <div data-d6 hidden></div>}
             <div data-d2>
             <Panel codigo="D2" titulo="Precio">
               <div data-precio><Tabla titulo="Desglose del precio" columnas={asesoria ? ['Concepto', 'Importe'] : ['Concepto', 'Cantidad', 'Importe']} variante="partidas" numericas={asesoria ? [1] : [1, 2]} /></div>
@@ -450,6 +451,51 @@ const filtros = [
           {!asesoria && <td data-etiqueta="Total" class="tabla-num" data-total-r></td>}
         </tr>
       </template>
+
+      {!asesoria && (
+        <>
+          <!-- RF-07: D6 TÉCNICOS (servicios/tecnicos-reserva.js). Un bloque por estado; la isla muestra uno a la vez. -->
+          <template data-d6-panel>
+            <Panel codigo="D6" titulo="Técnicos" id="tecnicos-reserva">
+              <div data-d6-avisos></div>
+              <p class="reservas-nota" data-d6-bloque="carga" hidden>Cargando técnicos…</p>
+              <div data-d6-bloque="error" data-d6-error hidden></div>
+              <p class="reservas-nota" data-d6-bloque="texto" data-d6-texto hidden></p>
+              <div data-d6-bloque="lectura" hidden>
+                <Tabla titulo="Técnicos de la reserva" columnas={['Función', 'Técnico']} variante="compacta" />
+                <p class="gestion-ayuda" data-d6-ayuda-lectura hidden>Solo se cambian técnicos en reservas confirmadas o en curso.</p>
+              </div>
+              <form novalidate method="post" class="gestion-formulario" data-d6-bloque="formulario" data-d6-form hidden>
+                <p class="gestion-ayuda">Quién hace cada función en la sesión. Las cobradas son las que pagó el cliente.</p>
+                <div data-d6-faltan hidden><Aviso variante="aviso" titulo=" " /></div>
+                <p class="gestion-ayuda" data-d6-ayuda-selector>Si alguien ya tiene otra sesión o una asesoría a esa hora, te lo diremos al guardar.</p>
+                <div class="reservas-d6-filas" data-d6-filas></div>
+                <div><Boton variante="secundario" data-d6-anadir>Añadir función</Boton></div>
+                <div><Boton tipo="submit" data-d6-guardar>Guardar técnicos</Boton><p class="gestion-ayuda">Al guardar, avisamos por correo a cada técnico que entra, cambia o sale, con el evento para su calendario.</p></div>
+              </form>
+            </Panel>
+          </template>
+          <template data-d6-fila-cobrada>
+            <fieldset class="gestion-grupo reservas-d6-fila" data-d6-fila>
+              <legend><span data-d6-funcion-texto></span> <EtiquetaTecnica texto="COBRADO" /> <span data-d6-sin-asignar hidden><EtiquetaTecnica variante="alerta" texto="SIN ASIGNAR" /></span></legend>
+              <Campo tipo="selector" nombre="tecnico" etiqueta="Técnico"><option value="">Sin asignar</option></Campo>
+            </fieldset>
+          </template>
+          <template data-d6-fila-extra>
+            <fieldset class="gestion-grupo reservas-d6-fila" data-d6-fila>
+              <legend>Función adicional</legend>
+              <div class="gestion-fila-campos">
+                <Campo tipo="selector" nombre="funcion" etiqueta="Función"><option value="">Elige la función</option></Campo>
+                <Campo tipo="selector" nombre="tecnico" etiqueta="Técnico" disabled><option value="">Sin asignar</option></Campo>
+              </div>
+              <div><Boton variante="secundario" icono="x" data-d6-quitar>Quitar<span data-objeto> función</span></Boton></div>
+            </fieldset>
+          </template>
+          <template data-d6-fila-lectura>
+            <tr><th scope="row" data-funcion></th><td data-etiqueta="Técnico" data-tecnico></td></tr>
+          </template>
+        </>
+      )}
     </>
   )}
   <!-- Al final: sus plantillas van antes en el DOM que las del calendario que aloja la vista de reprogramar. -->
@@ -465,6 +511,7 @@ const filtros = [
   import { listarMisReservas, obtenerReserva, cancelarReserva, verCancelacion, marcarInasistencia, aplicarExcepcion, simularReprogramacion, reprogramarReserva, elegirDevolucionEstudio, absoluta, faltan, textoCuota, ultimoRechazo, tienePagos } from '../servicios/reservas.js';
   import { consecuenciaCancelarAsesoria, FRANJA_ASESORIA, nivelTexto, consecuenciaCancelar, avisoValidacion, filasVista, anticipacionTexto, entradaReprogramar, nivelReprogramacion, sinReprogramar, FRANJA } from '../servicios/cancelacion.js';
   import { obtenerPerfil } from '../servicios/api.js';
+  import { PanelTecnicos } from '../servicios/tecnicos-reserva.js';
   import { fechaDe, horaDe, diaMes, diaMesAnio, nombreDia, soles, porcentaje, duracionReserva, instante, pintarPartidas } from '../servicios/formatos.js';
   import { mostrarAviso as mostrarAvisoBase, enfocarAviso, llenarAviso as llenarAvisoBase, quitarError, limpiarAvisos } from '../servicios/formulario.js';
 
@@ -768,8 +815,11 @@ const filtros = [
         this.pedirVistaCancel(id);
       }
       this.abierto = null;
+      const asignar = new URL(location.href).searchParams.get('accion') === 'asignar'; // abrirDeUrl() lo quita de la URL
       this.mostrar('datos');
       this.pintar(validar(r));
+      // RF-07: D6 carga por su cuenta; el resto del detalle no la espera.
+      if (!ASES) new PanelTecnicos(this, r, this.rol, { asignar }).montar();
       const cita = `${fecha(r)}, ${horario(r)}`;
       const gestion = ASES && this.rol !== 'cliente';
       this.encabezado(gestion ? (this.admin ? `${persona(r.cliente)} con ${nombreProf(r.profesional)} · ${cita}` : `Con ${persona(r.cliente)} · ${cita}`) : ASES ? `Con ${nombreProf(r.profesional)} · ${cita}` : `${nombre(r.servicio)} · ${cita}`, r.folio);
@@ -2061,6 +2111,17 @@ const filtros = [
       grid-column: 2;
       grid-row: 1;
     }
+  }
+  .reservas-d6-filas {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-5);
+  }
+  .reservas-d6-fila legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espacio-2);
   }
   .reservas-accion {
     margin-block-start: var(--espacio-3);

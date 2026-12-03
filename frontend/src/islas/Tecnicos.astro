@@ -1,0 +1,277 @@
+---
+// <bugalu-tecnicos>: el personal que va a sesiones y sus funciones (spec RF-07-tecnicos). Solo el Administrador.
+import Panel from '../componentes/Panel.astro';
+import Aviso from '../componentes/Aviso.astro';
+import Boton from '../componentes/Boton.astro';
+import Casilla from '../componentes/Casilla.astro';
+import Tabla from '../componentes/Tabla.astro';
+import EtiquetaTecnica from '../componentes/EtiquetaTecnica.astro';
+import EstadosIsla from '../componentes/internos/EstadosIsla.astro';
+import EstilosGestion from '../componentes/internos/EstilosGestion.astro';
+
+interface Props {
+  vista: 'lista' | 'funciones';
+}
+const { vista } = Astro.props;
+// Panel de la vista mientras carga o falla (codigos y titulos de la spec).
+const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', titulo: 'Persona' } }[vista];
+---
+
+<EstilosGestion />
+
+<!-- Un bloque por estado (estados-sistema): la isla clona el que toca. Sin JS, el noscript oculta la carga y avisa. -->
+<bugalu-tecnicos class="tecnicos" data-gestion vista={vista}>
+  <div data-avisos></div>
+  <!-- Region viva estable: anuncia cada carga y resultado una sola vez. -->
+  <p class="visualmente-oculto" role="status" data-anuncio></p>
+  <div data-salida><Panel {...principal} cargando /></div>
+
+  <EstadosIsla principal={principal} noEncontrada={vista === 'funciones' ? { etiqueta: 'Volver a técnicos', href: '/app/usuarios/tecnicos' } : undefined} />
+
+  <template data-sello="neutra"><EtiquetaTecnica texto=" " /></template>
+  <template data-sello="aviso"><EtiquetaTecnica variante="aviso" texto=" " /></template>
+
+  {vista === 'lista' && (
+    <>
+      <template data-estado="vacio">
+        <Panel titulo="Técnicos">
+          <p class="gestion-vacio-titulo">Aún no hay personal en el estudio</p>
+          <p>Aprueba solicitudes de acceso o da el rol de Personal en Usuarios.</p>
+          <div class="tecnicos-accion"><Boton variante="secundario" href="/app/usuarios">Ir a usuarios</Boton></div>
+        </Panel>
+      </template>
+      <template data-estado="datos">
+        <div class="gestion-principal">
+          <div data-sin-funciones hidden><Aviso variante="aviso" titulo=" " /></div>
+          <Panel titulo="Técnicos">
+            <Tabla titulo="Técnicos" columnas={['Persona', 'Funciones', '']} />
+          </Panel>
+        </div>
+      </template>
+      <template data-fila>
+        <tr>
+          <th scope="row"><span class="tecnicos-nombre" data-nombre></span><span class="tecnicos-rol" data-rol></span></th>
+          <td data-etiqueta="Funciones" data-funciones></td>
+          <td><Boton variante="secundario" href="#" data-editar>Editar funciones<span class="visualmente-oculto" data-objeto></span></Boton></td>
+        </tr>
+      </template>
+    </>
+  )}
+
+  {vista === 'funciones' && (
+    <>
+      <template data-estado="datos">
+        <div class="gestion-rejilla">
+          <Panel codigo="F1" titulo="Persona">
+            <dl class="gestion-datos">
+              <div><dt>Nombre</dt><dd data-campo="nombre"></dd></div>
+              <div data-fila="rol"><dt>Rol</dt><dd data-campo="rol"></dd></div>
+            </dl>
+          </Panel>
+          <div class="gestion-lateral">
+            <Panel codigo="F2" titulo="Funciones" variante="lateral">
+              <div data-sin-catalogo hidden>
+                <p class="gestion-vacio-titulo">Aún no hay funciones.</p>
+                <div class="tecnicos-accion"><Boton variante="secundario" href="/app/tarifas/especialista/nueva">Crear función</Boton></div>
+              </div>
+              <form novalidate method="post" class="gestion-formulario" data-formulario="funciones">
+                <fieldset class="gestion-grupo" aria-describedby="tecnicos-ayuda tecnicos-contador" data-grupo>
+                  <legend>Funciones</legend>
+                  <p class="gestion-ayuda" id="tecnicos-ayuda">Marca hasta 10. Sin ninguna, deja de ser técnico y no se le asignan sesiones. Una función con sesiones futuras asignadas no se puede quitar.</p>
+                  <div class="gestion-grupo" data-casillas></div>
+                </fieldset>
+                <p class="gestion-ayuda" id="tecnicos-contador" data-contador>0 de 10</p>
+                <div><Boton tipo="submit" data-envio>Guardar funciones</Boton></div>
+              </form>
+            </Panel>
+          </div>
+        </div>
+      </template>
+      <template data-casilla><Casilla nombre="funciones" etiqueta=" " valor="" detalle=" " /></template>
+    </>
+  )}
+</bugalu-tecnicos>
+
+<script>
+  // @ts-nocheck
+  import { IslaGestion } from '../servicios/isla-gestion.js';
+  import { listarTecnicos, listarFunciones, guardarFuncionesTecnico } from '../servicios/personal.js';
+  import { mostrarAviso, enfocarAviso, limpiarAvisos } from '../servicios/formulario.js';
+
+  const MAXIMO = 10;
+  const ROLES = { personal: 'PERSONAL', administrador: 'ADMINISTRADOR' };
+  const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, 'es');
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  class BugaluTecnicos extends IslaGestion {
+    // El aviso de éxito lleva el nombre de la lista recargada: de la URL solo se toma el id, nunca el texto.
+    avisoDeUrl() {
+      const url = new URL(location.href);
+      if (url.searchParams.get('aviso') !== 'funciones-actualizadas') return;
+      this.guardada = url.searchParams.get('persona') ?? '';
+      url.searchParams.delete('aviso');
+      url.searchParams.delete('persona');
+      history.replaceState(null, '', url);
+    }
+
+    iniciar() {
+      this.registro = new URLSearchParams(location.search).get('id') ?? '';
+      this.noEncontrada = ['No encontramos a esta persona entre el personal.', ''];
+      this.addEventListener('change', (e) => e.target.matches('[name="funciones"]') && this.contar());
+    }
+
+    alEnviar() {
+      this.guardar();
+    }
+
+    sello(tipo, texto) {
+      const nodo = this.querySelector(`template[data-sello="${tipo}"]`).content.cloneNode(true);
+      nodo.querySelector('.etiqueta > span:last-child').textContent = texto;
+      return nodo;
+    }
+
+    // --- Lista ---
+
+    async lista() {
+      const tecnicos = await listarTecnicos();
+      if (!tecnicos.length) {
+        this.mostrar('vacio');
+        return 'Aún no hay personal en el estudio';
+      }
+      this.mostrar('datos');
+      const sin = tecnicos.filter((t) => !t.funciones.length).length;
+      const aviso = this.querySelector('[data-sin-funciones]');
+      aviso.hidden = sin === 0;
+      if (sin) aviso.querySelector('.aviso-titulo').textContent = `${plural(sin, 'persona no tiene funciones y no se le puede asignar', 'personas no tienen funciones y no se les puede asignar')} a sesiones.`;
+      const modelo = this.querySelector('template[data-fila]');
+      // Sin funciones primero, luego por nombre.
+      const ordenados = [...tecnicos].sort((a, b) => Number(Boolean(a.funciones.length)) - Number(Boolean(b.funciones.length)) || porNombre(a, b));
+      this.querySelector('tbody').replaceChildren(...ordenados.map((t) => {
+        const fila = modelo.content.cloneNode(true).firstElementChild;
+        fila.querySelector('[data-nombre]').textContent = t.nombre;
+        if (ROLES[t.rol]) fila.querySelector('[data-rol]').append(this.sello('neutra', ROLES[t.rol]));
+        const celda = fila.querySelector('[data-funciones]');
+        if (t.funciones.length) celda.textContent = t.funciones.map((f) => f.nombre).join(', ');
+        else celda.append(this.sello('aviso', 'SIN FUNCIONES'), ' No se le puede asignar a sesiones');
+        fila.querySelector('[data-editar]').href = `/app/usuarios/funciones?id=${encodeURIComponent(t.id)}`;
+        fila.querySelector('[data-objeto]').textContent = ` de ${t.nombre}`;
+        return fila;
+      }));
+      if (this.guardada !== undefined) {
+        const quien = UUID.test(this.guardada) ? tecnicos.find((t) => t.id === this.guardada) : null;
+        this.guardada = undefined;
+        enfocarAviso(mostrarAviso(this, 'exito', quien ? `Funciones de ${quien.nombre} guardadas` : 'Funciones guardadas', 'Ya puedes asignarle sesiones con ellas.'));
+      }
+      return plural(tecnicos.length, 'técnico', 'técnicos');
+    }
+
+    // --- Funciones de una persona ---
+
+    async funciones() {
+      const [tecnicos, catalogo] = UUID.test(this.registro) ? await Promise.all([listarTecnicos(), listarFunciones()]) : [[], []];
+      const persona = tecnicos.find((t) => t.id === this.registro);
+      if (!persona) return this.mostrar('no-encontrada');
+      this.persona = persona;
+      this.mostrar('datos');
+      this.querySelector('[data-campo="nombre"]').textContent = persona.nombre;
+      if (ROLES[persona.rol]) this.querySelector('[data-campo="rol"]').textContent = ROLES[persona.rol].charAt(0) + ROLES[persona.rol].slice(1).toLowerCase();
+      else this.querySelector('[data-fila="rol"]').remove();
+      const suyas = new Set(persona.funciones.map((f) => f.id));
+      // Las activas, y las inactivas que la persona ya tiene (para no perderlas en silencio); cobrables primero.
+      const posibles = catalogo.filter((f) => f.activo !== false || suyas.has(f.id));
+      const cobra = (f) => f.cobrable !== false;
+      const ordenadas = [...posibles.filter(cobra).sort(porNombre), ...posibles.filter((f) => !cobra(f)).sort(porNombre)];
+      this.querySelector('[data-sin-catalogo]').hidden = ordenadas.length > 0;
+      this.querySelector('form').hidden = ordenadas.length === 0;
+      const modelo = this.querySelector('template[data-casilla]');
+      this.querySelector('[data-casillas]').replaceChildren(...ordenadas.map((f) => {
+        const casilla = modelo.content.cloneNode(true);
+        casilla.querySelector('.casilla-etiqueta').textContent = f.nombre;
+        casilla.querySelector('.casilla-detalle').textContent = f.activo === false ? 'Inactiva: ya no se ofrece' : cobra(f) ? 'Se cobra' : 'No se cobra';
+        const entrada = casilla.querySelector('input');
+        entrada.value = f.id;
+        entrada.checked = suyas.has(f.id);
+        return casilla;
+      }));
+      this.contar();
+      this.encabezado(`Qué puede hacer ${persona.nombre} en una sesión. Solo se le asigna con estas funciones.`, persona.nombre);
+      return `Funciones de ${persona.nombre}`;
+    }
+
+    marcadas() {
+      return [...this.querySelectorAll('[name="funciones"]:checked')].map((c) => c.value);
+    }
+
+    contar() {
+      this.querySelector('[data-contador]').textContent = `${this.marcadas().length} de ${MAXIMO}`;
+      this.quitarErrorGrupo();
+    }
+
+    quitarErrorGrupo() {
+      document.getElementById('tecnicos-error')?.remove();
+      this.querySelector('[data-grupo]')?.setAttribute('aria-describedby', 'tecnicos-ayuda tecnicos-contador');
+    }
+
+    errorGrupo(texto) {
+      this.quitarErrorGrupo();
+      const grupo = this.querySelector('[data-grupo]');
+      const fragmento = this.querySelector('template[data-plantilla="error"]').content.cloneNode(true);
+      const mensaje = fragmento.querySelector('p');
+      mensaje.id = 'tecnicos-error';
+      mensaje.querySelector('span').textContent = texto;
+      grupo.append(fragmento);
+      grupo.setAttribute('aria-describedby', 'tecnicos-ayuda tecnicos-contador tecnicos-error');
+      grupo.querySelector('input')?.focus();
+    }
+
+    guardar() {
+      if (this.ocupado) return;
+      limpiarAvisos(this);
+      const marcadas = this.marcadas();
+      if (marcadas.length > MAXIMO) return this.errorGrupo(`Puedes marcar hasta ${MAXIMO} funciones.`);
+      const formulario = this.querySelector('form');
+      this.enviar(formulario.querySelector('[data-envio]'), 'Guardando…', () => guardarFuncionesTecnico(this.persona.id, marcadas), () => location.assign(`/app/usuarios/tecnicos?aviso=funciones-actualizadas&persona=${encodeURIComponent(this.persona.id)}`), true);
+    }
+
+    errorEnvio(error) {
+      const nombre = this.persona.nombre;
+      if (error.estado === 404) this.sustituir('no-encontrada');
+      else if (error.estado === 422 && error.codigo === 'rol_no_admitido') {
+        enfocarAviso(mostrarAviso(this, 'error', `${nombre} ya no es personal ni administrador`, 'Cambia su rol en Usuarios si debe tener funciones.', { enlace: { texto: 'Ir a usuarios', href: '/app/usuarios' } }));
+      } else if (error.estado === 409 && error.codigo === 'funcion_con_asignaciones') {
+        // detalles.asignaciones: las sesiones futuras que impiden quitar la función (cada una enlaza a su reserva).
+        const sesiones = (Array.isArray(error.detalles?.asignaciones) ? error.detalles.asignaciones : []).filter((a) => UUID.test(a?.id_reserva ?? ''));
+        enfocarAviso(mostrarAviso(this, 'error', 'No se quitó ninguna función', `${nombre} tiene sesiones futuras con una función que quieres quitar. Reasígnalas y vuelve a guardar.`, {
+          enlaces: sesiones.map((a) => ({ texto: `Reasignar${a.folio ? ` ${a.folio}` : ''}${a.funcion ? ` · ${a.funcion.nombre ?? a.funcion}` : ''}`, href: `/app/reservas/detalle?id=${a.id_reserva}&accion=asignar` })),
+        }));
+      } else if (error.estado === 422 && error.codigo === 'datos_invalidos') {
+        // Solo un texto que el cliente reconoce; si no, el mensaje del servidor.
+        if (error.detalles?.campo === 'funciones') this.errorGrupo(`Puedes marcar hasta ${MAXIMO} funciones.`);
+        else enfocarAviso(mostrarAviso(this, 'error', error.mensaje || 'Revisa las funciones marcadas'));
+      } else return false;
+      return true;
+    }
+  }
+
+  if (!customElements.get('bugalu-tecnicos')) customElements.define('bugalu-tecnicos', BugaluTecnicos);
+</script>
+
+<style>
+  .tecnicos {
+    display: block;
+  }
+  .tecnicos :global([data-avisos]:not(:empty)) {
+    margin-block-end: var(--espacio-4);
+  }
+  .tecnicos-accion {
+    margin-block-start: var(--espacio-4);
+  }
+  .tecnicos-nombre {
+    display: block;
+  }
+  .tecnicos-rol {
+    display: block;
+    margin-block-start: var(--espacio-1);
+  }
+</style>

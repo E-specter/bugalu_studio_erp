@@ -1,0 +1,328 @@
+---
+// <bugalu-asignaciones>: mis sesiones del técnico (vista="mias"), sesiones sin técnico del Administrador (vista="pendientes")
+// y el aviso de la agenda de sala (vista="aviso"). Spec RF-07-sesiones.
+import Panel from '../componentes/Panel.astro';
+import Aviso from '../componentes/Aviso.astro';
+import Boton from '../componentes/Boton.astro';
+import Tabla from '../componentes/Tabla.astro';
+import EtiquetaTecnica from '../componentes/EtiquetaTecnica.astro';
+import EstadosIsla from '../componentes/internos/EstadosIsla.astro';
+import EstilosGestion from '../componentes/internos/EstilosGestion.astro';
+
+interface Props {
+  vista: 'mias' | 'pendientes' | 'aviso';
+}
+const { vista } = Astro.props;
+const principal = vista === 'pendientes' ? { titulo: 'Sin técnico' } : { titulo: 'Sesiones' };
+---
+
+<EstilosGestion />
+
+{/* vista="aviso": aviso de la agenda de sala (solo Administrador); sin pendientes o con error, no se pinta nada. */}
+{vista === 'aviso' ? (
+  <bugalu-asignaciones class="asignaciones" vista="aviso" data-gestion>
+    <div data-avisos></div>
+    <template data-aviso-agenda><Aviso variante="aviso" titulo=" " accion={{ etiqueta: 'Ver sesiones sin técnico', href: '/app/agenda/sin-tecnico' }} /></template>
+  </bugalu-asignaciones>
+) : (
+  <bugalu-asignaciones class="asignaciones" data-gestion vista={vista}>
+    <div data-avisos></div>
+    <p class="visualmente-oculto" role="status" data-anuncio></p>
+
+    {vista === 'mias' && (
+      <>
+        <!-- Sin JS no sirven: nacen ocultos y la isla los muestra al cargar. -->
+        <nav class="asignaciones-filtros" aria-label="Filtrar sesiones" data-filtros hidden></nav>
+        <div class="gestion-periodo" data-mes hidden>
+          <p class="gestion-periodo-titulo" data-titulo-mes></p>
+          <nav class="gestion-periodo-enlaces" aria-label="Mes">
+            <EtiquetaTecnica texto="Mes anterior" href="#" />
+            <EtiquetaTecnica texto="Este mes" href="#" />
+            <EtiquetaTecnica texto="Mes siguiente" href="#" />
+          </nav>
+        </div>
+      </>
+    )}
+
+    <div data-salida><Panel {...principal} cargando /></div>
+    <EstadosIsla {principal} />
+
+    <template data-filtro="no"><EtiquetaTecnica variante="filtro" texto=" " href="#" /></template>
+    <template data-filtro="si"><EtiquetaTecnica variante="filtro" texto=" " href="#" aplicado /></template>
+    <template data-sello="neutra"><EtiquetaTecnica texto=" " /></template>
+    <template data-sello="exito"><EtiquetaTecnica variante="exito" texto=" " /></template>
+    <template data-sello="aviso"><EtiquetaTecnica variante="aviso" texto=" " /></template>
+    <template data-sello="activa"><EtiquetaTecnica variante="activa" texto=" " /></template>
+    <template data-sello="alerta"><EtiquetaTecnica variante="alerta" texto=" " /></template>
+
+    <template data-estado="vacio">
+      <Panel titulo={principal.titulo}>
+        <p class="gestion-vacio-titulo" data-vacio-titulo></p>
+        <p data-vacio-texto></p>
+        <div class="asignaciones-accion" data-vacio-accion hidden><Boton variante="secundario" href="#"> </Boton></div>
+      </Panel>
+    </template>
+
+    {vista === 'mias' && (
+      <>
+        <template data-estado="datos">
+          <Panel titulo="Sesiones">
+            <Tabla titulo="Sesiones" columnas={['Sesión', 'Fecha', 'Mi función', 'Estado', '']} />
+          </Panel>
+        </template>
+        <template data-fila>
+          <tr>
+            <th scope="row"><span class="asignaciones-folio" data-folio></span><span class="gestion-motivo" data-servicio></span></th>
+            <td data-etiqueta="Fecha"><span data-fecha></span><span class="gestion-motivo" data-horario></span></td>
+            <td data-etiqueta="Mi función" data-funcion></td>
+            <td data-etiqueta="Estado" data-estado-fila></td>
+            <td><Boton variante="secundario" href="#" data-accion>Ver reserva<span class="visualmente-oculto" data-objeto></span></Boton></td>
+          </tr>
+        </template>
+      </>
+    )}
+
+    {vista === 'pendientes' && (
+      <>
+        <template data-estado="datos">
+          <Panel titulo="Sin técnico">
+            <Tabla titulo="Sesiones sin técnico" columnas={['Sesión', 'Fecha', 'Falta', '']} />
+          </Panel>
+        </template>
+        <template data-fila>
+          <tr>
+            <th scope="row"><span class="asignaciones-folio" data-folio></span><span class="gestion-motivo" data-servicio></span></th>
+            <td data-etiqueta="Fecha"><span data-fecha></span><span class="gestion-motivo" data-horario></span></td>
+            <td data-etiqueta="Falta"><span class="asignaciones-falta" data-falta></span></td>
+            <td><Boton variante="secundario" href="#" data-accion>Asignar técnicos<span class="visualmente-oculto" data-objeto></span></Boton></td>
+          </tr>
+        </template>
+      </>
+    )}
+  </bugalu-asignaciones>
+)}
+
+<script>
+  // @ts-nocheck
+  import { IslaGestion } from '../servicios/isla-gestion.js';
+  import { obtenerPerfil } from '../servicios/api.js';
+  import { misAsignaciones, asignacionesPendientes } from '../servicios/personal.js';
+  import { hoyLima, fechaDe, horaDe, diaMesAnio, sumarDias } from '../servicios/formatos.js';
+  import { mostrarAviso, llenarAviso } from '../servicios/formulario.js';
+
+  const RUTA = '/app/agenda/mias';
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  // Rango máximo de la API: 42 días. PRÓXIMAS pide 41 (la medianoche de Lima no cae en un día de más).
+  const DIAS_PROXIMAS = 41;
+  const ESTADOS = { pre_reservada: ['Pre-reservada', 'aviso'], confirmada: ['Confirmada', 'exito'], en_curso: ['En curso', 'activa'], finalizada: ['Finalizada', 'exito'], cancelada: ['Cancelada', 'alerta'], no_asistio: ['No asistió', 'alerta'] };
+  const mesValido = (m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m ?? '');
+  const mesMas = (mes, n) => { const [a, m] = mes.split('-').map(Number); const t = a * 12 + (m - 1) + n; return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`; };
+  const mesTexto = (mes) => `${MESES[Number(mes.slice(5)) - 1]} ${mes.slice(0, 4)}`;
+  const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  const nombre = (v) => v?.nombre ?? v ?? '';
+  const nombres = (l) => (Array.isArray(l) ? l : []).map(nombre).join(', ');
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const hoyMes = () => hoyLima().slice(0, 7);
+
+  class BugaluAsignaciones extends IslaGestion {
+    textosEstado = { 'sin-permiso': ['No tienes permiso', 'Esta sección es para el personal técnico.'] };
+    estadoUrl = { ver: 'proximas', mes: '' };
+
+    connectedCallback() {
+      this.vista = this.getAttribute('vista');
+      if (this.vista === 'aviso') return void this.avisoAgenda();
+      if (this.vista === 'pendientes') this.textosEstado = {};
+      super.connectedCallback();
+    }
+
+    alEnviar() {}
+
+    // Aviso de la agenda de sala: nunca un error en la agenda por esta llamada (sin pendientes o con fallo, no se pinta nada).
+    async avisoAgenda() {
+      try {
+        if ((await obtenerPerfil()).rol !== 'administrador') return;
+        const lista = await asignacionesPendientes();
+        if (!Array.isArray(lista)) return;
+        this.avisarTotal(lista.length);
+        if (!lista.length) return;
+        const aviso = this.querySelector('template[data-aviso-agenda]').content.cloneNode(true);
+        aviso.querySelector('.aviso').removeAttribute('role'); // no es región viva: se lee en su sitio
+        aviso.querySelector('.aviso-titulo').textContent = lista.length === 1 ? '1 sesión confirmada no tiene todos sus técnicos.' : `${lista.length} sesiones confirmadas no tienen todos sus técnicos.`;
+        this.querySelector('[data-avisos]').replaceChildren(aviso);
+      } catch {}
+    }
+
+    // El contador de AGENDA en la navegación (layout) se corrige con este evento.
+    avisarTotal(n) {
+      this.dispatchEvent(new CustomEvent('bugalu:asignaciones-pendientes', { detail: n, bubbles: true }));
+    }
+
+    sello(variante, texto) {
+      const nodo = this.querySelector(`template[data-sello="${variante}"]`).content.cloneNode(true);
+      nodo.querySelector('.etiqueta > span:last-child').textContent = texto;
+      return nodo;
+    }
+
+    url({ ver, mes } = this.estadoUrl) {
+      const p = new URLSearchParams();
+      if (ver !== 'proximas') p.set('ver', ver);
+      if (ver === 'historial' && mes !== hoyMes()) p.set('mes', mes);
+      return `${RUTA}${p.size ? `?${p}` : ''}`;
+    }
+
+    vacio(titulo, texto, accion) {
+      this.mostrar('vacio');
+      this.querySelector('[data-vacio-titulo]').textContent = titulo;
+      const parrafo = this.querySelector('[data-vacio-texto]');
+      parrafo.hidden = !texto;
+      parrafo.textContent = texto ?? '';
+      const bloque = this.querySelector('[data-vacio-accion]');
+      bloque.hidden = !accion;
+      if (accion) Object.assign(bloque.querySelector('a'), { textContent: accion[0], href: accion[1] });
+      return titulo;
+    }
+
+    // Folio, servicio, fecha y horario son comunes a las dos listas.
+    pintarFila(fila, r) {
+      fila.querySelector('[data-folio]').textContent = r.folio;
+      fila.querySelector('[data-servicio]').textContent = nombre(r.servicio);
+      fila.querySelector('[data-fecha]').textContent = diaMesAnio(fechaDe(r.inicio));
+      fila.querySelector('[data-horario]').textContent = `${horaDe(r.inicio)}–${horaDe(r.fin)}`;
+      fila.querySelector('[data-objeto]').textContent = ` ${r.folio}`;
+    }
+
+    // Una fila sin reserva usable (respuesta inesperada) cae en "Algo salió mal".
+    comprobar(lista) {
+      if (!Array.isArray(lista) || lista.some((x) => !UUID.test(x?.reserva?.id ?? '') || !Array.isArray(x.funciones))) throw new Error('respuesta_inesperada');
+      return lista;
+    }
+
+    // --- Mis sesiones ---
+
+    async mias() {
+      const p = new URLSearchParams(location.search);
+      let ver = p.get('ver') ?? 'proximas';
+      let mes = p.get('mes') ?? hoyMes();
+      let invalido = !['proximas', 'historial'].includes(ver) || (p.has('mes') && (ver !== 'historial' || !mesValido(mes)));
+      if (invalido) [ver, mes] = ['proximas', hoyMes()];
+      let lista;
+      try {
+        lista = await this.consultar(ver, mes);
+      } catch (error) {
+        if (error.estado !== 422 || (ver === 'proximas' && !invalido)) throw error;
+        [ver, mes, invalido] = ['proximas', hoyMes(), true];
+        lista = await this.consultar(ver, mes);
+      }
+      this.estadoUrl = { ver, mes };
+      if (invalido) {
+        history.replaceState(null, '', this.url());
+        mostrarAviso(this, 'informacion', 'El filtro del enlace no es válido. Te mostramos las próximas.');
+      }
+      this.controles();
+      const historial = ver === 'historial';
+      if (!lista.length) {
+        return historial
+          ? this.vacio(`No tuviste sesiones en ${mesTexto(mes)}.`, '', ['Mes anterior', this.url({ ver, mes: mesMas(mes, -1) })])
+          : this.vacio('Aún no tienes sesiones asignadas', 'Cuando el estudio te asigne a una, la verás aquí y te llegará un correo con el evento para tu calendario.', ['Ver agenda de sala', '/app/agenda/']);
+      }
+      this.mostrar('datos');
+      const orden = historial ? -1 : 1;
+      const molde = this.querySelector('template[data-fila]');
+      const tabla = this.querySelector('[data-salida] .tabla');
+      tabla.querySelector('caption').textContent = historial ? `Sesiones de ${mesTexto(mes)}` : 'Sesiones próximas';
+      tabla.querySelector('tbody').replaceChildren(...[...lista].sort((a, b) => orden * (Date.parse(a.reserva.inicio) - Date.parse(b.reserva.inicio))).map(({ reserva: r, funciones }) => {
+        const fila = molde.content.cloneNode(true).firstElementChild;
+        this.pintarFila(fila, r);
+        fila.querySelector('[data-funcion]').textContent = nombres(funciones) || '—';
+        const [texto, variante] = ESTADOS[r.estado] ?? [String(r.estado), 'neutra'];
+        fila.querySelector('[data-estado-fila]').append(this.sello(variante, texto));
+        fila.querySelector('[data-accion]').href = `/app/reservas/detalle?id=${encodeURIComponent(r.id)}`;
+        return fila;
+      }));
+      return historial ? plural(lista.length, 'sesión', 'sesiones') + ` en ${mesTexto(mes)}` : plural(lista.length, 'sesión próxima', 'sesiones próximas');
+    }
+
+    async consultar(ver, mes) {
+      if (ver === 'proximas') {
+        const ahora = new Date();
+        return this.comprobar(await misAsignaciones(ahora.toISOString(), new Date(ahora.getTime() + DIAS_PROXIMAS * 864e5).toISOString()));
+      }
+      return this.comprobar(await misAsignaciones(`${mes}-01T00:00:00-05:00`, `${sumarDias(`${mesMas(mes, 1)}-01`, -1)}T23:59:59-05:00`));
+    }
+
+    controles() {
+      const sel = this.estadoUrl;
+      const molde = (aplicado) => this.querySelector(`template[data-filtro="${aplicado ? 'si' : 'no'}"]`);
+      this.querySelector('[data-filtros]').replaceChildren(...['proximas', 'historial'].map((ver) => {
+        const nodo = molde(ver === sel.ver).content.cloneNode(true);
+        nodo.querySelector('a').href = this.url({ ...sel, ver });
+        nodo.querySelector('.etiqueta > span:last-child').textContent = ver === 'proximas' ? 'Próximas' : 'Historial';
+        return nodo;
+      }));
+      this.querySelector('[data-filtros]').hidden = false;
+      const historial = sel.ver === 'historial';
+      this.querySelector('[data-mes]').hidden = !historial;
+      if (!historial) return;
+      this.querySelector('[data-titulo-mes]').textContent = mesTexto(sel.mes);
+      const [anterior, hoy, siguiente] = this.querySelectorAll('[data-mes] a');
+      anterior.href = this.url({ ...sel, mes: mesMas(sel.mes, -1) });
+      anterior.setAttribute('aria-label', `Mes anterior, ${mesTexto(mesMas(sel.mes, -1))}`);
+      hoy.href = this.url({ ...sel, mes: hoyMes() });
+      siguiente.href = this.url({ ...sel, mes: mesMas(sel.mes, 1) });
+      siguiente.setAttribute('aria-label', `Mes siguiente, ${mesTexto(mesMas(sel.mes, 1))}`);
+    }
+
+    // --- Sesiones sin técnico ---
+
+    async pendientes() {
+      const lista = this.comprobar(await asignacionesPendientes());
+      this.avisarTotal(lista.length);
+      if (!lista.length) return this.vacio('Todas las sesiones confirmadas tienen sus técnicos.');
+      this.mostrar('datos');
+      const molde = this.querySelector('template[data-fila]');
+      this.querySelector('[data-salida] tbody').replaceChildren(...[...lista].sort((a, b) => Date.parse(a.reserva.inicio) - Date.parse(b.reserva.inicio)).map(({ reserva: r, funciones }) => {
+        const fila = molde.content.cloneNode(true).firstElementChild;
+        this.pintarFila(fila, r);
+        fila.querySelector('[data-falta]').append(this.sello('alerta', 'SIN ASIGNAR'), ` ${nombres(funciones)}`);
+        const enlace = fila.querySelector('[data-accion]');
+        enlace.firstChild.textContent = 'Asignar técnicos · ';
+        enlace.href = `/app/reservas/detalle?id=${encodeURIComponent(r.id)}&accion=asignar`;
+        fila.querySelector('[data-objeto]').textContent = r.folio;
+        return fila;
+      }));
+      return plural(lista.length, 'sesión sin técnico', 'sesiones sin técnico');
+    }
+  }
+
+  if (!customElements.get('bugalu-asignaciones')) customElements.define('bugalu-asignaciones', BugaluAsignaciones);
+</script>
+
+<style>
+  .asignaciones {
+    display: block;
+  }
+  .asignaciones :global([data-avisos]:not(:empty)) {
+    margin-block-end: var(--espacio-4);
+  }
+  .asignaciones-filtros:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+    margin-block-end: var(--espacio-4);
+  }
+  .asignaciones-accion {
+    margin-block-start: var(--espacio-3);
+  }
+  .asignaciones-folio {
+    display: block;
+    color: var(--color-texto-principal);
+    font-family: var(--fuente-familia-tecnica);
+    font-weight: var(--fuente-peso-medio);
+  }
+  .asignaciones-falta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espacio-2);
+  }
+</style>

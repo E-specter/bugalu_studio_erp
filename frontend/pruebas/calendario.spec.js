@@ -476,7 +476,8 @@ test.describe('navegacion por rol', () => {
     await montar(page, { rol: 'personal' });
     await page.goto('/app/agenda/?fecha=2026-11-16');
     await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Agenda' })).toHaveAttribute('aria-current', 'page');
-    expect(await visibles(page)).toEqual(['Inicio', 'Agenda']);
+    expect(await visibles(page)).toEqual(['Inicio', 'Agenda', 'Sesiones']); // RF-07: MIS SESIONES
+    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Sesiones' })).toHaveAttribute('href', '/app/agenda/mias');
   });
 
   test('administrador (escritorio): Agenda, Pagos, Accesos, Usuarios, Franjas, Asesorías, Tarifas, Cambios, Textos y Reclamos', async ({ page }) => {

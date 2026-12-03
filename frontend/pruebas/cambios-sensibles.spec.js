@@ -257,7 +257,7 @@ test('especialista: la vista previa lleva solo el campo sensible tocado', async 
   const v = await base(page);
   await page.goto('/app/tarifas/especialista?id=e1');
   await page.getByLabel('Por media hora').check();
-  await page.getByRole('button', { name: 'Guardar especialista' }).click();
+  await page.getByRole('button', { name: 'Guardar función' }).click();
   await expect(page.getByRole('heading', { name: /Qué cambia/i })).toBeFocused();
   expect(v.previas[0].cuerpo.cambios).toEqual({ unidad: 'lapso_30' });
 });
@@ -266,7 +266,7 @@ test('especialista: la unidad se muestra como Por hora / Por media hora', async 
   await base(page, { previsualizar: json(200, previa('t1', { recurso: 'especialista', cambios: [{ campo: 'unidad', anterior: 'hora', nuevo: 'lapso_30' }] })) });
   await page.goto('/app/tarifas/especialista?id=e1');
   await page.getByLabel('Por media hora').check();
-  await page.getByRole('button', { name: 'Guardar especialista' }).click();
+  await page.getByRole('button', { name: 'Guardar función' }).click();
   const c1 = page.getByRole('table', { name: 'Qué cambia' });
   await expect(c1).toContainText('UNIDAD');
   await expect(c1).toContainText('Por hora');

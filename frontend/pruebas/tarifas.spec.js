@@ -47,7 +47,7 @@ for (const t of tamanos) {
     await expect(servicios.nth(2)).toContainText('INACTIVO');
     await expect(servicios.nth(2)).toContainText('—');
     await expect(page.getByRole('link', { name: 'Editar Grabación de voces' })).toHaveAttribute('href', '/app/tarifas/servicio?id=s1');
-    const especialistas = page.getByRole('table', { name: 'Especialistas' }).getByRole('row');
+    const especialistas = page.getByRole('table', { name: 'Funciones' }).getByRole('row');
     await expect(especialistas.nth(1)).toContainText('S/ 25,00');
     await expect(especialistas.nth(1)).toContainText('por hora');
     await expect(especialistas.nth(2)).toContainText('por media hora');
@@ -64,7 +64,7 @@ test('lista: vacia explica y no ofrece accion', async ({ page }) => {
   await base(page, { servicios: json(200, []), especialistas: json(200, []) });
   await page.goto('/app/tarifas');
   await expect(page.getByText('Aún no hay servicios cargados.')).toBeVisible();
-  await expect(page.getByText('Aún no hay especialistas cargados.')).toBeVisible();
+  await expect(page.getByText('Aún no hay funciones cargadas.')).toBeVisible();
   await expect(page.getByText('Se cargan con la base de datos inicial; avisa al equipo técnico.')).toHaveCount(2);
   await sinViolaciones(page);
   await page.screenshot({ path: 'pruebas/capturas/tarifas-lista-vacia-1440.png', fullPage: true });
@@ -79,7 +79,7 @@ test('lista: aviso de exito por URL solo de la lista cerrada y se quita de la UR
   await page.goto('/app/tarifas?aviso=lo-que-sea');
   await expect(page.locator('.aviso-exito')).toHaveCount(0);
   await page.goto('/app/tarifas?aviso=especialista-actualizado');
-  await expect(page.getByText('Especialista actualizado. El precio nuevo se aplica a las simulaciones y reservas desde ahora.')).toBeVisible();
+  await expect(page.getByText('Función actualizada. El precio nuevo se aplica a las simulaciones y reservas desde ahora.')).toBeVisible();
 });
 
 test('lista: servicio con datos del servidor se muestra como texto', async ({ page }) => {
@@ -169,8 +169,8 @@ test('especialista: edita fijo, variable, unidad y activo', async ({ page }) => 
   await base(page);
   const parches = await simular(page, 'PATCH', '/especialistas/e2', json(200, ESPECIALISTAS[1]));
   await page.goto('/app/tarifas/especialista?id=e2');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Editar especialista');
-  await expect(page.getByText('Cuánto suma Productor a cada reserva.')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Editar función');
+  await expect(page.getByText('Si se cobra y cuánto suma Productor a cada reserva.')).toBeVisible();
   await expect(page.getByLabel('Monto fijo (S/)')).toHaveValue('100,00');
   await expect(page.getByLabel('Monto variable (S/)')).toHaveValue('40,00');
   await expect(grupo(page, 'Unidad').getByLabel('Por media hora')).toBeChecked();
@@ -180,18 +180,18 @@ test('especialista: edita fijo, variable, unidad y activo', async ({ page }) => 
   await page.screenshot({ path: 'pruebas/capturas/tarifas-especialista-1440.png', fullPage: true });
   await page.getByLabel('Monto variable (S/)').fill('40'); // lo sensible igual: un solo paso (los cambios sensibles van en cambios-sensibles.spec.js)
   await page.getByLabel('Activo').check();
-  await page.getByRole('button', { name: 'Guardar especialista' }).click();
-  await expect(page.getByText('Especialista actualizado. El precio nuevo se aplica')).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar función' }).click();
+  await expect(page.getByText('Función actualizada. El precio nuevo se aplica')).toBeVisible();
   expect(parches[0].cuerpo).toEqual({ activo: true });
 });
 
 test('especialista: id desconocido y importe invalido', async ({ page }) => {
   await base(page);
   await page.goto('/app/tarifas/especialista?id=nada');
-  await expect(page.locator('[data-salida] .aviso')).toContainText('No encontramos este especialista.');
+  await expect(page.locator('[data-salida] .aviso')).toContainText('No encontramos esta función.');
   await page.goto('/app/tarifas/especialista?id=e1');
   await page.getByLabel('Monto fijo (S/)').fill('abc');
-  await page.getByRole('button', { name: 'Guardar especialista' }).click();
+  await page.getByRole('button', { name: 'Guardar función' }).click();
   await expect(page.getByText('Escribe un importe de 0 o más, con hasta dos decimales, como 120,50.')).toBeVisible();
   await expect(page.locator('.aviso-error')).toBeFocused();
 });
@@ -347,9 +347,9 @@ test('N11: importes de las tablas Directorio a la derecha con tabular-nums, cabe
     expect(await celda.evaluate((e) => getComputedStyle(e).textAlign)).toMatch(/right|end/);
     expect(await celda.evaluate((e) => getComputedStyle(e).fontVariantNumeric)).toContain('tabular-nums');
   }
-  const esp = page.getByRole('table', { name: 'Especialistas' });
-  expect(await esp.getByRole('row').nth(1).getByRole('cell').nth(0).evaluate((e) => getComputedStyle(e).textAlign)).toMatch(/right|end/);
-  expect(await esp.getByRole('columnheader', { name: 'Monto variable' }).evaluate((e) => getComputedStyle(e).textAlign)).toMatch(/right|end/);
+  const esp = page.getByRole('table', { name: 'Funciones' });
+  expect(await esp.getByRole('row').nth(1).getByRole('cell').nth(1).evaluate((e) => getComputedStyle(e).textAlign)).toMatch(/right|end/);
+  expect(await esp.getByRole('columnheader', { name: 'Variable' }).evaluate((e) => getComputedStyle(e).textAlign)).toMatch(/right|end/);
 });
 
 test('N12 y B2: porcentajes sin decimales y feriados como tarjetas en el lateral (1440)', async ({ page }) => {
