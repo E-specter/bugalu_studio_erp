@@ -135,3 +135,23 @@ def test_la_eleccion_tras_el_estudio_avisa_al_administrador() -> None:
 def test_el_aviso_de_cancelacion_del_estudio_ofrece_las_dos_opciones() -> None:
     _, cuerpo = redactar("reserva_cancelada_estudio", {**RESERVA, "nota": None})
     assert "reprogramar" in cuerpo and "sin costo" in cuerpo and "devolución" in cuerpo
+
+
+_AVISOS_DE_CREDITO = {
+    "credito_por_vencer": {"saldo": 60, "vence": "2027-04-10T04:59:59+00:00"},
+    "devolucion_solicitada": {"cliente": "Ana", "saldo": 100, "motivo": "Cambio de planes"},
+    "devolucion_decidida": {"decision": "total", "monto_aprobado": 70, "motivo": ""},
+    "devolucion_realizada": {"monto_aprobado": 30, "nota": "Yape"},
+}
+
+
+@pytest.mark.parametrize("tipo", list(_AVISOS_DE_CREDITO))
+def test_los_avisos_de_credito_de_una_asesoria_dicen_asesoria(tipo: str) -> None:
+    _, cuerpo = redactar(tipo, {**_AVISOS_DE_CREDITO[tipo], "folio_origen": "A-2027-00007"})
+    assert "asesoría A-2027-00007" in cuerpo and "reserva A-2027-00007" not in cuerpo
+
+
+@pytest.mark.parametrize("tipo", list(_AVISOS_DE_CREDITO))
+def test_los_avisos_de_credito_de_una_sala_siguen_diciendo_reserva(tipo: str) -> None:
+    _, cuerpo = redactar(tipo, {**_AVISOS_DE_CREDITO[tipo], "folio_origen": "R-2027-00042"})
+    assert "reserva R-2027-00042" in cuerpo and "asesoría" not in cuerpo

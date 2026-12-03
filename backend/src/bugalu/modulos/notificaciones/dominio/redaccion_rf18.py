@@ -7,6 +7,12 @@ from typing import Any
 from bugalu.modulos.notificaciones.dominio.formato import _fecha, _horario, _lima, _soles
 
 
+def _origen(datos: dict[str, Any]) -> str:
+    """'reserva R-...' o 'asesoría A-...' segun el folio del que nace el crédito."""
+    clase = "asesoría" if str(datos["folio_origen"]).startswith("A-") else "reserva"
+    return f"{clase} {datos['folio_origen']}"
+
+
 def _detalle_cancelacion(datos: dict[str, Any]) -> str:
     credito = Decimal(str(datos["credito"]))
     vence = (
@@ -42,7 +48,7 @@ def _inasistencia_marcada(datos: dict[str, Any]) -> tuple[str, str]:
 def _credito_por_vencer(datos: dict[str, Any]) -> tuple[str, str]:
     return (
         "Tu crédito vence pronto",
-        f"Tienes un crédito de {_soles(datos['saldo'])} (origen: reserva {datos['folio_origen']}) "
+        f"Tienes un crédito de {_soles(datos['saldo'])} (origen: {_origen(datos)}) "
         f"que vence el {_fecha(_lima(datos['vence']))} (hora de Lima).\n\n"
         "Puedes usarlo al pagar una cuota de cualquiera de tus reservas.\n",
     )
@@ -52,7 +58,7 @@ def _devolucion_solicitada(datos: dict[str, Any]) -> tuple[str, str]:
     return (
         "Devolución por decidir",
         f"{datos['cliente'] or 'Un cliente'} pidió la devolución de un crédito "
-        f"de {_soles(datos['saldo'])} (origen: reserva {datos['folio_origen']}).\n\n"
+        f"de {_soles(datos['saldo'])} (origen: {_origen(datos)}).\n\n"
         f"Motivo: {datos['motivo']}\n",
     )
 
@@ -70,7 +76,7 @@ def _devolucion_decidida(datos: dict[str, Any]) -> tuple[str, str]:
         )
     return (
         "Respuesta a tu solicitud de devolución",
-        f"{resultado} (crédito de la reserva {datos['folio_origen']})\n{motivo}",
+        f"{resultado} (crédito de la {_origen(datos)})\n{motivo}",
     )
 
 
@@ -78,7 +84,7 @@ def _devolucion_realizada(datos: dict[str, Any]) -> tuple[str, str]:
     return (
         "Te devolvimos el dinero",
         f"Realizamos la devolución de {_soles(datos['monto_aprobado'])} "
-        f"(crédito de la reserva {datos['folio_origen']}).\n\n{datos['nota']}\n",
+        f"(crédito de la {_origen(datos)}).\n\n{datos['nota']}\n",
     )
 
 
