@@ -12,6 +12,8 @@ values
   ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'ad2@t.pe', '{}');
 update public.usuario set rol = 'personal' where id = '00000000-0000-0000-0000-0000000000e1';
 update public.usuario set rol = 'administrador' where id in ('00000000-0000-0000-0000-0000000000ad', '00000000-0000-0000-0000-0000000000a2');
+-- los administradores son los de la prueba, haya lo que haya en la base
+update public.usuario set rol = 'cliente' where rol = 'administrador' and id not in ('00000000-0000-0000-0000-0000000000ad', '00000000-0000-0000-0000-0000000000a2');
 update public.usuario set nombre = 'Ana Cliente' where id = '00000000-0000-0000-0000-0000000000c1';
 
 -- Una reserva por dia (2027-06-0N): 1 y 2 de c1 con pagos, 3 y 4 sin pagos, 5 confirmada con pagos, 6 sin pagos;

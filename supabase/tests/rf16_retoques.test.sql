@@ -15,6 +15,8 @@ grant execute on function public.zz_datos(jsonb) to anon, authenticated;
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data)
 values ('00000000-0000-0000-0000-0000000000ad', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'ad@t.pe', '{}');
 update public.usuario set rol = 'administrador' where id = '00000000-0000-0000-0000-0000000000ad';
+-- los administradores son los de la prueba, haya lo que haya en la base
+update public.usuario set rol = 'cliente' where rol = 'administrador' and id <> '00000000-0000-0000-0000-0000000000ad';
 alter table public.hoja_reclamacion disable trigger user;
 alter table public.adjunto_reclamacion disable trigger user;
 delete from public.adjunto_reclamacion;

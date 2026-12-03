@@ -10,6 +10,8 @@ values
   ('00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'cli2@t.pe', '{}'),
   ('00000000-0000-0000-0000-0000000000ad', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'ad@t.pe', '{}');
 update public.usuario set rol = 'administrador' where id = '00000000-0000-0000-0000-0000000000ad';
+-- los administradores son los de la prueba, haya lo que haya en la base
+update public.usuario set rol = 'cliente' where rol = 'administrador' and id <> '00000000-0000-0000-0000-0000000000ad';
 
 create function public.zz_datos(p jsonb default '{}') returns jsonb language sql as $$
   select jsonb_build_object('nombre', 'Ana Prueba', 'tipo_documento', 'dni', 'documento', '12345678',

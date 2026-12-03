@@ -41,7 +41,7 @@ select lives_ok($$select public.asignar_rol('00000000-0000-0000-0000-0000000000b
 select throws_ok($$select public.asignar_rol('00000000-0000-0000-0000-0000000000c1', 'jefe', null)$$, '23514', null, 'un rol fuera del catalogo sigue rechazado');
 select is((select count(*)::int from public.perfil_profesional where id in ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b2') and not activo), 2, 'nacen los dos perfiles, inactivos');
 select lives_ok($$select public.asignar_rol('00000000-0000-0000-0000-0000000000b1', 'profesional', null)$$, 'asignarlo de nuevo no duplica ni falla');
-select is((select count(*)::int from public.perfil_profesional), 2, 'sigue habiendo dos perfiles');
+select is((select count(*)::int from public.perfil_profesional where id in ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b2')), 2, 'sigue habiendo dos perfiles');
 
 -- CA-02: especialidades.
 select lives_ok($$insert into public.especialidad_asesoria (nombre) values ('Mastering')$$, 'el administrador crea una especialidad');

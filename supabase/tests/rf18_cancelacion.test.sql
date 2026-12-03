@@ -11,6 +11,8 @@ values
   ('00000000-0000-0000-0000-0000000000ad', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'ad@t.pe', '{}');
 update public.usuario set rol = 'personal' where id = '00000000-0000-0000-0000-0000000000e1';
 update public.usuario set rol = 'administrador' where id = '00000000-0000-0000-0000-0000000000ad';
+-- los administradores son los de la prueba, haya lo que haya en la base
+update public.usuario set rol = 'cliente' where rol = 'administrador' and id <> '00000000-0000-0000-0000-0000000000ad';
 update public.instruccion_pago set texto = 'x', activo = true where metodo = 'yape';
 
 -- Total 200, adelanto pagado 100 y saldo 100 pendiente; +73 h = nivel 1, +31 h = nivel 2, +11 h = nivel 3.
