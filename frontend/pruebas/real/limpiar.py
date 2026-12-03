@@ -45,6 +45,26 @@ with psycopg.connect(Configuracion().url_base_datos_admin) as conexion:
     # Las especialidades no se borran por la API; las de prueba se van aqui, ya sin perfiles que las elijan (la FK de perfil_especialidad cae con el perfil).
     if prefijo_especialidades:
         conexion.execute("delete from public.especialidad_asesoria where nombre like %s", (prefijo_especialidades + "%",))
+    # RF-07 etapa A: funciones de prueba (`--funciones=<prefijo>`: sus asignaciones y tecnicos caen con las reservas y la cuenta; el registro y las
+    # confirmaciones del recurso `especialista` se quitan como los de `profesional`) y salas aparte de prueba (`--salas=<prefijo de la sede>`).
+    prefijo_funciones = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--funciones=")), None)
+    prefijo_salas = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--salas=")), None)
+    if prefijo_funciones:
+        ids_funciones = [f[0] for f in conexion.execute("select id from public.especialista where nombre like %s", (prefijo_funciones + "%",))]
+        conexion.execute("alter table public.registro_cambio disable trigger registro_cambio_sin_edicion")
+        conexion.execute("delete from public.registro_cambio where recurso = 'especialista' and (id_recurso = any(%s) or id_autor = any(%s))", (ids_funciones, ids))
+        conexion.execute("alter table public.registro_cambio enable trigger registro_cambio_sin_edicion")
+        conexion.execute("delete from public.confirmacion_cambio where recurso = 'especialista' and id_recurso = any(%s)", (ids_funciones,))
+        conexion.execute("delete from public.especialista where id = any(%s)", (ids_funciones,))
+    if prefijo_salas:
+        conexion.execute("delete from public.sala_tecnica where sede like %s", (prefijo_salas + "%",))
+    restos_rf07 = conexion.execute(
+        """select (select count(*) from public.especialista where %s::text is not null and nombre like %s::text || '%%')
+                + (select count(*) from public.sala_tecnica where %s::text is not null and sede like %s::text || '%%')
+                + (select count(*) from public.asignacion_sesion a where not exists (select 1 from public.reserva r where r.id = a.id_reserva))
+                + (select count(*) from public.tecnico_funcion t where not exists (select 1 from public.usuario u where u.id = t.id_personal))""",
+        (prefijo_funciones, prefijo_funciones, prefijo_salas, prefijo_salas),
+    ).fetchone()
     restos = conexion.execute(
         """select (select count(*) from public.usuario u where not exists (select 1 from auth.users a where a.id = u.id))
                 + (select count(*) from public.solicitud_acceso s where not exists (select 1 from auth.users a where a.id = s.id_usuario))
@@ -73,6 +93,6 @@ with psycopg.connect(Configuracion().url_base_datos_admin) as conexion:
                 + (select count(*) from public.especialidad_asesoria where %s::text is not null and nombre like %s::text || '%%')""",
         (correos, ids, correos, desde, ids, ids, ids, prefijo_especialidades, prefijo_especialidades),
     ).fetchone()
-if restos != (0,):
-    sys.exit(f"Quedaron {restos[0]} restos de las pruebas en la base.")
+if restos != (0,) or restos_rf07 != (0,):
+    sys.exit(f"Quedaron {restos[0] + restos_rf07[0]} restos de las pruebas en la base.")
 print(f"Limpieza: {len(ids)} usuarios borrados, sin huerfanos.")

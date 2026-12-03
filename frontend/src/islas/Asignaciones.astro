@@ -243,11 +243,13 @@ const principal = vista === 'pendientes' ? { titulo: 'Sin técnico' } : { titulo
     }
 
     async consultar(ver, mes) {
+      // La API recibe días de Lima (AAAA-MM-DD, de 0 a 42 días), no instantes.
       if (ver === 'proximas') {
-        const ahora = new Date();
-        return this.comprobar(await misAsignaciones(ahora.toISOString(), new Date(ahora.getTime() + DIAS_PROXIMAS * 864e5).toISOString()));
+        const hoy = hoyLima();
+        const lista = this.comprobar(await misAsignaciones(hoy, sumarDias(hoy, DIAS_PROXIMAS)));
+        return lista.filter((s) => Date.parse(s.reserva.fin) > Date.now()); // las de hoy que ya terminaron no son próximas
       }
-      return this.comprobar(await misAsignaciones(`${mes}-01T00:00:00-05:00`, `${sumarDias(`${mesMas(mes, 1)}-01`, -1)}T23:59:59-05:00`));
+      return this.comprobar(await misAsignaciones(`${mes}-01`, sumarDias(`${mesMas(mes, 1)}-01`, -1)));
     }
 
     controles() {

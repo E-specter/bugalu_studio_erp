@@ -47,7 +47,7 @@ for (const t of [...tamanos, { nombre: '320', ancho: 320, alto: 700 }]) {
     await expect(page.getByText('Las sesiones a las que te asignaron y qué haces en cada una.')).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: '2 sesiones próximas' })).toHaveCount(1);
     await expect(page.getByRole('link', { name: 'Agenda de sala' })).toHaveAttribute('href', '/app/agenda/');
-    expect(v[0].url.searchParams.get('desde')).toBe('2026-11-15T15:00:00.000Z');
+    expect(v[0].url.searchParams.get('desde')).toBe('2026-11-15'); // días de Lima, como los recibe la API
     expect(Date.parse(v[0].url.searchParams.get('hasta')) - Date.parse(v[0].url.searchParams.get('desde'))).toBeLessThanOrEqual(42 * 864e5);
     const filas = filasDe(page, 'Sesiones próximas');
     await expect(filas).toHaveCount(3);
@@ -84,8 +84,8 @@ test('mias: historial por mes, descendente, con barra del mes y vacío con "Mes 
   const v = await simular(page, 'GET', '/asignaciones/mias', json(200, MIAS));
   await page.goto('/app/agenda/mias?ver=historial&mes=2026-10');
   await expect(page.getByRole('link', { name: 'Historial' })).toHaveAttribute('aria-current', 'true');
-  expect(v[0].url.searchParams.get('desde')).toBe('2026-10-01T00:00:00-05:00');
-  expect(v[0].url.searchParams.get('hasta')).toBe('2026-10-31T23:59:59-05:00');
+  expect(v[0].url.searchParams.get('desde')).toBe('2026-10-01');
+  expect(v[0].url.searchParams.get('hasta')).toBe('2026-10-31');
   await expect(page.getByRole('status').filter({ hasText: '2 sesiones en octubre 2026' })).toHaveCount(1);
   await expect(filasDe(page, 'Sesiones de octubre 2026').nth(1)).toContainText('R-2026-00002'); // la más reciente arriba
   await expect(page.getByRole('link', { name: 'Mes anterior, septiembre 2026' })).toHaveAttribute('href', '/app/agenda/mias?ver=historial&mes=2026-09');
@@ -130,6 +130,7 @@ test('mias: 422 con la URL por defecto y 404 de una reserva ajena no rompen; rei
   await montar(page);
   await simular(page, 'GET', '/asignaciones/mias', (r) => r.fulfill(errorApi(503, 'x')));
   await page.goto('/app/agenda/mias');
+  await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible(); // el 503 ya llegó: sin esto el 200 se registra antes que la petición
   await simular(page, 'GET', '/asignaciones/mias', json(200, MIAS));
   await page.getByRole('button', { name: 'Reintentar' }).click();
   await expect(filasDe(page, 'Sesiones próximas')).toHaveCount(3);
