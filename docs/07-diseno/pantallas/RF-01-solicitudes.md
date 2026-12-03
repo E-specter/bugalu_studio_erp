@@ -113,3 +113,5 @@ Etiquetas: ROL · ESPECIALIDAD · MOTIVO DEL RECHAZO. Ayudas: especialidad "Pued
 - **Ampliada por RF-18:** panel `U4 CRÉDITOS` en la persona con rol Cliente ([créditos](RF-18-creditos.md#ficha-del-cliente-administrador)).
 
 > **Ampliada por RF-15:** el rol Radio suma la opción **Profesional artístico** (rol `profesional`, etapa A), que nace con perfil inactivo ([RF-15](../../03-requerimientos/RF-15.md)).
+
+> **Ampliada por RF-07:** el encabezado de Usuarios suma en `acciones` el Secundario "Técnicos y funciones" → [técnicos](RF-07-tecnicos.md).

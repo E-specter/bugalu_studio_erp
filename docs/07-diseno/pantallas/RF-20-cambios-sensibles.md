@@ -33,6 +33,7 @@ depende_de: [RF-20, RF-02, RF-03, ADR-013, ADR-015, diseno-brief, patron-formula
 | Recargos (R1) | NOCHE (%), FIN DE SEMANA (%), FERIADO (%) · porcentaje; NOCHE DESDE / HASTA · `HH:mm`. Los feriados (R2) no pasan por aquí |
 | Parámetros | DÍAS ANTES DEL INICIO · "N días"; HORAS DESDE LA SOLICITUD, LÍMITE DEL NIVEL 1 y 2 · "N h"; ADELANTO PARA CONFIRMAR · porcentaje; TARIFA POR HORA DE GESTIÓN · importe (`0.00` → "S/ 0,00 (por fijar)"); TOPE POR SESIONES PERDIDAS · "N h de sala". La anticipación (P2) sola no pasa por aquí |
 | Impuestos | PORCENTAJE DE IGV · porcentaje; LOS PRECIOS INCLUYEN IGV · "Sí" / "No" |
+| Función nueva cobrable (Ampliada por RF-07, [funciones](RF-07-funciones.md)) | NOMBRE · texto; MONTO FIJO, MONTO VARIABLE · importe; UNIDAD · "Por hora" / "Por media hora". ANTES es "—" en todos. Una función no cobrable se crea sin revisión |
 
 Formatos: [formato de datos](../patrones/estructura-app.md#formato-de-datos) (porcentaje "18 %", importe `S/ 120,00`). `anterior` y `nuevo` llegan como texto; la isla solo los formatea.
 

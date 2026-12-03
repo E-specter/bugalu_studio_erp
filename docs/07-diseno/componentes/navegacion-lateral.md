@@ -38,6 +38,8 @@ Destinos implementados (etiqueta ≤ 9 caracteres · icono · ruta):
 
 **Contador de PAGOS** ([RF-05](../../03-requerimientos/RF-05.md) CA-09): pagos en `pendiente_validacion`. Lo pide el script del layout que ya carga el perfil, solo si el rol es `administrador`, con `GET /pagos` (largo de la lista); 0 o error → sin contador (nunca un error en la navegación). La isla `<bugalu-pagos>` lo corrige al cargar la lista y tras aprobar o rechazar con el evento `bugalu:pagos-por-validar` (`detail`: el número). Más de 99: "99+". Así se cierra el pendiente de [solicitudes](../pantallas/RF-01-solicitudes.md#pendientes) para pagos; ACCESOS sigue sin contador.
 
+**Contador de AGENDA** (Ampliada por [RF-07](../../03-requerimientos/RF-07.md) CA-05): solo para `administrador`, sesiones confirmadas sin todos sus técnicos. Mismo mecanismo que PAGOS: el script del layout pide `GET /asignaciones/pendientes` (largo de la lista); 0 o error → sin contador; la isla `<bugalu-asignaciones>` y el detalle de reserva lo corrigen con el evento `bugalu:asignaciones-pendientes` (`detail`: el número). Más de 99: "99+". Nombre accesible: "AGENDA, 3 sesiones sin técnico" ([sesiones](../pantallas/RF-07-sesiones.md)).
+
 ## Estados
 
 Comunes: [catálogo](README.md#estados-comunes). Propios:
