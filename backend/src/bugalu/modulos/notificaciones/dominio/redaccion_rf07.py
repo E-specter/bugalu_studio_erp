@@ -100,6 +100,13 @@ def _reemplazada(datos: dict[str, Any]) -> tuple[str, str]:
         if total > 0 and datos.get("credito_vence")
         else "Tu precio no cambia."
     )
+    rebaja = Decimal(str(datos.get("rebaja_saldo", 0)))
+    if rebaja > 0:  # lo que aun no habia pagado se descuenta de su saldo
+        cierre = (
+            f"Rebajamos {_soles(rebaja)} del saldo pendiente de tu reserva."
+            if total <= 0
+            else f"{cierre} Además, rebajamos {_soles(rebaja)} del saldo pendiente de tu reserva."
+        )
     anterior = primero["tecnico_anterior"]
     return (
         f"Cambio de técnico en tu sesión {datos['folio']}",

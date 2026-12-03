@@ -4,11 +4,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile
 
+from bugalu.compartido.almacen_fotos import AlmacenFotosStorage
 from bugalu.compartido.autenticacion import obtener_claims, obtener_claims_opcionales, obtener_token
 from bugalu.compartido.base_datos import transaccion_con_identidad, transaccion_publica
 from bugalu.compartido.configuracion import obtener_configuracion
 from bugalu.compartido.errores import NoAutenticado
 from bugalu.compartido.esquemas import RespuestaError
+from bugalu.compartido.foto import LIMITE_BYTES
 from bugalu.modulos.asesorias.aplicacion.disponibilidad.caso_de_uso import (
     ConsultarDisponibilidadProfesional,
 )
@@ -33,11 +35,9 @@ from bugalu.modulos.asesorias.aplicacion.perfiles.caso_de_uso import (
     ListarProfesionales,
     ObtenerProfesional,
 )
-from bugalu.modulos.asesorias.dominio.foto import LIMITE_BYTES
 from bugalu.modulos.asesorias.dominio.modelos import Profesional as ProfesionalDominio
 from bugalu.modulos.asesorias.dominio.precios import duraciones
 from bugalu.modulos.asesorias.infraestructura.entrada.http import esquemas as e
-from bugalu.modulos.asesorias.infraestructura.salida.almacen_storage import AlmacenFotosStorage
 from bugalu.modulos.asesorias.infraestructura.salida.repositorio_postgres import (
     RepositorioAsesoriasPostgres,
 )

@@ -8,8 +8,8 @@ from bugalu.compartido.errores import (
     FormatoNoAdmitido,
     NoEncontrado,
 )
+from bugalu.compartido.foto import BYTES_FIRMA, LIMITE_BYTES, detectar_tipo
 from bugalu.modulos.asesorias.aplicacion.permisos import exigir_gestion
-from bugalu.modulos.asesorias.dominio.foto import BYTES_FIRMA, LIMITE_BYTES, detectar_tipo
 from bugalu.modulos.asesorias.dominio.puertos import AlmacenFotos, RepositorioAsesorias
 
 _registro = logging.getLogger(__name__)

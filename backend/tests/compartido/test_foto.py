@@ -1,6 +1,6 @@
 import pytest
 
-from bugalu.modulos.asesorias.dominio.foto import LIMITE_BYTES, detectar_tipo
+from bugalu.compartido.foto import LIMITE_BYTES, detectar_tipo
 
 
 @pytest.mark.parametrize(

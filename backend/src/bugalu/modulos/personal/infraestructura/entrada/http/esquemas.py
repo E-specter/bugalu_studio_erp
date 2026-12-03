@@ -7,8 +7,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from bugalu.compartido.almacen_fotos import url_publica
 from bugalu.compartido.configuracion import obtener_configuracion
-from bugalu.modulos.asesorias.infraestructura.salida.almacen_storage import url_publica
 from bugalu.modulos.catalogo.infraestructura.entrada.http.esquemas import Impuesto, Monto
 from bugalu.modulos.personal.dominio import modelos
 

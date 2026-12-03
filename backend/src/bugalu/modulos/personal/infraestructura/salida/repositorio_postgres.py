@@ -319,6 +319,7 @@ def _traducir(error: Error) -> Exception:
                     "id_personal_anterior": r["id_personal_anterior"],
                     "id_personal_nuevo": r["id_personal_nuevo"],
                     "credito": str(Decimal(str(r["credito"])).quantize(Decimal("0.01"))),
+                    "rebaja_saldo": str(Decimal(str(r["rebaja_saldo"])).quantize(Decimal("0.01"))),
                 }
                 for r in detalle or []
             ]

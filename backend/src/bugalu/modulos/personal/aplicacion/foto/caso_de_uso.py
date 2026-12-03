@@ -9,7 +9,7 @@ from bugalu.compartido.errores import (
     NoEncontrado,
     SinPermiso,
 )
-from bugalu.modulos.asesorias.dominio.foto import BYTES_FIRMA, LIMITE_BYTES, detectar_tipo
+from bugalu.compartido.foto import BYTES_FIRMA, LIMITE_BYTES, detectar_tipo
 from bugalu.modulos.personal.dominio.modelos import ROLES_TECNICOS
 from bugalu.modulos.personal.dominio.puertos import AlmacenFotos, RepositorioPersonal
 

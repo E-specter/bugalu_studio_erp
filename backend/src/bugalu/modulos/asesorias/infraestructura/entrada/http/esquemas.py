@@ -7,12 +7,12 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from bugalu.compartido.almacen_fotos import url_publica
 from bugalu.compartido.esquemas import TextoCorto, TextoLargo
 from bugalu.modulos.asesorias.aplicacion.disponibilidad.caso_de_uso import (
     Disponibilidad as DisponibilidadDominio,
 )
 from bugalu.modulos.asesorias.dominio import modelos
-from bugalu.modulos.asesorias.infraestructura.salida.almacen_storage import url_publica
 from bugalu.modulos.catalogo.infraestructura.entrada.http.esquemas import Impuesto
 from bugalu.modulos.reservas.infraestructura.entrada.http.esquemas import Instante
 

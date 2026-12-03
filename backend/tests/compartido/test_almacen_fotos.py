@@ -1,11 +1,11 @@
 import httpx
 import pytest
 
-from bugalu.compartido.errores import AlmacenamientoNoDisponible
-from bugalu.modulos.asesorias.infraestructura.salida.almacen_storage import (
+from bugalu.compartido.almacen_fotos import (
     AlmacenFotosStorage,
     url_publica,
 )
+from bugalu.compartido.errores import AlmacenamientoNoDisponible
 
 
 def _almacen(responder: httpx.MockTransport) -> AlmacenFotosStorage:

@@ -7,13 +7,17 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile
 from pydantic import AwareDatetime
 
-from bugalu.compartido.autenticacion import obtener_claims, obtener_token
+from bugalu.compartido.almacen_fotos import AlmacenFotosStorage
+from bugalu.compartido.autenticacion import (
+    obtener_claims,
+    obtener_claims_opcionales,
+    obtener_token,
+)
 from bugalu.compartido.base_datos import transaccion_con_identidad, transaccion_publica
 from bugalu.compartido.configuracion import obtener_configuracion
 from bugalu.compartido.esquemas import RespuestaError
+from bugalu.compartido.foto import LIMITE_BYTES
 from bugalu.compartido.zona import LIMA
-from bugalu.modulos.asesorias.dominio.foto import LIMITE_BYTES
-from bugalu.modulos.asesorias.infraestructura.salida.almacen_storage import AlmacenFotosStorage
 from bugalu.modulos.personal.aplicacion.actualizar_tecnico.caso_de_uso import ActualizarTecnico
 from bugalu.modulos.personal.aplicacion.asignaciones.caso_de_uso import (
     ListarAsignaciones,
@@ -109,11 +113,20 @@ async def tecnicos_disponibles(
 @router.get(
     "/tecnicos/{id_usuario}/ficha",
     response_model=e.FichaTecnico,
-    summary="Ficha publica de un tecnico: foto, presentacion, trabajos y funciones (publico)",
-    responses=_respuestas(404, publico=True),
+    summary="Ficha de un tecnico: foto, presentacion, trabajos y funciones (publico)",
+    responses=_respuestas(401, 404, publico=True),
 )
-async def ficha_tecnico(request: Request, id_usuario: UUID) -> e.FichaTecnico:
-    async with transaccion_publica(request.app.state.pool) as conexion:
+async def ficha_tecnico(
+    request: Request,
+    id_usuario: UUID,
+    claims: Annotated[dict[str, Any] | None, Depends(obtener_claims_opcionales)],
+) -> e.FichaTecnico:
+    """Sin token, 404 sin funciones cobrables; el propio tecnico y el administrador la leen."""
+    pool = request.app.state.pool
+    contexto = (
+        transaccion_publica(pool) if claims is None else transaccion_con_identidad(pool, claims)
+    )
+    async with contexto as conexion:
         ficha = await ObtenerFicha(RepositorioPersonalPostgres(conexion)).ejecutar(id_usuario)
     return e.FichaTecnico.desde_dominio(ficha)
 

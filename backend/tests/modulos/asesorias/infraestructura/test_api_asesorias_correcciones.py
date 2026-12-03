@@ -13,10 +13,10 @@ from cryptography.hazmat.primitives.asymmetric import ec, ed25519, rsa
 from fastapi import FastAPI
 from httpx import AsyncClient
 
+from bugalu.compartido.almacen_fotos import AlmacenFotosStorage
 from bugalu.compartido.autenticacion import obtener_resolutor_clave
 from bugalu.compartido.configuracion import Configuracion
 from bugalu.modulos.asesorias.infraestructura.entrada.http import router as router_asesorias
-from bugalu.modulos.asesorias.infraestructura.salida.almacen_storage import AlmacenFotosStorage
 from tests.conftest import UsuarioDePrueba
 from tests.modulos.asesorias.infraestructura.conftest import con
 from tests.modulos.asesorias.infraestructura.test_api_asesorias import (

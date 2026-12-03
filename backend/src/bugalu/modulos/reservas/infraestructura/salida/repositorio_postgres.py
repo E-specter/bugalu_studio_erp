@@ -472,7 +472,6 @@ class RepositorioReservasPostgres:
             {
                 "id_personal": str(t.id_personal),
                 "id_especialista": str(t.id_especialista),
-                "adicional": str(t.adicional),
             }
             for t in tecnicos
         ]

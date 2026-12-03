@@ -16,6 +16,7 @@ from bugalu.compartido.errores import (
     RangoInvalido,
     SinPermiso,
 )
+from bugalu.compartido.foto import LIMITE_BYTES
 from bugalu.modulos.asesorias.aplicacion.disponibilidad.caso_de_uso import (
     ConsultarDisponibilidadProfesional,
 )
@@ -35,7 +36,6 @@ from bugalu.modulos.asesorias.aplicacion.perfiles.caso_de_uso import (
     ListarProfesionales,
     ObtenerProfesional,
 )
-from bugalu.modulos.asesorias.dominio.foto import LIMITE_BYTES
 from bugalu.modulos.reservas.dominio.disponibilidad import Tramo
 from tests.modulos.asesorias.aplicacion.falsos import (
     MEZCLA,

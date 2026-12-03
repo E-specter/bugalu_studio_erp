@@ -15,8 +15,8 @@ PERMITIDOS: dict[str, set[str]] = {
     "reservas": {"catalogo"},
     "pagos": {"catalogo", "reservas"},
     "asesorias": {"catalogo", "reservas"},
-    # tecnicos: precio puro de catalogo y la validacion de foto de asesorias; el resto es SQL
-    "personal": {"catalogo", "asesorias"},
+    # tecnicos: precio puro de catalogo; la foto va por compartido/almacen_fotos; el resto es SQL
+    "personal": {"catalogo"},
 }
 
 
