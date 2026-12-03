@@ -50,7 +50,7 @@ Importes y validación: los de [tarifas](RF-02-tarifas.md#datos) (texto decimal 
 
 "Crear función" es la única acción principal de la vista. Patrones: [formularios](../patrones/formularios.md), [tablas y tableros](../patrones/tablas-y-tableros.md). Adaptabilidad: la de [tarifas](RF-02-tarifas.md#composición): 1440, N1 y N2 en dos columnas; 390, N2 debajo de N1, montos en una columna, botón a ancho completo con `medida-control-tactil`.
 
-**Preparado para la etapa B:** el adicional por excelencia es por técnico, no por función: no se añade aquí, sino en [técnicos](RF-07-tecnicos.md#preparado-para-la-etapa-b).
+**Preparado para la etapa B:** el adicional por excelencia es por técnico, no por función: no se añade aquí, sino en [técnicos](RF-07-tecnicos.md#ampliación-etapa-b).
 
 ## Estados
 

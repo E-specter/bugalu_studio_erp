@@ -2,14 +2,14 @@
 id: pantalla-rf-07-asignar
 titulo: Pantalla — Técnicos de una reserva (asignar, ver y vista del cliente)
 estado: borrador
-depende_de: [RF-07, RF-04, RF-18, pantalla-rf-04-mis-reservas, pantalla-rf-18-acciones-administrador, pantalla-rf-07-tecnicos, diseno-brief, patron-formularios, patron-estados-sistema, comp-panel, comp-campo, comp-tabla, comp-boton, comp-aviso, comp-etiqueta-tecnica]
+depende_de: [RF-07, RF-04, RF-18, pantalla-rf-04-mis-reservas, pantalla-rf-18-acciones-administrador, pantalla-rf-07-tecnicos, diseno-brief, patron-formularios, patron-estados-sistema, comp-panel, comp-campo, comp-tabla, comp-boton, comp-aviso, comp-etiqueta-tecnica, pantalla-rf-07-ficha-tecnico, pantalla-rf-07-elegir-tecnico]
 ---
 
 # Técnicos de una reserva
 
 | Campo | Valor |
 |---|---|
-| Requerimiento | [RF-07](../../03-requerimientos/RF-07.md): decisiones 1, 2, 6 y 7; CA-03, CA-04, CA-06 (vista del cliente), CA-13 |
+| Requerimiento | [RF-07](../../03-requerimientos/RF-07.md): decisiones 1, 2, 6, 7 y 10; CA-03, CA-04, CA-06 (vista del cliente), CA-09 (reemplazo del elegido), CA-13 |
 | Actores | Administrador (asigna); Personal (ve); Artista/Cliente dueño (ve nombre y función) |
 | Estructura | App; **amplía** el detalle de [mis reservas](RF-04-mis-reservas.md#detalle) con el panel `D6 TÉCNICOS` |
 | Ruta | `/app/reservas/detalle?id=` (URL: `id`, `aviso`, `accion=asignar` para llevar el foco a D6 desde [sin técnico](RF-07-sesiones.md)) |
@@ -84,9 +84,34 @@ depende_de: [RF-07, RF-04, RF-18, pantalla-rf-04-mis-reservas, pantalla-rf-18-ac
 - "Añadir función" mueve el foco al Selector FUNCIÓN de la fila nueva; "Quitar" lo devuelve a "Añadir función" y la región `role="status"` dice "Fila de {función} quitada".
 - Errores unidos a su selector con `aria-describedby` y `aria-invalid`; SIN ASIGNAR y COBRADO son texto. Las `<optgroup>` dicen quién está libre sin depender del color.
 
+## Ampliación etapa B (elegido por el cliente)
+
+Ampliada por RF-07 B (decisión 10, CA-09). Datos: el técnico elegido de cada cobrado (`Reserva.especialistas[].elegido` o `Asignacion.elegido_por_cliente`, Preguntas). El elegido ya está apartado desde la pre-reserva.
+
+| Dónde | Cambio |
+|---|---|
+| D6, `Pre-reservada` con elegidos | D6 se pinta en lectura para todos: tabla Compacta FUNCIÓN · TÉCNICO solo con los elegidos. Al Administrador, además, "Asignarás el resto cuando la reserva se confirme." |
+| Nombre elegido | Tras el nombre, [etiqueta](../componentes/etiqueta-tecnica.md) Neutra ELEGIDO POR EL CLIENTE (al cliente: ELEGIDO POR TI). Es texto, no color. Al cliente, el nombre enlaza a la [ficha pública](RF-07-ficha-tecnico.md#pública) |
+| Fila cobrada con elegido (Administrador, `Confirmada`) | La `<legend>` suma la etiqueta; el Selector arranca con el elegido |
+| Al elegir otra persona (o "Sin asignar") en esa fila | Bajo el Selector, [aviso](../componentes/aviso.md) Aviso en la fila: "Reemplazas a {elegido}, a quien eligió el cliente. Al guardar, el cliente recibe como crédito la diferencia de adicional y le avisamos por correo. Si prefiere conservar a {elegido}, reprograma la reserva sin costo en lugar de reemplazarlo." Volver a elegirlo quita el aviso |
+| "Guardar técnicos" con algún reemplazo | No envía todavía: el pie del formulario se sustituye por el panel de confirmación `CONFIRMAR REEMPLAZO` (como el de [cancelar](RF-04-mis-reservas.md#cancelar); foco a su título): por reemplazo, `<dl>` FUNCIÓN · ELEGIDO · LO REEMPLAZA · CRÉDITO PARA EL CLIENTE → consecuencias → "Volver a los técnicos" (Secundario) + Primario "Confirmar reemplazo" |
+| CRÉDITO PARA EL CLIENTE | El importe que dé el servidor (Preguntas); mientras no lo dé: "La diferencia de adicional; te diremos el importe al guardar." El navegador no lo calcula |
+
+| Situación | Forma y texto |
+|---|---|
+| Consecuencias del panel | "Al confirmar: avisamos por correo a {cliente} del cambio y de su crédito, y a cada técnico que entra o sale. El crédito no se puede deshacer quitando el reemplazo." |
+| Enviando | "Confirmar reemplazo" en Carga "Guardando…"; "Volver a los técnicos" deshabilitado |
+| "Volver a los técnicos" | Cierra el panel con todo lo elegido; foco a "Guardar técnicos" |
+| Éxito | "Técnicos guardados. {cliente} recibió un crédito de {monto} y le avisamos por correo." Sin diferencia (el nuevo cobra igual o más): "Técnicos guardados. Avisamos al cliente del cambio; su precio no cambia." |
+| Errores | Los de la etapa A; el panel se cierra y el error va a su fila |
+
+Accesibilidad: el aviso de la fila va en `aria-describedby` del Selector y la región `role="status"` dice "Reemplazo de {elegido}: el cliente recibirá un crédito". El panel es `<section aria-labelledby>`; Escape no lo cierra (no es diálogo).
+
 ## Preguntas
 
 1. **dev-backend / leader:** la etapa A no tiene cómo saber quién está libre antes de guardar. Propuesta: `GET /tecnicos?inicio=&fin=` devuelve `libre` (o adelantar `GET /tecnicos/disponibles` de CA-08 con acceso de Administrador). Sin eso, el Selector va sin grupos y el 409 avisa.
 2. **dev-backend:** forma de `detalles.choques`; la spec asume `[{id_personal, inicio, fin, tipo: "reserva"|"asesoria", folio?}]`.
 3. **dev-backend:** ¿`Reserva.especialistas[]` trae `id`? Hace falta para casar la fila cobrada con su función.
 4. **leader:** ¿se asigna también en `En curso` (cambio de último minuto)? CA-03 solo dice `Confirmada`; la spec sigue el contrato.
+5. **dev-backend (etapa B):** cómo llega el elegido (`Reserva.especialistas[].elegido: {id, nombre} | null` o `Asignacion.elegido_por_cliente`) y el importe del crédito antes de guardar. Propuesta: `PUT …/asignaciones` sin `confirmar_reemplazo: true` responde 428 `confirmacion_requerida` con `detalles.reemplazos: [{id_especialista, elegido, nuevo, credito}]`; el panel pinta esos importes y reenvía con `confirmar_reemplazo: true`. La respuesta 200 trae el crédito creado para el éxito.
+6. **dev-backend / leader:** ¿el elegido recibe `asignacion_creada` al pre-reservar o al confirmarse la reserva? Y "reprogramar sin costo para conservarlo": ¿qué acción del Administrador lo hace hoy ([reprogramar](RF-18-reprogramar.md))? El aviso de la fila la nombra sin enlace hasta saberlo.

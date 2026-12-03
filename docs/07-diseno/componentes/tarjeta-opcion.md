@@ -25,6 +25,7 @@ Tarjetas en retícula de 3 columnas con hueco `espacio-3`; en móvil, una column
 |---|---|
 | Servicio | Selección de servicio en el flujo de contratación |
 | Modalidad | Presencial / virtual en la agenda de asesoría ([RF-15](../../03-requerimientos/RF-15.md)) |
+| Técnico | Quién hace una función al reservar ([elegir técnico](../pantallas/RF-07-elegir-tecnico.md), Ampliada por RF-07 B). Tras el control, [avatar](avatar.md) Miniatura (Técnico) y el nombre **tal cual** (contenido del usuario, sin mayúsculas forzadas); descripción = función; metadato = total en `fuente-tamano-base` `color-texto-principal` `tabular-nums` y, debajo, "Base … + adicional …" en `fuente-tamano-micro`. Al pie, **fuera del `<label>`**, el enlace "Ver ficha de {nombre}" (`fuente-tamano-pequeno`, icono `arrow-right`): el contenedor pasa a ser un `<div>` con el `<label>` y el enlace. La opción CUALQUIERA usa esta variante sin avatar ni enlace |
 
 ## Estados
 
@@ -49,7 +50,8 @@ Usa el radio de [casilla](casilla.md). Va dentro del [flujo por pasos](../patron
 - Cada tarjeta es un `<label>` que contiene un `<input type="radio">` real; el grupo es un `<fieldset>` con `<legend>`.
 - Las flechas mueven la selección dentro del grupo (comportamiento nativo del radio).
 - El estado seleccionado no depende solo del fondo lavanda: hay control marcado y texto.
+- Técnico: el enlace a la ficha no va dentro del `<label>` (un enlace dentro de la etiqueta haría que pulsarlo también marque la opción); su nombre accesible lleva el del técnico. Avatar con `alt=""`.
 
 ## Código
 
-`frontend/src/componentes/TarjetaOpcion.astro`, props `nombre`, `valor`, `titulo`, `descripcion`, `metadato`, `seleccionada`, `disponible`.
+`frontend/src/componentes/TarjetaOpcion.astro`, props `nombre`, `valor`, `titulo`, `descripcion`, `metadato`, `seleccionada`, `disponible`; Técnico suma `variante="tecnico"`, `foto`, `detalle` (línea bajo el metadato) y `ficha` (URL del enlace; sin ella no se pinta).

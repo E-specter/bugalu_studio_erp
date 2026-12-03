@@ -30,8 +30,9 @@ Con foto ([RF-15](../../03-requerimientos/RF-15.md), solo el perfil del profesio
 | Artista / cliente | `color-fondo-destacado` |
 | Personal interno | `color-fondo-invertido` con iniciales `color-texto-invertido` |
 | Profesional | `color-fondo-destacado`, como el artista: es su cara ante el cliente |
+| Técnico ante el cliente (Ampliada por RF-07 B) | `color-fondo-destacado`, como el profesional, con foto: tarjeta Técnico al [elegir técnico](../pantallas/RF-07-elegir-tecnico.md) (Miniatura) y [ficha del técnico](../pantallas/RF-07-ficha-tecnico.md) (Retrato). En el panel interno sigue siendo Personal interno |
 
-En el panel interno no hay fotografía ([imagen](../fundamentos/iconografia-imagen.md#imagen-fotográfica), regla 3): las tablas usan Medio con iniciales. Única excepción, la vista previa de la foto que se sube en la [ficha](../pantallas/RF-15-ficha.md) (Miniatura), como la miniatura de una captura de pago.
+En el panel interno no hay fotografía ([imagen](../fundamentos/iconografia-imagen.md#imagen-fotográfica), regla 3): las tablas usan Medio con iniciales. Única excepción, la vista previa de la foto que se sube en la [ficha](../pantallas/RF-15-ficha.md) o en la [ficha del técnico](../pantallas/RF-07-ficha-tecnico.md) (Miniatura), como la miniatura de una captura de pago.
 
 ## Estados
 

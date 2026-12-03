@@ -2,14 +2,14 @@
 id: pantalla-rf-07-tecnicos
 titulo: Pantalla — Técnicos y sus funciones (Administrador)
 estado: borrador
-depende_de: [RF-07, RF-01, pantalla-rf-01-solicitudes, pantalla-rf-07-funciones, diseno-brief, patron-estructura-app, patron-tablas-y-tableros, patron-formularios, patron-estados-sistema, comp-tabla, comp-panel, comp-casilla, comp-boton, comp-aviso, comp-etiqueta-tecnica]
+depende_de: [RF-07, RF-01, pantalla-rf-01-solicitudes, pantalla-rf-07-funciones, diseno-brief, patron-estructura-app, patron-tablas-y-tableros, patron-formularios, patron-estados-sistema, comp-tabla, comp-panel, comp-casilla, comp-boton, comp-aviso, comp-etiqueta-tecnica, pantalla-rf-20-cambios-sensibles, pantalla-rf-07-ficha-tecnico]
 ---
 
 # Técnicos
 
 | Campo | Valor |
 |---|---|
-| Requerimiento | [RF-07](../../03-requerimientos/RF-07.md): decisión 3, CA-02, CA-13 |
+| Requerimiento | [RF-07](../../03-requerimientos/RF-07.md): decisiones 3 y 4, CA-02, CA-07 (etapa B), CA-13 |
 | Actores | Administrador |
 | Estructura | App, panel interno ([estructura de app](../patrones/estructura-app.md#app)); se llega desde [usuarios](RF-01-solicitudes.md) |
 | Ruta | `/app/usuarios/tecnicos` (lista), `/app/usuarios/funciones?id=` (editar). URL: `id`, `aviso` |
@@ -48,9 +48,25 @@ Una función inactiva que la persona ya tiene se muestra marcada con detalle "In
 
 Patrones: [tablas y tableros](../patrones/tablas-y-tableros.md), [formularios](../patrones/formularios.md). Adaptabilidad: 1440, tabla completa y F1 + F2 en dos columnas; 390, tarjetas (`<dl>`: nombre como título, FUNCIONES, acción a ancho completo con `medida-control-tactil`) y F2 bajo F1. Sin búsqueda ni paginación: el equipo es pequeño.
 
-### Preparado para la etapa B
+### Ampliación etapa B
 
-El adicional por excelencia (CA-07) es por técnico: la tabla sumará la columna ADICIONAL ("S/ 50,00 + S/ 10,00 por media hora" o "—") entre FUNCIONES y la acción, y la vista Funciones un panel Lateral `F3 ADICIONAL` con su propio botón y la revisión de [cambios sensibles](RF-20-cambios-sensibles.md). Nada de eso se pinta en la etapa A.
+Ampliada por RF-07 B (decisión 4, CA-07). El adicional por excelencia es por técnico y es cambio sensible.
+
+| Dónde | Cambio |
+|---|---|
+| Lista | Columna ADICIONAL entre FUNCIONES y las acciones: "S/ 50,00 + S/ 10,00 por media hora"; sin monto inicial, "S/ 10,00 por media hora"; sin monto por media hora, "S/ 50,00"; sin adicional, "—". Segunda acción "Editar ficha de {nombre}" (Secundario como enlace a la [ficha](RF-07-ficha-tecnico.md#edición-mi-ficha-y-administrador) con `?id=`) |
+| Vista Funciones | Panel Lateral `F3 ADICIONAL` (su propio `<form>`, bajo F1 en 390): `<fieldset>` ADICIONAL POR EXCELENCIA con [casillas](../componentes/casilla.md) Radio "Sin adicional" · "Con adicional"; con "Con adicional", MONTO INICIAL (S/) y POR CADA 30 MIN (S/) (`type="number"`, `min="0"`, `max="9999.99"`, `step="0.01"`, `inputmode="decimal"`, obligatorios) → Secundario "Revisar adicional" (F2 conserva el único Primario) |
+| Guardar | Todo cambio de F3 pasa por el [flujo con barreras](RF-20-cambios-sensibles.md#flujo-con-barreras): `previsualizar {recurso: "tecnico", id_recurso, cambios: {adicional}}` → C1, C2, C3 → `PATCH /tecnicos/{id} {adicional: {monto_fijo, monto_30} \| null}`. Red de seguridad: 428 del `PATCH` |
+| Datos | `Tecnico.adicional` (`{monto_fijo, monto_30} \| null`, Preguntas) |
+
+| Situación (F3) | Forma y texto |
+|---|---|
+| Validación | Vacío: "Escribe el monto inicial." · "Escribe el monto por cada 30 min." Fuera de rango: "Escribe un importe de 0 a 9 999,99, con hasta dos decimales." Los dos en 0: "Si no cobra adicional, elige Sin adicional." |
+| Sin cambios | Aviso Información "Ya tiene ese adicional. No hay nada que cambiar." (sin revisión) |
+| Revisión y errores | Los de [cambios sensibles](RF-20-cambios-sensibles.md#estados-de-la-revisión) |
+| Éxito | `?aviso=adicional-actualizado` "Adicional de {nombre} guardado. Rige para las reservas nuevas; las ya hechas conservan su precio." + "Ver en el registro de cambios" |
+
+Ayuda de F3: "Lo paga el cliente que elige a {nombre} al reservar, además del precio de la función." Ayuda bajo el botón: "Te mostraremos el impacto y te pediremos confirmarlo."
 
 ## Estados
 
@@ -90,3 +106,4 @@ Columnas: PERSONA · FUNCIONES. Ayuda de FUNCIONES: "Marca de 1 a 10. Quitar una
 2. **dev-backend / leader:** ¿se puede guardar una persona con 0 funciones (CA-02 dice de 1 a 10)? La spec lo impide en la isla; las aprobadas nuevas aparecen con SIN FUNCIONES.
 3. **dev-backend:** al quitar una función, ¿qué pasa con sus asignaciones futuras con esa función? La ayuda asume que se conservan.
 4. **leader:** la especialidad de texto libre de [solicitudes](RF-01-solicitudes.md#copy) era provisional "hasta RF-07"; ¿se retira para el personal y queda solo para `asesoria`?
+5. **dev-backend (etapa B):** `GET /tecnicos` debe traer `adicional` (`{monto_fijo, monto_30} | null`) para la columna y F3, y `previsualizar` aceptar `recurso: "tecnico"` con `id_recurso`. Etiquetas en C1: ADICIONAL · MONTO INICIAL y ADICIONAL · POR 30 MIN (importe); `null` → "Sin adicional".
