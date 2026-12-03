@@ -3,15 +3,22 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from bugalu.compartido.autenticacion import obtener_claims
+from bugalu.compartido.autenticacion import (
+    ResolutorClave,
+    obtener_claims,
+    obtener_resolutor_clave,
+)
 from bugalu.compartido.base_datos import transaccion_con_identidad, transaccion_publica
+from bugalu.compartido.configuracion import Configuracion, obtener_configuracion
 from bugalu.compartido.esquemas import RespuestaError
 from bugalu.modulos.catalogo.aplicacion.actualizar_especialista.caso_de_uso import (
     ActualizarEspecialista,
 )
 from bugalu.modulos.catalogo.aplicacion.actualizar_servicio.caso_de_uso import ActualizarServicio
 from bugalu.modulos.catalogo.aplicacion.agregar_feriado.caso_de_uso import AgregarFeriado
+from bugalu.modulos.catalogo.aplicacion.crear_especialista.caso_de_uso import CrearEspecialista
 from bugalu.modulos.catalogo.aplicacion.eliminar_feriado.caso_de_uso import EliminarFeriado
 from bugalu.modulos.catalogo.aplicacion.listar_especialistas.caso_de_uso import (
     ListarEspecialistas,
@@ -30,6 +37,7 @@ from bugalu.modulos.catalogo.infraestructura.entrada.http.esquemas import (
     Feriado,
     Impuestos,
     NuevaSimulacion,
+    NuevoEspecialista,
     NuevoFeriado,
     Recargos,
     Servicio,
@@ -41,7 +49,19 @@ from bugalu.modulos.catalogo.infraestructura.salida.repositorio_postgres import 
 
 router = APIRouter(tags=["catalogo"])
 
+
+def _claims_si_todas(
+    credenciales: Annotated[HTTPAuthorizationCredentials | None, Depends(_esquema)],
+    resolutor: Annotated[ResolutorClave, Depends(obtener_resolutor_clave)],
+    configuracion: Annotated[Configuracion, Depends(obtener_configuracion)],
+    todas: bool = False,
+) -> dict[str, Any] | None:
+    """Sin `todas` el endpoint es publico y no mira el token; con `todas` exige uno valido."""
+    return obtener_claims(credenciales, resolutor, configuracion) if todas else None
+
+
 Claims = Annotated[dict[str, Any], Depends(obtener_claims)]
+_esquema = HTTPBearer(auto_error=False)
 
 _DESCRIPCION = {
     401: "Token ausente, invalido o caducado",
@@ -100,10 +120,36 @@ async def actualizar_servicio(
     summary="Especialistas con su tarifa (publico)",
     responses=_respuestas(),
 )
-async def listar_especialistas(request: Request) -> list[Especialista]:
-    async with transaccion_publica(_pool(request)) as conexion:
-        especialistas = await ListarEspecialistas(RepositorioCatalogoPostgres(conexion)).ejecutar()
-    return [Especialista.desde_dominio(e) for e in especialistas]
+async def listar_especialistas(
+    request: Request,
+    claims: Annotated[dict[str, Any] | None, Depends(_claims_si_todas)],
+    todas: bool = False,
+) -> list[Especialista]:
+    """Publico: solo cobrables y activas. `?todas=true` (administrador): todas las funciones."""
+    if claims is None:
+        async with transaccion_publica(_pool(request)) as conexion:
+            lista = await ListarEspecialistas(RepositorioCatalogoPostgres(conexion)).ejecutar()
+    else:
+        async with transaccion_con_identidad(_pool(request), claims) as conexion:
+            lista = await ListarEspecialistas(RepositorioCatalogoPostgres(conexion)).ejecutar(True)
+    return [Especialista.desde_dominio(e) for e in lista]
+
+
+@router.post(
+    "/especialistas",
+    response_model=Especialista,
+    status_code=201,
+    summary="Crea una funcion no cobrable; una cobrable pide vista previa (administrador)",
+    responses=_respuestas_admin(409, 422, 428),
+)
+async def crear_especialista(
+    request: Request, claims: Claims, cuerpo: NuevoEspecialista
+) -> Especialista:
+    async with transaccion_con_identidad(_pool(request), claims) as conexion:
+        creada = await CrearEspecialista(RepositorioCatalogoPostgres(conexion)).ejecutar(
+            cuerpo.nombre, cuerpo.cobrable, cuerpo.monto_fijo, cuerpo.monto_variable, cuerpo.unidad
+        )
+    return Especialista.desde_dominio(creada)
 
 
 @router.patch(

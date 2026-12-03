@@ -50,6 +50,7 @@ class Especialista:
     monto_variable: Decimal
     unidad: Unidad
     activo: bool
+    cobrable: bool = True  # las no cobrables (RF-07) nunca se ofrecen ni se cobran
 
 
 @dataclass(frozen=True)

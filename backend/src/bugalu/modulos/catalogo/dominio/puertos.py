@@ -33,7 +33,19 @@ class RepositorioCatalogo(Protocol):
         self, id_servicio: UUID, ids: Sequence[UUID]
     ) -> None: ...
 
-    async def listar_especialistas(self) -> list[Especialista]: ...
+    async def listar_especialistas(self, solo_ofrecidos: bool = False) -> list[Especialista]:
+        """`solo_ofrecidos`: cobrables y activas (lo que ve un visitante)."""
+        ...
+
+    async def crear_especialista_no_cobrable(self, nombre: str) -> Especialista:
+        """Funcion sin montos (RF-07 CA-01); EspecialistaDuplicado si el nombre existe."""
+        ...
+
+    async def existe_especialista(self, nombre: str) -> bool: ...
+
+    async def contar_servicios_que_traen(self, id_especialista: UUID) -> int:
+        """Servicios que la traen como especialista por defecto."""
+        ...
 
     async def obtener_especialistas(self, ids: Collection[UUID]) -> list[Especialista]:
         """Los que existen entre `ids` (activos o no)."""
@@ -103,7 +115,9 @@ class RepositorioCambios(Protocol):
         """La busca por el hash de su token y la bloquea hasta el fin de la transaccion."""
         ...
 
-    async def aplicar(self, confirmacion: Confirmacion) -> list[CambioRegistrado]:
+    async def aplicar(
+        self, confirmacion: Confirmacion
+    ) -> tuple[list[CambioRegistrado], UUID | None]:
         """Consume la confirmacion, aplica sus campos y escribe una fila de registro por campo.
 
         Es la unica via de escritura de los campos sensibles: la base la exige (RF-20 CA-04).

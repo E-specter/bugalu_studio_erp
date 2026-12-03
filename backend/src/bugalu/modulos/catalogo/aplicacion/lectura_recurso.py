@@ -8,13 +8,18 @@ from bugalu.modulos.catalogo.dominio.puertos import RepositorioCatalogo
 
 
 async def cargar(
-    catalogo: RepositorioCatalogo, recurso: str, id_recurso: UUID | None
+    catalogo: RepositorioCatalogo,
+    recurso: str,
+    id_recurso: UUID | None,
+    nombre_nuevo: str = "",
 ) -> tuple[str, Any]:
     """(nombre del recurso, objeto de dominio); 404 si el servicio o el especialista no existe."""
     if recurso == "servicio" and id_recurso:
         servicio = await catalogo.obtener_servicio(id_recurso)
         if servicio:
             return servicio.nombre, servicio
+    elif recurso == "especialista" and not id_recurso:  # la funcion que se esta creando
+        return nombre_nuevo, sensibles.especialista_en_blanco()
     elif recurso == "especialista" and id_recurso:
         for especialista in await catalogo.obtener_especialistas([id_recurso]):
             return especialista.nombre, especialista

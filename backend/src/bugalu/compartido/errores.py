@@ -416,3 +416,27 @@ class AntesDelInicio(Conflicto):
 
 class ConstanciaNoDisponible(Conflicto):
     codigo = "constancia_no_disponible"
+
+
+class EspecialistaDuplicado(Conflicto):
+    codigo = "especialista_duplicado"
+
+
+class FuncionPorDefecto(Conflicto):
+    codigo = "funcion_por_defecto"
+
+
+class ReservaNoConfirmada(Conflicto):
+    codigo = "reserva_no_confirmada"
+
+
+class PersonalOcupado(Conflicto):
+    codigo = "personal_ocupado"
+
+
+class FuncionConAsignaciones(Conflicto):
+    codigo = "funcion_con_asignaciones"
+
+
+class FuncionNoAdmitida(DatosInvalidos):
+    codigo = "funcion_no_admitida"

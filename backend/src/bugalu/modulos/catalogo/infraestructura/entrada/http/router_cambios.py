@@ -62,7 +62,8 @@ _MODELOS: dict[str, type[BaseModel]] = {
 def _texto_de_cambios(cuerpo: e.NuevaPrevisualizacion) -> dict[str, str]:
     """Valida `cambios` como el endpoint del recurso y lo pasa a {campo: texto canonico}."""
     con_id = cuerpo.recurso in ("servicio", "especialista", "profesional")
-    if (cuerpo.id_recurso is not None) != con_id:
+    alta = cuerpo.recurso == "especialista" and cuerpo.id_recurso is None  # funcion nueva (RF-07)
+    if (cuerpo.id_recurso is not None) != con_id and not alta:
         raise DatosInvalidos(
             "id_recurso solo va en servicio y especialista.", {"campo": "id_recurso"}
         )
@@ -76,7 +77,8 @@ def _texto_de_cambios(cuerpo: e.NuevaPrevisualizacion) -> dict[str, str]:
     if isinstance(modelo, e.SensiblesProfesional):
         return modelo.precios.a_texto()
     propuesto = {c: sensibles.texto(v) for c, v in modelo.model_dump(exclude_unset=True).items()}
-    if extra := [c for c in propuesto if c not in sensibles.SENSIBLES[cuerpo.recurso]]:
+    permitidos = (*sensibles.SENSIBLES[cuerpo.recurso], *(("nombre",) if alta else ()))
+    if extra := [c for c in propuesto if c not in permitidos]:
         raise DatosInvalidos(f"Datos invalidos: {extra[0]}.", {"campo": extra[0]})
     return propuesto
 

@@ -6,7 +6,12 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from bugalu.compartido.errores import DatosInvalidos, SinCambios
+from bugalu.compartido.errores import (
+    DatosInvalidos,
+    EspecialistaDuplicado,
+    FuncionPorDefecto,
+    SinCambios,
+)
 from bugalu.modulos.catalogo.aplicacion.lectura_recurso import cargar, valores
 from bugalu.modulos.catalogo.aplicacion.permisos import exigir_administrador
 from bugalu.modulos.catalogo.dominio import cambios_sensibles as sensibles
@@ -48,10 +53,19 @@ class PrevisualizarCambio:
     ) -> Previsualizacion:
         """Valida, calcula antes/despues e impacto y guarda la confirmacion; no cambia nada."""
         await exigir_administrador(self._catalogo)
+        if recurso == "especialista" and id_recurso is None:
+            return await self._alta_de_especialista(propuesto)
         nombre, actual = await cargar(self._catalogo, recurso, id_recurso)
         diferencias = sensibles.diferencias(valores(recurso, actual), propuesto)
         if not diferencias:
             raise SinCambios("No hay diferencias con los valores actuales.")
+        if (
+            recurso == "especialista"
+            and id_recurso
+            and diferencias.get("cobrable", ("", ""))[1] == "false"
+            and await self._catalogo.contar_servicios_que_traen(id_recurso)
+        ):
+            raise FuncionPorDefecto("Un servicio trae esta funcion por defecto.")
         nuevo = sensibles.aplicar(recurso, actual, {c: d for c, (_, d) in diferencias.items()})
         if recurso == "parametros":
             sensibles.validar_plazos(nuevo)
@@ -74,6 +88,25 @@ class PrevisualizarCambio:
             ejemplos,
             await self._operaciones_vigentes(recurso, id_recurso, diferencias),
         )
+
+    async def _alta_de_especialista(self, propuesto: Mapping[str, str]) -> Previsualizacion:
+        """Una funcion cobrable nueva (RF-07 CA-01): sin id_recurso; se crea al confirmar."""
+        nombre = propuesto.get("nombre", "").strip()
+        campos = {"nombre", *sensibles.SENSIBLES["especialista"]}
+        if set(propuesto) != campos or propuesto["cobrable"] != "true" or not nombre:
+            raise DatosInvalidos(
+                "Una funcion nueva lleva nombre, montos, unidad y cobrable.", {"campo": "cambios"}
+            )
+        if await self._catalogo.existe_especialista(nombre):
+            raise EspecialistaDuplicado("Ya existe una funcion con ese nombre.")
+        antes = sensibles.valores_especialista_nuevo(sensibles.especialista_en_blanco())
+        diferencias = {c: (antes[c], d) for c, d in {**propuesto, "nombre": nombre}.items()}
+        token = secrets.token_urlsafe(32)
+        expira = await self._cambios.guardar_confirmacion(
+            hash_de(token), "especialista", None, nombre, diferencias, sensibles.MINUTOS_DE_VIGENCIA
+        )
+        cambios = [(c, a, n) for c, (a, n) in diferencias.items()]
+        return Previsualizacion(token, expira, "especialista", None, nombre, cambios, [], 0)
 
     async def _operaciones_vigentes(
         self, recurso: str, id_recurso: UUID | None, diferencias: Mapping[str, tuple[str, str]]

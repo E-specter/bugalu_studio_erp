@@ -30,6 +30,9 @@ METODO = {
     "asesoria_encuentro_cambiado": "REQUEST",
     "asesoria_cancelada_profesional": "CANCEL",
     "asesoria_reprogramada_profesional": "REQUEST",
+    "asignacion_creada": "REQUEST",
+    "asignacion_cambiada": "REQUEST",
+    "asignacion_quitada": "CANCEL",
 }
 
 

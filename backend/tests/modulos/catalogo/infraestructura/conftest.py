@@ -40,6 +40,11 @@ def catalogo_intacto(
     with psycopg.connect(configuracion.url_base_datos_admin) as c:
         c.execute("delete from public.servicio_especialista")
         c.execute("delete from public.feriado")
+        # Las funciones que crearon las pruebas (con sus tecnicos y asignaciones, en cascada).
+        c.execute(
+            "delete from public.especialista where id <> all(%s)",
+            ([f[0] for f in antes["especialista"]],),
+        )
         for t in ("servicio", "especialista", "recargo"):
             filas = antes[t]
             if not filas:

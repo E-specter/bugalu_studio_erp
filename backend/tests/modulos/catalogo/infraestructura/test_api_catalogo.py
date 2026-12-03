@@ -30,7 +30,7 @@ SERVICIO = {
     "id", "nombre", "categoria", "ocupa_sala", "tarifa_hora", "monto_fijo",
     "especialistas_por_defecto", "activo",
 }  # fmt: skip
-ESPECIALISTA = {"id", "nombre", "monto_fijo", "monto_variable", "unidad", "activo"}
+ESPECIALISTA = {"id", "nombre", "monto_fijo", "monto_variable", "unidad", "activo", "cobrable"}
 
 
 async def _cambiar(

@@ -14,7 +14,9 @@ AVISO_ADR_016 = (
     "Si tu reserva cambia, te enviaremos una actualización; lo vigente es lo que ves en "
     "Mis reservas."
 )
-
+AVISO_SESIONES = AVISO_ADR_016.replace("Si tu reserva cambia", "Si tu sesión cambia").replace(
+    "Mis reservas", "Mis sesiones"
+)
 
 _FOLIO = re.compile(r"[A-Za-z0-9._-]{1,40}")
 
@@ -28,6 +30,8 @@ class DatosEvento:
     servicio: str
     sala: str
     ubicacion_texto: str | None = None  # asesoria: lugar o enlace en vez de la sala
+    funcion: str | None = None  # evento del tecnico (RF-07): su funcion en la sesion
+    id_personal: str | None = None  # y su id: el UID es propio de cada persona
 
     @property
     def es_asesoria(self) -> bool:
@@ -42,9 +46,23 @@ class DatosEvento:
             raise ValueError("id_reserva invalido para el evento") from None
         if not _FOLIO.fullmatch(self.folio):
             raise ValueError("folio invalido para el evento")
+        if self.id_personal is not None:
+            try:
+                if str(UUID(self.id_personal)) != self.id_personal:
+                    raise ValueError
+            except ValueError:
+                raise ValueError("id_personal invalido para el evento") from None
+
+    @property
+    def uid(self) -> str:
+        if self.id_personal:
+            return f"reserva-{self.id_reserva}-personal-{self.id_personal}@bugalu"
+        return f"reserva-{self.id_reserva}@bugalu"
 
 
 def titulo(e: DatosEvento) -> str:
+    if e.funcion:
+        return f"Bugalú Studio · {e.funcion} · {e.servicio} · {e.folio}"
     return f"Bugalú Studio · {e.servicio} · {e.folio}"
 
 
@@ -60,6 +78,12 @@ def url_detalle(e: DatosEvento, url: str) -> str:
 
 
 def descripcion(e: DatosEvento, url: str) -> str:
+    if e.funcion:
+        return (
+            f"Sesión {e.folio} en Bugalú Studio: {e.servicio}, {e.sala}. Tu función: {e.funcion}.\n"
+            "Esta es una copia para tu calendario y no se sincroniza con la agenda de Bugalú. "
+            f"Lo vigente es lo que ves en Mis sesiones: {url}/app/agenda/mias"
+        )
     cosa, lista = ("Asesoría", "Mis asesorías") if e.es_asesoria else ("Reserva", "Mis reservas")
     return (
         f"{cosa} {e.folio} en Bugalú Studio: {e.servicio}, {e.sala}.\n"
@@ -134,7 +158,7 @@ def generar_ics(
         "END:STANDARD",
         "END:VTIMEZONE",
         "BEGIN:VEVENT",
-        f"UID:reserva-{e.id_reserva}@bugalu",
+        f"UID:{e.uid}",
         f"SEQUENCE:{secuencia}",
         f"DTSTAMP:{_utc(ahora)}",
         f"DTSTART;TZID=America/Lima:{_lima(e.inicio)}",
@@ -184,7 +208,9 @@ def enlace_outlook(e: DatosEvento, url: str) -> str:
     return f"https://outlook.live.com/calendar/0/deeplink/compose?{consulta}"
 
 
-def texto_evento(metodo: str, reprogramacion: bool, folio: str, encuentro: bool = False) -> str:
+def texto_evento(
+    metodo: str, reprogramacion: bool, folio: str, encuentro: bool = False, sesion: bool = False
+) -> str:
     archivo = f"bugalu-{folio}.ics"
     if metodo == "CANCEL":
         return (
@@ -205,6 +231,6 @@ def texto_evento(metodo: str, reprogramacion: bool, folio: str, encuentro: bool 
             "que ya tenías."
         )
     return (
-        f"Adjuntamos el evento de tu reserva (archivo {archivo}). Ábrelo para añadirlo a Google "
-        "Calendar, Outlook, Apple Calendar u otro calendario."
+        f"Adjuntamos el evento de tu {'sesión' if sesion else 'reserva'} (archivo {archivo}). "
+        "Ábrelo para añadirlo a Google Calendar, Outlook, Apple Calendar u otro calendario."
     )

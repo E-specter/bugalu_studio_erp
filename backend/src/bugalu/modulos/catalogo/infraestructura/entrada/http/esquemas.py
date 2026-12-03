@@ -59,6 +59,7 @@ class Especialista(BaseModel):
     monto_variable: Decimal
     unidad: Unidad
     activo: bool
+    cobrable: bool
 
     @classmethod
     def desde_dominio(cls, e: precio.Especialista) -> Especialista:
@@ -221,6 +222,18 @@ class CambiosEspecialista(_Cuerpo):
     monto_variable: Monto | None = None
     unidad: Unidad | None = None
     activo: bool | None = None
+    cobrable: bool | None = None
+
+
+class NuevoEspecialista(BaseModel):
+    """Alta de una funcion (RF-07 CA-01): una no cobrable no lleva montos; una cobrable da 428."""
+
+    model_config = ConfigDict(extra="forbid")
+    nombre: TextoCorto
+    cobrable: bool
+    monto_fijo: Monto = Decimal(0)
+    monto_variable: Monto = Decimal(0)
+    unidad: Unidad = Unidad.LAPSO_30
 
 
 class NuevoFeriado(BaseModel):
@@ -260,6 +273,8 @@ class SensiblesEspecialista(_Cuerpo):
     monto_fijo: Monto | None = None
     monto_variable: Monto | None = None
     unidad: Unidad | None = None
+    cobrable: bool | None = None
+    nombre: TextoCorto | None = None  # solo al crear una funcion cobrable (sin id_recurso)
 
 
 PrecioAsesoria = Annotated[

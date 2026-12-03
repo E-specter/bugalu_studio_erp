@@ -82,6 +82,9 @@ AVISOS: dict[str, Aviso] = {
     "asesoria_reprogramada_profesional": _aviso("ASESORÍA", "Ver la asesoría", _DETALLE_ASESORIA),
     "recordatorio_asesoria": _aviso("ASESORÍA", "Ver la asesoría", _DETALLE_ASESORIA),
     "recordatorio_reserva": _VER_MI,
+    "asignacion_creada": _aviso("SESIÓN", "Ver la sesión", _DETALLE),
+    "asignacion_cambiada": _aviso("SESIÓN", "Ver la sesión", _DETALLE),
+    "asignacion_quitada": _aviso("SESIÓN", "Ver mis sesiones", "/app/agenda/mias"),
     "asesoria_realizada": _aviso(
         "ASESORÍA", "Ver mi constancia", "/app/asesorias/constancia?id={id_reserva}"
     ),
@@ -129,6 +132,7 @@ class BloqueEvento:
     con_aviso: bool  # el aviso de ADR-016 (solo REQUEST)
     url_google: str | None
     url_outlook: str | None
+    aviso: str = AVISO_ADR_016  # el del tecnico dice "Mis sesiones"
 
 
 # -- Del texto al HTML --------------------------------------------------------------------------
@@ -249,7 +253,7 @@ def _previa(bloques: list[tuple[str, Any]], asunto: str) -> str:
 
 
 def _html_evento(e: BloqueEvento) -> str:
-    aviso = _p(escape(AVISO_ADR_016), "margin:0 0 8px;") if e.con_aviso else ""
+    aviso = _p(escape(e.aviso), "margin:0 0 8px;") if e.con_aviso else ""
     estilo_a = "display:inline-block;padding:6px 0;font-weight:600;color:#262757;"
     enlaces = ""
     if e.url_google and e.url_outlook:
@@ -360,7 +364,7 @@ def _texto_pie(aviso: Aviso, url: str) -> str:
 def _texto_evento(e: BloqueEvento) -> str:
     lineas = ["EVENTO DE CALENDARIO", e.texto]
     if e.con_aviso:
-        lineas.append(AVISO_ADR_016)
+        lineas.append(e.aviso)
     if e.url_google and e.url_outlook:
         lineas += [
             f"Añadir a Google Calendar: {e.url_google}",

@@ -41,7 +41,7 @@ PARAMETROS_SENSIBLES = (
 SENSIBLES: dict[str, tuple[str, ...]] = {
     "impuestos": ("porcentaje_igv", "precios_incluyen_igv"),
     "servicio": ("tarifa_hora", "monto_fijo"),
-    "especialista": ("monto_fijo", "monto_variable", "unidad"),
+    "especialista": ("monto_fijo", "monto_variable", "unidad", "cobrable"),
     "recargos": (
         "noche.porcentaje",
         "noche.desde",
@@ -52,7 +52,7 @@ SENSIBLES: dict[str, tuple[str, ...]] = {
     "parametros": PARAMETROS_SENSIBLES,
     "profesional": ("precio_30", "precio_60"),  # RF-15 CA-04; `no_ofrece` = sin precio
 }
-_BOOLEANOS = frozenset({"precios_incluyen_igv", "activo"})
+_BOOLEANOS = frozenset({"precios_incluyen_igv", "activo", "cobrable"})
 _HORAS = frozenset({"noche.desde", "noche.hasta"})
 
 
@@ -102,7 +102,18 @@ def valores_especialista(e: Especialista) -> dict[str, str]:
         "monto_fijo": texto(e.monto_fijo),
         "monto_variable": texto(e.monto_variable),
         "unidad": texto(e.unidad),
+        "cobrable": texto(e.cobrable),
     }
+
+
+def valores_especialista_nuevo(e: Especialista) -> dict[str, str]:
+    """La funcion que aun no existe: el nombre entra en el registro como un campo mas."""
+    return {"nombre": e.nombre, **valores_especialista(e)}
+
+
+def especialista_en_blanco() -> Especialista:
+    """Punto de partida de una funcion nueva (RF-07 CA-01): todo en cero y sin cobrar."""
+    return Especialista(UUID(int=0), "", Decimal(0), Decimal(0), Unidad.LAPSO_30, True, False)
 
 
 def valores_recargos(r: Recargos) -> dict[str, str]:

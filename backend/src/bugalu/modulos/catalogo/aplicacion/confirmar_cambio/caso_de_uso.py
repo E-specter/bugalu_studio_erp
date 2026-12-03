@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from bugalu.compartido.errores import (
@@ -42,8 +42,11 @@ class ConfirmarCambio:
             raise PalabraIncorrecta("Escribe CONFIRMAR, en mayúsculas.", {"campo": "palabra"})
         recurso, id_recurso = confirmacion.recurso, confirmacion.id_recurso
         await self._catalogo.bloquear_recurso(recurso, id_recurso)
-        _, actual = await cargar(self._catalogo, recurso, id_recurso)
+        alta = recurso == "especialista" and id_recurso is None  # funcion nueva (RF-07)
+        _, actual = await cargar(self._catalogo, recurso, id_recurso, confirmacion.nombre_recurso)
         vigentes = valores(recurso, actual)
+        if alta:
+            vigentes = sensibles.valores_especialista_nuevo(actual)
         if any(vigentes.get(c) != anterior for c, (anterior, _) in confirmacion.cambios.items()):
             raise CambioDesactualizado("Otro administrador cambió este recurso mientras revisabas.")
         if recurso == "parametros":
@@ -57,6 +60,8 @@ class ConfirmarCambio:
                 raise DatosInvalidos(
                     "La noche no puede empezar y terminar a la misma hora.", {"campo": "noche"}
                 )
-        registrados = await self._cambios.aplicar(confirmacion)
-        _, valor = await cargar(self._catalogo, recurso, id_recurso)
-        return Confirmado(confirmacion, valor, registrados)
+        registrados, creado = await self._cambios.aplicar(confirmacion)
+        _, valor = await cargar(self._catalogo, recurso, creado or id_recurso)
+        return Confirmado(
+            replace(confirmacion, id_recurso=creado or id_recurso), valor, registrados
+        )

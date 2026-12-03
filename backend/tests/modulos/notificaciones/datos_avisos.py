@@ -11,6 +11,15 @@ _R = {
     "fin": "2027-03-10T17:00:00+00:00",
 }
 
+_T = {  # aviso al tecnico (RF-07): sin importes ni contacto del cliente
+    **_R,
+    "id_personal": "99999999-8888-7777-6666-555555555555",
+    "funcion": "Ingeniero de sonido",
+    "servicio": "Grabación de voces",
+    "sala": "Sala A",
+    "cliente": "Ana Torres",
+}
+
 DATOS_AVISOS: dict[str, dict[str, Any]] = {
     "reserva_creada": {
         **_R, "servicio": "Grabación de voces", "total": 250, "vence_pago": "2027-03-08T20:30:00+00:00",
@@ -50,6 +59,12 @@ DATOS_AVISOS: dict[str, dict[str, Any]] = {
         **_R, "folio": "A-2027-00007", "cliente": "Ana Torres", "modalidad": "presencial",
         "lugar": "Av. Lima 123", "enlace": None, "anterior_inicio": "2027-03-01T15:00:00+00:00",
     },
+    "asignacion_creada": {**_T, "motivo": None},
+    "asignacion_cambiada": {
+        **_T, "motivo": "horario", "anterior_inicio": "2027-03-01T15:00:00+00:00",
+        "anterior_fin": "2027-03-01T17:00:00+00:00",
+    },
+    "asignacion_quitada": {**_T, "motivo": "no_cabe"},
     "recordatorio_asesoria": {
         **_R, "folio": "A-2027-00007", "para": "cliente", "profesional": "Pablo Uno", "cliente": "Ana Torres",
         "duracion": 30, "modalidad": "virtual", "lugar": None, "enlace": None, "tolerancia": 15,

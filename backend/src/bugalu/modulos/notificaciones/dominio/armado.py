@@ -4,6 +4,8 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 
 from bugalu.modulos.notificaciones.dominio.calendario import (
+    AVISO_ADR_016,
+    AVISO_SESIONES,
     DatosEvento,
     enlace_google,
     enlace_outlook,
@@ -25,7 +27,11 @@ _METODO = {
     "asesoria_encuentro_cambiado": "REQUEST",
     "asesoria_cancelada_profesional": "CANCEL",
     "asesoria_reprogramada_profesional": "REQUEST",
+    "asignacion_creada": "REQUEST",
+    "asignacion_cambiada": "REQUEST",
+    "asignacion_quitada": "CANCEL",
 }
+_DEL_TECNICO = frozenset({"asignacion_creada", "asignacion_cambiada", "asignacion_quitada"})
 _REPROGRAMACIONES = frozenset({"reserva_reprogramada", "asesoria_reprogramada_profesional"})
 _CONFIRMACIONES = frozenset({"pago_aprobado", "asesoria_confirmada_profesional"})
 TIPOS_CON_EVENTO = frozenset(_METODO)
@@ -36,6 +42,8 @@ EPOCA_SECUENCIA = datetime(2026, 1, 1, tzinfo=UTC)
 def _tiene_evento(p: Pendiente, reserva: DatosReserva | None) -> bool:
     if p.tipo not in _METODO:
         return False
+    if p.tipo in _DEL_TECNICO:  # el evento es el aviso mismo
+        return reserva is not None
     if p.tipo in _CONFIRMACIONES:  # es la confirmacion misma
         return bool(p.datos.get("reserva_confirmada"))
     return reserva is not None and reserva.tiene_evento
@@ -58,6 +66,8 @@ def _evento(
         servicio=reserva.servicio,
         sala=reserva.sala,
         ubicacion_texto=reserva.ubicacion,
+        funcion=str(datos["funcion"]) if p.tipo in _DEL_TECNICO else None,
+        id_personal=str(datos["id_personal"]) if p.tipo in _DEL_TECNICO else None,
     )
     metodo = _METODO[p.tipo]
     ics = generar_ics(
@@ -73,11 +83,13 @@ def _evento(
     bloque = BloqueEvento(
         texto_evento(
             metodo,
-            p.tipo in _REPROGRAMACIONES,
+            p.tipo in _REPROGRAMACIONES or p.tipo == "asignacion_cambiada",
             e.folio,
             p.tipo == "asesoria_encuentro_cambiado",
+            p.tipo in _DEL_TECNICO,
         ),
         con_aviso=solicitud,
+        aviso=AVISO_SESIONES if p.tipo in _DEL_TECNICO else AVISO_ADR_016,
         url_google=enlace_google(e, url) if solicitud else None,
         url_outlook=enlace_outlook(e, url) if solicitud else None,
     )

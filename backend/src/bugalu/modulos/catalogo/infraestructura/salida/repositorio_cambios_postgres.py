@@ -4,9 +4,10 @@ from typing import Any
 from uuid import UUID
 
 from psycopg import AsyncConnection, Error
+from psycopg.errors import CheckViolation, UniqueViolation
 from psycopg.types.json import Jsonb
 
-from bugalu.compartido.errores import DatosInvalidos
+from bugalu.compartido.errores import DatosInvalidos, EspecialistaDuplicado, FuncionPorDefecto
 from bugalu.modulos.catalogo.dominio.cambios_sensibles import CambioRegistrado, Confirmacion
 
 _COLUMNAS = (
@@ -63,11 +64,20 @@ class RepositorioCambiosPostgres:
             vigente,
         )
 
-    async def aplicar(self, confirmacion: Confirmacion) -> list[CambioRegistrado]:
+    async def aplicar(
+        self, confirmacion: Confirmacion
+    ) -> tuple[list[CambioRegistrado], UUID | None]:
+        """Los cambios registrados y el id del recurso creado (una funcion nueva), si lo hubo."""
         try:
-            await self._conexion.execute(
-                "select public.aplicar_cambio_confirmado(%s)", (confirmacion.id,)
-            )
+            creado: UUID | None = (
+                await self._filas("select public.aplicar_cambio_confirmado(%s)", (confirmacion.id,))
+            )[0][0]
+        except UniqueViolation as error:  # nombre de funcion repetido
+            raise EspecialistaDuplicado("Ya existe una funcion con ese nombre.") from error
+        except CheckViolation as error:
+            if error.diag.message_primary != "funcion_por_defecto":
+                raise
+            raise FuncionPorDefecto("Un servicio trae esta funcion por defecto.") from error
         except Error as error:
             if error.sqlstate != "BG010":  # incoherencia que la base rechaza (barrera final)
                 raise
@@ -77,9 +87,9 @@ class RepositorioCambiosPostgres:
             f"select {_COLUMNAS} from public.registro_cambio "
             "where cambiado_en = now() and id_autor = %s and recurso = %s "
             "and id_recurso is not distinct from %s order by campo",
-            (confirmacion.id_autor, confirmacion.recurso, confirmacion.id_recurso),
+            (confirmacion.id_autor, confirmacion.recurso, creado or confirmacion.id_recurso),
         )
-        return [CambioRegistrado(*f) for f in filas]
+        return [CambioRegistrado(*f) for f in filas], creado
 
     async def listar(
         self, desde: datetime, hasta: datetime, recurso: str | None

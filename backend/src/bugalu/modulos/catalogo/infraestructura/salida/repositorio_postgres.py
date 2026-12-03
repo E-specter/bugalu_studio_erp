@@ -6,7 +6,7 @@ from uuid import UUID
 
 from psycopg import AsyncConnection, errors, sql
 
-from bugalu.compartido.errores import FeriadoRepetido
+from bugalu.compartido.errores import EspecialistaDuplicado, FeriadoRepetido
 from bugalu.modulos.catalogo.dominio.precio import (
     ConfiguracionImpuestos,
     Especialista,
@@ -18,7 +18,9 @@ from bugalu.modulos.catalogo.dominio.precio import (
 
 # Solo lo no sensible se escribe directo: los campos sensibles los aplica aplicar_cambio_confirmado.
 _CAMPOS_SERVICIO = frozenset({"activo"})
-_CAMPOS_ESPECIALISTA = frozenset({"activo"})
+_CAMPOS_ESPECIALISTA = frozenset(
+    {"activo"}
+)  # `cobrable` es sensible (RF-20): solo por confirmacion
 _SERVICIO = sql.SQL(
     "select s.id, s.nombre, s.categoria, s.ocupa_sala, s.tarifa_hora, s.monto_fijo, "
     "array(select se.id_especialista from public.servicio_especialista se "
@@ -26,7 +28,8 @@ _SERVICIO = sql.SQL(
     "where se.id_servicio = s.id order by e.nombre), s.activo from public.servicio s"
 )
 _ESPECIALISTA = sql.SQL(
-    "select id, nombre, monto_fijo, monto_variable, unidad, activo from public.especialista"
+    "select id, nombre, monto_fijo, monto_variable, unidad, activo, cobrable "
+    "from public.especialista"
 )
 
 
@@ -81,9 +84,34 @@ class RepositorioCatalogoPostgres:
                 (id_servicio, id_especialista),
             )
 
-    async def listar_especialistas(self) -> list[Especialista]:
-        filas = await self._filas(_ESPECIALISTA + sql.SQL(" order by nombre"))
+    async def listar_especialistas(self, solo_ofrecidos: bool = False) -> list[Especialista]:
+        donde = sql.SQL(" where cobrable and activo" if solo_ofrecidos else "")
+        filas = await self._filas(_ESPECIALISTA + donde + sql.SQL(" order by nombre"))
         return [_especialista(f) for f in filas]
+
+    async def crear_especialista_no_cobrable(self, nombre: str) -> Especialista:
+        try:
+            filas = await self._filas(
+                "insert into public.especialista (nombre, monto_fijo, monto_variable, unidad, "
+                "cobrable) values (%s, 0, 0, 'lapso_30', false) "
+                "returning id, nombre, monto_fijo, monto_variable, unidad, activo, cobrable",
+                (nombre,),
+            )
+        except errors.UniqueViolation as error:
+            raise EspecialistaDuplicado("Ya existe una funcion con ese nombre.") from error
+        return _especialista(filas[0])
+
+    async def existe_especialista(self, nombre: str) -> bool:
+        return bool(
+            await self._filas("select 1 from public.especialista where nombre = %s", (nombre,))
+        )
+
+    async def contar_servicios_que_traen(self, id_especialista: UUID) -> int:
+        filas = await self._filas(
+            "select count(*) from public.servicio_especialista where id_especialista = %s",
+            (id_especialista,),
+        )
+        return int(filas[0][0])
 
     async def obtener_especialistas(self, ids: Collection[UUID]) -> list[Especialista]:
         filas = await self._filas(_ESPECIALISTA + sql.SQL(" where id = any(%s)"), (list(ids),))
@@ -226,4 +254,4 @@ def _servicio(f: Sequence[Any]) -> Servicio:
 
 
 def _especialista(f: Sequence[Any]) -> Especialista:
-    return Especialista(f[0], f[1], f[2], f[3], Unidad(f[4]), f[5])
+    return Especialista(f[0], f[1], f[2], f[3], Unidad(f[4]), f[5], f[6])

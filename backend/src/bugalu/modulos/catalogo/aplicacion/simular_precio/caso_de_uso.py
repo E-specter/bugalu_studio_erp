@@ -66,10 +66,15 @@ class SimularPrecio:
                 {*servicio.especialistas_por_defecto, *elegidos}
             )
         }
-        if any(i not in conocidos or not conocidos[i].activo for i in elegidos):
+        if any(
+            i not in conocidos or not conocidos[i].activo or not conocidos[i].cobrable
+            for i in elegidos
+        ):
             raise DatosInvalidos("Algun especialista no existe o no esta disponible.")
         por_defecto = [
-            conocidos[i] for i in servicio.especialistas_por_defecto if conocidos[i].activo
+            conocidos[i]
+            for i in servicio.especialistas_por_defecto
+            if conocidos[i].activo and conocidos[i].cobrable
         ]
         fechas = {b.date() for b in bloques_del_tramo(inicio, fin)}  # valida el tramo
         extra = [conocidos[i] for i in elegidos]
