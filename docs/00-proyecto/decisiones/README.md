@@ -17,7 +17,7 @@ Registro de decisiones abiertas. Cuando una se cierra, se crea `ADR-<nnn>-<tema>
 | D-09 | Moneda, impuestos y facturación electrónica | Moneda **PEN** decidida ([ADR-004](ADR-004-pagos-validacion-manual.md)); boleta o factura fuera de la v1 ([ADR-010](ADR-010-pagos-estados-y-cancelacion.md)); IGV 18 % incluido en los precios y parámetros con barreras ([ADR-013](ADR-013-impuestos-y-parametros-sensibles.md)) | Parcial (facturación electrónica) |
 | D-10 | Sello/Mánager y Músico de sesión | ¿Roles del sistema o fuera de alcance v1? | **Cerrada:** [ADR-008](ADR-008-acceso-y-roles-v1.md) (fuera de la v1) |
 | D-11 | Políticas de cancelación y reembolso del anticipo | v1: el cliente con pagos lo pide al estudio; el Administrador cancela con nota del reembolso gestionado fuera; política de devolución sin definir | **Cerrada:** [ADR-015](ADR-015-cancelacion-conservacion-y-correcciones.md) (sustituye la v1 de [ADR-010](ADR-010-pagos-estados-y-cancelacion.md)) |
-| D-12 | Asignación de personal | El informe usa `idIngeniero` único en `reserva`; RF-07 exige varios roles por sesión | — |
+| D-12 | Asignación de personal | El informe usa `idIngeniero` único en `reserva`; RF-07 exige varios roles por sesión | Cerrada (2026-12-03): varios técnicos por sesión, cada uno con su función ([RF-07](../../03-requerimientos/RF-07.md)) |
 | D-13 | Archivo y plan de Figma | URL del archivo maestro, plan y asiento (determinan límites de uso del MCP) | **Cerrada:** [ADR-001](ADR-001-figma-fuente-extraccion.md) |
 | D-14 | Code Connect de Figma | Vincular componentes de Figma con el código; aporta precisión pero exige mantenimiento | **Cerrada:** [ADR-002](ADR-002-code-connect-descartado.md) |
 
