@@ -196,6 +196,7 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
     obtenerDisponibilidadProfesional, obtenerSugerenciaHorarios, publicarHorarios, retirarHorario, nombreMostrado,
   } from '../servicios/asesorias.js';
   import { ponerAvatar } from '../servicios/avatar.js';
+  import { FotoPerfil } from '../servicios/foto-perfil.js';
   import { hoyLima, fechaDe, horaDe, instante, sumarDias, lunesDe, semanaDe, rangoSemana, diaCorto, diaLargo, diaMes, nombreDia, leerImporte, mostrarImporte, soles, porcentaje, duracionReserva } from '../servicios/formatos.js';
   import { ponerError, quitarError, mostrarAviso, enfocarAviso, limpiarAvisos, llenarAviso } from '../servicios/formulario.js';
 
@@ -516,62 +517,14 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
 
     // --- F4: foto ---
 
-    pintarFoto(p) {
-      const form = this.querySelector('[data-formulario="foto"]');
-      this.foto = form;
-      const avatar = form.querySelector('.avatar');
-      ponerAvatar(avatar, nombreMostrado(p), p.foto_url, this.admin ? 'Foto actual' : 'Tu foto actual');
-      form.querySelector('[data-quitar-foto]').hidden = !p.foto_url;
-      form.querySelector('bugalu-carga-archivos').setAttribute('texto-boton', p.foto_url ? 'Cambiar foto' : 'Elegir foto');
+    get fotoPerfil() {
+      return (this._foto ??= new FotoPerfil(this, { mostrado: () => nombreMostrado(this.cargado), id: () => this.id, subir: subirFoto, quitar: quitarFoto, propio: !this.admin }));
     }
-
-    alCambiarFoto(carga) {
-      const f = carga.archivo;
-      const form = this.foto;
-      form.querySelector('[data-subir-foto]').hidden = !f;
-      const p = this.cargado;
-      URL.revokeObjectURL(this.vistaPrevia ?? '');
-      this.vistaPrevia = f ? URL.createObjectURL(f) : null;
-      ponerAvatar(form.querySelector('.avatar'), nombreMostrado(p), this.vistaPrevia ?? p.foto_url, f ? 'Vista previa de la foto elegida' : (this.admin ? 'Foto actual' : 'Tu foto actual'));
-    }
-
-    subirLaFoto(formulario) {
-      const carga = formulario.querySelector('bugalu-carga-archivos');
-      const f = carga.archivo;
-      if (!f || this.ocupado) return;
-      this.enviar(formulario.querySelector('[data-subir-foto]'), 'Subiendo…', () => subirFoto(this.id, f), (p) => {
-        this.cargado = { ...this.cargado, ...p };
-        this.pintarFoto(this.cargado);
-        carga.reiniciar();
-        formulario.querySelector('[data-subir-foto]').hidden = true;
-        this.avisoFoto('Foto actualizada.');
-      });
-    }
-
-    quitarLaFoto(boton) {
-      this.enviar(boton, 'Quitando…', () => quitarFoto(this.id), () => {
-        this.cargado = { ...this.cargado, foto_url: null };
-        this.pintarFoto(this.cargado);
-        this.avisoFoto(this.admin ? 'Foto quitada. Se mostrarán sus iniciales.' : 'Foto quitada. Se mostrarán tus iniciales.');
-      });
-    }
-
-    avisoFoto(titulo) {
-      const zona = this.querySelector('[data-foto-aviso]');
-      const nodo = this.querySelector('template[data-plantilla="aviso-exito"]').content.cloneNode(true);
-      llenarAviso(nodo.querySelector('.aviso'), titulo);
-      zona.replaceChildren(nodo);
-      enfocarAviso(zona.querySelector('.aviso'));
-    }
-
-    // 413 y 422 del servidor: el mismo texto que la validacion del navegador; la foto anterior sigue.
-    errorFoto(error) {
-      const carga = this.querySelector('bugalu-carga-archivos');
-      carga.reiniciar();
-      this.foto.querySelector('[data-subir-foto]').hidden = true;
-      ponerError(this, carga.entrada, error.estado === 413 ? 'La foto pesa más de 2 MB. Elige una más liviana.' : 'Elige una foto JPG, PNG o WebP.');
-      carga.entrada.focus();
-    }
+    pintarFoto(p) { this.fotoPerfil.pintar(p); }
+    alCambiarFoto(carga) { this.fotoPerfil.alCambiar(carga); }
+    subirLaFoto(formulario) { this.fotoPerfil.subirLaFoto(formulario); }
+    quitarLaFoto(boton) { this.fotoPerfil.quitarLaFoto(boton); }
+    errorFoto(error) { this.fotoPerfil.error(error); }
 
     // ----- Horarios -----
 

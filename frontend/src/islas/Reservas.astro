@@ -471,7 +471,8 @@ const filtros = [
                 <p class="gestion-ayuda" data-d6-ayuda-selector>Si alguien ya tiene otra sesión o una asesoría a esa hora, te lo diremos al guardar.</p>
                 <div class="reservas-d6-filas" data-d6-filas></div>
                 <div><Boton variante="secundario" data-d6-anadir>Añadir función</Boton></div>
-                <div><Boton tipo="submit" data-d6-guardar>Guardar técnicos</Boton><p class="gestion-ayuda">Al guardar, avisamos por correo a cada técnico que entra, cambia o sale, con el evento para su calendario.</p></div>
+                <div data-d6-pie><Boton tipo="submit" data-d6-guardar>Guardar técnicos</Boton><p class="gestion-ayuda">Al guardar, avisamos por correo a cada técnico que entra, cambia o sale, con el evento para su calendario.</p></div>
+                <div data-d6-confirmacion hidden></div>
               </form>
             </Panel>
           </template>
@@ -490,6 +491,28 @@ const filtros = [
               </div>
               <div><Boton variante="secundario" icono="x" data-d6-quitar>Quitar<span data-objeto> función</span></Boton></div>
             </fieldset>
+          </template>
+          <!-- RF-07 B: reemplazo de un técnico elegido por el cliente. -->
+          <template data-d6-etiqueta-elegido><EtiquetaTecnica texto="ELEGIDO POR EL CLIENTE" /></template>
+          <template data-d6-etiqueta-elegido-cliente><EtiquetaTecnica texto="ELEGIDO POR TI" /></template>
+          <template data-d6-confirmar>
+            <section class="reservas-d6-confirmar" aria-labelledby="d6-confirmar-titulo">
+              <h3 id="d6-confirmar-titulo" class="reservas-d6-confirmar-titulo" tabindex="-1">CONFIRMAR REEMPLAZO</h3>
+              <div data-d6-reemplazos></div>
+              <p class="gestion-ayuda" data-d6-consecuencias></p>
+              <div class="reservas-d6-confirmar-acciones">
+                <Boton variante="secundario" data-d6-volver>Volver a los técnicos</Boton>
+                <Boton data-d6-confirmar-reemplazo>Confirmar reemplazo</Boton>
+              </div>
+            </section>
+          </template>
+          <template data-d6-reemplazo>
+            <dl class="gestion-datos reservas-d6-reemplazo">
+              <div><dt>Función</dt><dd data-r-funcion></dd></div>
+              <div><dt>Elegido</dt><dd data-r-elegido></dd></div>
+              <div><dt>Lo reemplaza</dt><dd data-r-nuevo></dd></div>
+              <div><dt>Crédito para el cliente</dt><dd data-r-credito></dd></div>
+            </dl>
           </template>
           <template data-d6-fila-lectura>
             <tr><th scope="row" data-funcion></th><td data-etiqueta="Técnico" data-tecnico></td></tr>
@@ -1888,7 +1911,7 @@ const filtros = [
       else if (estado === 409 && codigo === 'nivel_cambiado' && error.detalles?.nivel === 3) this.noPermitida(sinReprogramar('reprogramacion_no_permitida', this.reserva.politica));
       else if (estado === 409 && (codigo === 'reprogramacion_no_permitida' || codigo === 'limite_reprogramaciones')) this.noPermitida(sinReprogramar(codigo, this.reserva.politica));
       else if (ASES && estado === 409 && codigo === 'no_cancelable') this.noPermitida('Tu asesoría ya empezó: ya no se puede reprogramar.');
-      else if (estado === 409 && (codigo === 'tramo_no_disponible' || codigo === 'horario_no_disponible')) {
+      else if (estado === 409 && (codigo === 'tramo_no_disponible' || codigo === 'horario_no_disponible' || (!ASES && codigo === 'personal_ocupado'))) {
         this.inicioR = null;
         this.vistaR = null;
         this.secuencia++;
@@ -1898,7 +1921,9 @@ const filtros = [
         url.searchParams.delete('inicio');
         history.replaceState(null, '', url);
         this.querySelector('bugalu-calendario')?.reiniciar();
-        mostrarAviso(this, 'error', ASES ? 'Alguien agendó ese horario hace un momento. Elige otro.' : 'Alguien reservó ese horario hace un momento. Elige otro.');
+        // RF-07 B: el tecnico que eligio el cliente no esta libre en el horario nuevo.
+        const persona = error.detalles?.choques?.[0]?.persona ?? 'Tu técnico';
+        mostrarAviso(this, 'error', codigo === 'personal_ocupado' ? `${persona}, a quien elegiste, no está libre en ese horario. Elige otro horario para conservarlo.` : ASES ? 'Alguien agendó ese horario hace un momento. Elige otro.' : 'Alguien reservó ese horario hace un momento. Elige otro.');
         this.enfocar();
       } else if (estado === 409 && (codigo === 'nivel_cambiado' || codigo === 'precio_cambiado') && error.detalles?.precio) {
         // Se cruzó un plazo o cambió una tarifa mientras leía: se repinta con la vista nueva y se pide confirmar otra vez.
@@ -2117,6 +2142,13 @@ const filtros = [
     flex-direction: column;
     gap: var(--espacio-5);
   }
+  .reservas-d6-confirmar { display: grid; gap: var(--espacio-4); padding: var(--espacio-5); border: var(--borde-grosor-base) solid var(--color-borde-fuerte); background: var(--color-fondo-superficie); }
+  .reservas-d6-confirmar-titulo { margin: 0; font-family: var(--fuente-familia-tecnica); font-size: var(--fuente-tamano-micro); color: var(--color-texto-principal); }
+  .reservas-d6-confirmar-acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-3); }
+  .reservas-d6-reemplazo { display: grid; gap: var(--espacio-2); margin: 0; }
+  .reservas-d6-reemplazo > div + div { display: grid; }
+  .reservas-d6-reemplazo dt { font-family: var(--fuente-familia-tecnica); font-size: var(--fuente-tamano-micro); text-transform: uppercase; color: var(--color-texto-secundario); }
+  .reservas-d6-reemplazo dd { margin: 0; color: var(--color-texto-principal); }
   .reservas-d6-fila legend {
     display: flex;
     flex-wrap: wrap;

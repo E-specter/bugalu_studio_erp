@@ -45,6 +45,7 @@ async function montar(page, { sesion = true, sim = (r) => r.fulfill(json(200, SI
   await page.route(`${API}/impuestos`, (r) => r.fulfill(json(200, { porcentaje_igv: '18.00', precios_incluyen_igv: true })));
   await page.route(`${API}/servicios`, (r) => r.fulfill(servicios()));
   await page.route(`${API}/especialistas`, (r) => r.fulfill(especialistas()));
+  await page.route(`${API}/tecnicos/disponibles?**`, (r) => r.fulfill(json(200, [])));
   await page.route(`${API}/simulaciones`, (r) => { envios.sim.push(r.request().postDataJSON()); return sim(r); });
   await page.route(`${API}/textos-legales`, (r) => r.fulfill(json(200, [{ tipo: 'condiciones_contratacion', version: '1.0.0', tipo_cambio: 'mayor', vigente_desde: '2026-11-01T00:00:00-05:00', resumenes: { reserva: 'Pagas el adelanto para confirmar.' }, programada: false }])));
   await page.route(`${API}/reservas`, (r) => { envios.crear.push(r.request().postDataJSON()); return crear(r); });

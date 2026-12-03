@@ -188,9 +188,15 @@ test.describe('reprogramar', () => {
     });
   }
 
-  for (const donde of ['simular', 'confirmar']) {
-    test(`409 tramo_no_disponible al ${donde}: quita la elección, recarga la semana y enfoca R1`, async ({ page }) => {
-      const choque = (r) => r.fulfill(errorApi(409, 'tramo_no_disponible'));
+  for (const [donde, codigo, texto] of [
+    ['simular', 'tramo_no_disponible', 'Alguien reservó ese horario hace un momento. Elige otro.'],
+    ['confirmar', 'tramo_no_disponible', 'Alguien reservó ese horario hace un momento. Elige otro.'],
+    // RF-07 B: el tecnico elegido por el cliente no esta libre.
+    ['simular', 'personal_ocupado', 'Ana Torres, a quien elegiste, no está libre en ese horario. Elige otro horario para conservarlo.'],
+    ['confirmar', 'personal_ocupado', 'Ana Torres, a quien elegiste, no está libre en ese horario. Elige otro horario para conservarlo.'],
+  ]) {
+    test(`409 ${codigo} al ${donde}: quita la elección, recarga la semana y enfoca R1`, async ({ page }) => {
+      const choque = (r) => r.fulfill(json(409, { error: { codigo, mensaje: 'x', detalles: { choques: [{ id_personal: 'p1', persona: 'Ana Torres' }] } } }));
       const { semanas } = await montar(page, donde === 'simular' ? { simula: choque } : { confirma: choque });
       await page.goto(RUTA);
       await libre(page).click();
@@ -198,7 +204,7 @@ test.describe('reprogramar', () => {
         await expect(r2(page)).toBeVisible();
         await principal(page).click();
       }
-      await expect(page.locator('[data-avisos] .aviso')).toContainText('Alguien reservó ese horario hace un momento. Elige otro.');
+      await expect(page.locator('[data-avisos] .aviso')).toContainText(texto);
       await expect(r2(page)).toHaveCount(0);
       await expect(page.getByRole('heading', { name: /R1\s*Elige el nuevo horario/ })).toBeFocused();
       await expect(principal(page)).toHaveAttribute('aria-disabled', 'true');

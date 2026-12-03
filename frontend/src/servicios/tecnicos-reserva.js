@@ -3,7 +3,7 @@
 import { listarAsignaciones, guardarAsignaciones, listarTecnicos, listarFunciones, asignacionesPendientes } from './personal.js';
 import { mensajeError, hacerUnico } from './isla-gestion.js';
 import { mostrarAviso, enfocarAviso, ponerError, quitarError } from './formulario.js';
-import { fechaDe, horaDe, diaMes } from './formatos.js';
+import { fechaDe, horaDe, diaMes, soles } from './formatos.js';
 
 const VISIBLES = ['confirmada', 'en_curso', 'finalizada'];
 const EDITABLES = ['confirmada', 'en_curso']; // precision 3: se asigna en Confirmada y en En curso
@@ -121,11 +121,16 @@ export class PanelTecnicos {
       const fila = this.isla.querySelector('template[data-d6-fila-lectura]').content.cloneNode(true);
       fila.querySelector('[data-funcion]').textContent = a.funcion.nombre;
       fila.querySelector('[data-tecnico]').textContent = a.persona.nombre;
+      if (a.elegida_por_cliente) fila.querySelector('[data-tecnico]').append(' ', this.etiquetaElegido());
       return fila;
     }));
     // Solo el Administrador ve D6 en estados no editables con la ayuda de por que.
     const ayuda = this.panel.querySelector('[data-d6-ayuda-lectura]');
     ayuda.hidden = !(this.rol === 'administrador');
+  }
+
+  etiquetaElegido() {
+    return this.isla.querySelector(`template[data-d6-etiqueta-elegido${this.rol === 'cliente' ? '-cliente' : ''}]`).content.cloneNode(true);
   }
 
   // --- Formulario del Administrador ---
@@ -157,9 +162,25 @@ export class PanelTecnicos {
         const fila = e.target.closest('[data-d6-fila]');
         if (!fila) return;
         if (e.target.matches('[name="funcion"]')) this.llenarTecnicos(fila);
+        if (e.target.matches('[name="tecnico"]')) this.avisoReemplazo(fila, e.target);
         quitarError(e.target);
       });
     }
+  }
+
+  // Aviso en la fila al cambiar a quien eligio el cliente; volver a elegirlo lo quita.
+  avisoReemplazo(fila, select) {
+    fila.querySelector('[data-d6-reemplazo-aviso]')?.remove();
+    const id = fila.dataset.elegidoId;
+    select.removeAttribute('aria-describedby');
+    if (!id || select.value === id) return;
+    const nombre = fila.dataset.elegidoNombre;
+    const caja = Object.assign(document.createElement('div'), { id: `${select.id}-reemplazo` });
+    caja.dataset.d6ReemplazoAviso = '';
+    fila.append(caja);
+    mostrarAviso(this.isla, 'informacion', `Reemplazas a ${nombre}, a quien eligió el cliente. Al guardar, el cliente recibe como crédito la diferencia de adicional y le avisamos por correo. Si prefiere conservar a ${nombre}, reprograma la reserva sin costo en lugar de reemplazarlo.`, undefined, { destino: caja });
+    select.setAttribute('aria-describedby', caja.id);
+    this.isla.querySelector('[data-anuncio]').textContent = `Reemplazo de ${nombre}: el cliente recibirá un crédito`;
   }
 
   huella(pares) {
@@ -196,6 +217,12 @@ export class PanelTecnicos {
       select.value = funcion?.id ?? '';
       fila.querySelector('[data-d6-quitar] [data-objeto]').textContent = funcion?.nombre ? ` ${funcion.nombre}` : ' función';
       fila.querySelector('legend').textContent = funcion?.nombre ? `Función adicional: ${funcion.nombre}` : 'Función adicional';
+    }
+    const elegida = persona && this.asignaciones.find((a) => a.persona.id === persona.id && a.elegida_por_cliente);
+    if (elegida) {
+      fila.dataset.elegidoId = persona.id;
+      fila.dataset.elegidoNombre = persona.nombre;
+      fila.querySelector('legend').append(' ', this.etiquetaElegido());
     }
     this.llenarTecnicos(fila, seleccion, persona);
     return fila;
@@ -311,18 +338,66 @@ export class PanelTecnicos {
     const cuerpo = filas.filter((f) => f.persona).map((f) => ({ id_personal: f.persona, id_especialista: f.funcion }));
     if (this.huella(cuerpo.map((c) => [c.id_personal, c.id_especialista])) === this.original) return this.aviso('informacion', 'No hay cambios que guardar.');
     this.ocupar(true);
+    await this.enviar(cuerpo, filas, false);
+  }
+
+  async enviar(cuerpo, filas, confirmar, creditos = []) {
     try {
-      const resultado = await guardarAsignaciones(this.r.id, cuerpo);
+      const resultado = await guardarAsignaciones(this.r.id, cuerpo, confirmar);
       this.ocupar(false);
       if (!Array.isArray(resultado)) throw new Error('respuesta_inesperada');
       this.asignaciones = resultado;
       this.pintar();
-      this.aviso('exito', 'Técnicos guardados', 'Avisamos por correo a quienes entran, cambian o salen.');
+      const pagados = creditos.filter((c) => Number(c) > 0);
+      if (!creditos.length) this.aviso('exito', 'Técnicos guardados', 'Avisamos por correo a quienes entran, cambian o salen.');
+      else this.aviso('exito', 'Técnicos guardados', pagados.length ? `El cliente recibió un crédito de ${pagados.map(soles).join(' y ')} y le avisamos por correo.` : 'Avisamos al cliente del cambio; su precio no cambia.');
       this.actualizarContador();
     } catch (error) {
       this.ocupar(false);
+      if (confirmar) this.cerrarConfirmacion();
+      if (error.estado === 428 && error.codigo === 'confirmacion_requerida') return this.pedirConfirmacion(error.detalles?.reemplazos, cuerpo, filas);
       await this.falloGuardar(error, filas);
     }
+  }
+
+  cerrarConfirmacion(enfocar = false) {
+    this.panel.querySelector('[data-d6-confirmacion]').hidden = true;
+    this.panel.querySelector('[data-d6-confirmacion]').replaceChildren();
+    this.panel.querySelector('[data-d6-pie]').hidden = false;
+    if (enfocar) this.panel.querySelector('[data-d6-guardar]').focus();
+  }
+
+  // 428 confirmacion_requerida: los importes los da el servidor; el navegador no calcula el credito.
+  pedirConfirmacion(reemplazos, cuerpo, filas) {
+    const lista = Array.isArray(reemplazos) ? reemplazos : [];
+    const caja = this.panel.querySelector('[data-d6-confirmacion]');
+    const nodo = this.isla.querySelector('template[data-d6-confirmar]').content.cloneNode(true);
+    const nombre = (id) => this.asignaciones.find((a) => a.persona.id === id)?.persona.nombre ?? this.tecnicos.find((t) => t.id === id)?.nombre ?? 'Sin asignar';
+    nodo.querySelector('[data-d6-reemplazos]').replaceChildren(...lista.map((r) => {
+      const dl = this.isla.querySelector('template[data-d6-reemplazo]').content.cloneNode(true);
+      dl.querySelector('[data-r-funcion]').textContent = this.asignaciones.find((a) => a.persona.id === r.id_personal_anterior)?.funcion.nombre ?? '—';
+      dl.querySelector('[data-r-elegido]').textContent = nombre(r.id_personal_anterior);
+      dl.querySelector('[data-r-nuevo]').textContent = r.id_personal_nuevo ? nombre(r.id_personal_nuevo) : 'Sin asignar';
+      dl.querySelector('[data-r-credito]').textContent = r.credito != null ? soles(r.credito) : 'La diferencia de adicional; te diremos el importe al guardar.';
+      return dl;
+    }));
+    nodo.querySelector('[data-d6-consecuencias]').textContent = 'Al confirmar: avisamos por correo al cliente del cambio y de su crédito, y a cada técnico que entra o sale. El crédito no se puede deshacer quitando el reemplazo.';
+    caja.replaceChildren(nodo);
+    caja.hidden = false;
+    this.panel.querySelector('[data-d6-pie]').hidden = true;
+    const titulo = caja.querySelector('#d6-confirmar-titulo');
+    titulo.focus();
+    caja.querySelector('[data-d6-volver]').addEventListener('click', () => this.cerrarConfirmacion(true));
+    const confirmar = caja.querySelector('[data-d6-confirmar-reemplazo]');
+    confirmar.addEventListener('click', async () => {
+      confirmar.disabled = true;
+      confirmar.setAttribute('aria-busy', 'true');
+      confirmar.textContent = 'Guardando…';
+      caja.querySelector('[data-d6-volver]').disabled = true;
+      this.ocupado = true;
+      this.panel.querySelectorAll('[data-d6-anadir], [data-d6-quitar]').forEach((b) => (b.disabled = true));
+      await this.enviar(cuerpo, filas, true, lista.map((r) => r.credito ?? '0'));
+    });
   }
 
   // El contador de AGENDA se corrige con el evento (nunca un error por esta llamada).

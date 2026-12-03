@@ -16,7 +16,8 @@ export const listarTecnicos = (tramo = {}) => pedir(`/api/v1/tecnicos${consulta(
 export const guardarFuncionesTecnico = (id, funciones) => pedir(`/api/v1/tecnicos/${ruta(id)}`, { method: 'PATCH', cuerpo: { funciones } });
 
 export const listarAsignaciones = (idReserva) => pedir(`/api/v1/reservas/${ruta(idReserva)}/asignaciones`);
-export const guardarAsignaciones = (idReserva, asignaciones) => pedir(`/api/v1/reservas/${ruta(idReserva)}/asignaciones`, { method: 'PUT', cuerpo: { asignaciones } });
+// RF-07 B: reemplazar a un elegido por el cliente responde 428 `confirmacion_requerida`; se reenvia con `confirmarReemplazo`.
+export const guardarAsignaciones = (idReserva, asignaciones, confirmarReemplazo = false) => pedir(`/api/v1/reservas/${ruta(idReserva)}/asignaciones`, { method: 'PUT', cuerpo: { asignaciones, ...(confirmarReemplazo && { confirmar_reemplazo: true }) } });
 
 // [{reserva: {id, folio, inicio, fin, sala, servicio, estado}, funciones: [{id, nombre}]}]; el rango no pasa de 42 dias.
 export const misAsignaciones = (desde, hasta) => pedir(`/api/v1/asignaciones/mias${consulta({ desde, hasta })}`);

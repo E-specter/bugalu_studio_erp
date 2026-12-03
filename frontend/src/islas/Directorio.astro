@@ -1,5 +1,5 @@
 ---
-// <bugalu-directorio vista="lista|perfil">: directorio y perfil publico de los profesionales (specs RF-15-directorio y RF-15-perfil-publico).
+// <bugalu-directorio vista="lista|perfil|tecnico">: directorio y perfil publico de los profesionales (specs RF-15-directorio y RF-15-perfil-publico) y, con `tecnico`, la ficha publica de un tecnico de sala (RF-07-ficha-tecnico).
 // Vista publica: la lista y el perfil nunca envian el token (es la vista del cliente); el calendario del perfil si lo envia con sesion. Un bloque por estado; sin JS, el noscript avisa.
 import Panel from '../componentes/Panel.astro';
 import Aviso from '../componentes/Aviso.astro';
@@ -14,10 +14,13 @@ import EstilosGestion from '../componentes/internos/EstilosGestion.astro';
 import Calendario from './Calendario.astro';
 
 interface Props {
-  vista: 'lista' | 'perfil';
+  vista: 'lista' | 'perfil' | 'tecnico';
 }
 const { vista } = Astro.props;
 const lista = vista === 'lista';
+const perfil = vista === 'perfil';
+const tecnico = vista === 'tecnico';
+const presentado = lista ? 'profesionales' : perfil ? 'perfil' : 'ficha';
 ---
 
 <EstilosGestion />
@@ -25,16 +28,17 @@ const lista = vista === 'lista';
 <bugalu-directorio class="directorio" data-gestion vista={vista}>
   {lista && <nav class="dir-filtros" aria-label="Filtrar por especialidad" data-filtros hidden></nav>}
   {lista && <p class="dir-linea" data-linea hidden></p>}
+  {tecnico && <p class="dir-volver" data-volver-caja hidden><a href="/reservar/" data-volver><Icono nombre="chevron-left" />Volver a tu reserva</a></p>}
   <div data-avisos></div>
   <!-- Region viva estable, presente antes de cualquier texto: anuncia cada carga y resultado una sola vez. -->
   <p class="visualmente-oculto" role="status" data-anuncio></p>
   <div data-salida>
-    <div class="dir-cargando" aria-busy="true"><p class="panel-cargando">{lista ? 'Cargando profesionales…' : 'Cargando perfil…'}</p></div>
+    <div class="dir-cargando" aria-busy="true"><p class="panel-cargando">{lista ? 'Cargando profesionales…' : perfil ? 'Cargando perfil…' : 'Cargando ficha…'}</p></div>
   </div>
 
-  <template data-estado="cargando"><div class="dir-cargando" aria-busy="true">{!lista && <h1 class="visualmente-oculto">Perfil del profesional</h1>}<p class="panel-cargando">{lista ? 'Cargando profesionales…' : 'Cargando perfil…'}</p></div></template>
+  <template data-estado="cargando"><div class="dir-cargando" aria-busy="true">{!lista && <h1 class="visualmente-oculto">{perfil ? 'Perfil del profesional' : 'Ficha del técnico'}</h1>}<p class="panel-cargando">{lista ? 'Cargando profesionales…' : perfil ? 'Cargando perfil…' : 'Cargando ficha…'}</p></div></template>
   <template data-estado="error">
-    {!lista && <h1 class="visualmente-oculto">Perfil del profesional</h1>}
+    {!lista && <h1 class="visualmente-oculto">{perfil ? 'Perfil del profesional' : 'Ficha del técnico'}</h1>}
     <Aviso variante="error" titulo=" " texto=" ">
       <div class="dir-reintentar"><Boton variante="secundario" data-reintentar>Reintentar</Boton></div>
     </Aviso>
@@ -60,7 +64,7 @@ const lista = vista === 'lista';
     </>
   )}
 
-  {!lista && (
+  {perfil && (
     <>
       <template data-estado="no-encontrada">
         <h1 class="visualmente-oculto">Perfil del profesional</h1>
@@ -99,11 +103,42 @@ const lista = vista === 'lista';
     </>
   )}
 
+  {tecnico && (
+    <>
+      <template data-estado="no-encontrada">
+        <h1 class="visualmente-oculto">Ficha del técnico</h1>
+        <Panel codigo="[404]" titulo="Ficha no disponible">
+          <Aviso variante="informacion" titulo="Esta ficha no existe o ya no está disponible.">
+            <div class="dir-reintentar" data-reservar><Boton variante="secundario" href="/reservar/">Reservar sala</Boton></div>
+          </Aviso>
+        </Panel>
+      </template>
+      <template data-estado="datos">
+        <div class="dir-identidad">
+          <div class="dir-retrato"><Avatar nombre=" " tamano="retrato" rol="personal" /></div>
+          <div class="dir-datos">
+            <p class="dir-indice">TÉCNICO DE SALA</p>
+            <h1 class="dir-nombre" data-nombre></h1>
+            <ul class="dir-etiquetas" aria-label="Funciones" data-especialidades></ul>
+            <p class="dir-presentacion" data-presentacion hidden></p>
+            <div class="dir-agendar" data-reservar><Boton tamano="grande" href="/reservar/">Reservar sala</Boton></div>
+          </div>
+        </div>
+        <section class="dir-seccion" aria-labelledby="dir-trabajos" data-trabajos hidden>
+          <h2 class="dir-titulo-seccion" id="dir-trabajos"><span class="dir-indice">[ 01 ]</span> TRABAJOS DESTACADOS</h2>
+          <ol class="dir-trabajos" data-lista-trabajos></ol>
+        </section>
+      </template>
+      <template data-pieza="especialidad"><li><EtiquetaTecnica texto=" " /></li></template>
+      <template data-pieza="trabajo"><li><a target="_blank" rel="noopener noreferrer" data-enlace><span data-titulo></span><span class="visualmente-oculto"> (se abre en otra pestaña)</span> <Icono nombre="external-link" /></a></li></template>
+    </>
+  )}
+
   <PlantillasFormulario />
 
   <noscript>
     <style is:inline>bugalu-directorio [data-salida] { display: none; }</style>
-    <Aviso variante="informacion" titulo={`${lista ? 'El directorio' : 'Este perfil'} necesita JavaScript`} texto="Actívalo en tu navegador y recarga la página." />
+    <Aviso variante="informacion" titulo={`${lista ? 'El directorio' : perfil ? 'Este perfil' : 'Esta ficha'} necesita JavaScript`} texto="Actívalo en tu navegador y recarga la página." />
   </noscript>
 </bugalu-directorio>
 
@@ -112,6 +147,7 @@ const lista = vista === 'lista';
   import { IslaGestion } from '../servicios/isla-gestion.js';
   import { obtenerToken } from '../servicios/sesion.js';
   import { obtenerPerfil } from '../servicios/api.js';
+  import { obtenerFichaTecnico } from '../servicios/tecnicos-publicos.js';
   import { listarEspecialidades, listarProfesionales, obtenerProfesional, nombreMostrado, notaIgv, REDES } from '../servicios/asesorias.js';
   import { ponerAvatar } from '../servicios/avatar.js';
   import { soles, porcentaje, duracionReserva } from '../servicios/formatos.js';
@@ -122,11 +158,12 @@ const lista = vista === 'lista';
   class BugaluDirectorio extends IslaGestion {
     // El directorio y el perfil piden sin token (vista del cliente); solo el calendario del perfil lo envia si hay sesion y repite anonimo ante un 401.
     iniciar() {
-      if (this.vista === 'perfil') this.noEncontrada = []; // el texto del 404 es el de la plantilla
+      if (this.vista !== 'lista') this.noEncontrada = []; // el texto del 404 es el de la plantilla
+      if (this.vista === 'tecnico') this.volverEnlace();
       this.mensajeError = (e) => {
-        const que = this.vista === 'lista' ? 'el directorio' : 'el perfil';
+        const [Que, que] = { lista: ['El directorio', 'el directorio'], perfil: ['El perfil', 'el perfil'], tecnico: ['La ficha', 'la ficha'] }[this.vista];
         return e.estado === 0 ? ['Sin conexión', 'Revisa tu red y vuelve a intentarlo.']
-          : e.estado === 503 ? [`${this.vista === 'lista' ? 'El directorio' : 'El perfil'} no responde`, 'Inténtalo de nuevo en unos minutos.']
+          : e.estado === 503 ? [`${Que} no responde`, 'Inténtalo de nuevo en unos minutos.']
           : [`Algo salió mal al cargar ${que}.`];
       };
       if (this.vista !== 'lista') return;
@@ -274,6 +311,58 @@ const lista = vista === 'lista';
       return `Perfil de ${mostrado}`;
     }
 
+    // --- Ficha del tecnico (RF-07 B): sin contacto ni precios; `volver` solo si es una ruta propia del flujo de reservar. ---
+
+    volverEnlace() {
+      const volver = new URLSearchParams(location.search).get('volver') ?? '';
+      this.volver = /^\/reservar(\/|\?|$)/.test(volver) && !volver.includes('\\') ? volver : null;
+      if (!this.volver) return;
+      this.querySelector('[data-volver]').href = this.volver;
+      this.querySelector('[data-volver-caja]').hidden = false;
+    }
+
+    async tecnico() {
+      const id = new URLSearchParams(location.search).get('id') ?? '';
+      const noEncontrado = () => {
+        this.mostrar('no-encontrada');
+        this.quitarReservar();
+        document.title = 'Ficha no disponible · Técnico · Bugalú Studio';
+        return 'Esta ficha no existe o ya no está disponible.';
+      };
+      if (!id) return noEncontrado();
+      let t;
+      try {
+        t = await obtenerFichaTecnico(id);
+      } catch (error) {
+        if (error.estado === 404 || error.estado === 422) return noEncontrado();
+        throw error;
+      }
+      document.title = `${t.nombre} · Técnico · Bugalú Studio`;
+      this.mostrar('datos');
+      ponerAvatar(this.querySelector('.avatar'), t.nombre, t.foto_url);
+      this.querySelector('[data-nombre]').textContent = t.nombre;
+      this.querySelector('[data-especialidades]').replaceChildren(...(t.funciones ?? []).map((f) => this.etiqueta(f.nombre)));
+      const presentacion = this.querySelector('[data-presentacion]');
+      presentacion.hidden = !t.presentacion;
+      presentacion.textContent = t.presentacion ?? '';
+      const trabajos = t.trabajos ?? [];
+      this.querySelector('[data-trabajos]').hidden = !trabajos.length;
+      this.querySelector('[data-lista-trabajos]').replaceChildren(...trabajos.map((w) => {
+        const li = this.querySelector('template[data-pieza="trabajo"]').content.firstElementChild.cloneNode(true);
+        li.querySelector('[data-titulo]').textContent = w.titulo;
+        const enlace = li.querySelector('[data-enlace]');
+        if (typeof w.enlace === 'string' && w.enlace.startsWith('https://')) enlace.href = w.enlace;
+        else li.replaceChildren(w.titulo); // sin https no se enlaza
+        return li;
+      }));
+      this.quitarReservar();
+      return `Ficha de ${t.nombre}`;
+    }
+    // Con `volver` el camino es la reserva; sin el, "Reservar sala".
+    quitarReservar() {
+      if (this.volver) this.querySelector('[data-reservar]')?.remove();
+    }
+
     pintarRedes(redes) {
       const lista = this.querySelector('[data-redes]');
       lista.hidden = !redes.length;
@@ -414,6 +503,16 @@ const lista = vista === 'lista';
     color: var(--color-texto-principal);
     overflow-wrap: anywhere;
   }
+  .directorio :global(.dir-volver) { margin: 0 0 var(--espacio-6); }
+  .directorio :global(.dir-volver a), .directorio :global(.dir-trabajos a) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--espacio-1);
+    min-block-size: var(--medida-control-tactil);
+    color: var(--color-texto-principal);
+    overflow-wrap: anywhere;
+  }
+  .directorio :global(.dir-trabajos) { display: grid; gap: var(--espacio-2); margin: 0; padding-inline-start: var(--espacio-6); color: var(--color-texto-cuerpo); }
   .directorio :global(.dir-agendar) {
     display: flex;
     flex-direction: column;

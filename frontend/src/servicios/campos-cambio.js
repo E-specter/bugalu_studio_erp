@@ -17,6 +17,10 @@ export const CAMPOS = {
   'noche.hasta': ['NOCHE HASTA', sinFormato],
   'fin_de_semana.porcentaje': ['FIN DE SEMANA (%)', porcentaje],
   'feriado.porcentaje': ['FERIADO (%)', porcentaje],
+  // RF-07 B: adicional por excelencia de un técnico (recurso "tecnico"); sin adicional llega como null.
+  adicional: ['ADICIONAL', (v) => (v == null || v === 'null' ? 'Sin adicional' : v)],
+  'adicional.monto_fijo': ['ADICIONAL · MONTO INICIAL', soles],
+  'adicional.monto_30': ['ADICIONAL · POR 30 MIN', soles],
   precio_30: ['PRECIO 30 MIN', (v) => (v === 'no_ofrece' ? 'No ofrece' : soles(v))], // RF-15: asesoria del profesional
   precio_60: ['PRECIO 1 H', (v) => (v === 'no_ofrece' ? 'No ofrece' : soles(v))],
   porcentaje_igv: ['PORCENTAJE DE IGV', porcentaje],

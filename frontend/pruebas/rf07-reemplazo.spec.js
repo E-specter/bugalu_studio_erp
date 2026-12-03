@@ -1,0 +1,87 @@
+// RF-07 etapa B: tecnico elegido por el cliente en D6 y reemplazo con 428 confirmacion_requerida.
+import { test, expect } from '@playwright/test';
+import { API, json, errorApi, perfil, conSesion, silenciarApi, sinViolaciones, vigilarConsola } from './ayudas-acceso.js';
+import { simular } from './ayudas-admin.js';
+import { ID, AHORA, reserva } from './ayudas-rf18.js';
+
+const P1 = '11111111-aaaa-4aaa-8aaa-111111111111';
+const P2 = '22222222-aaaa-4aaa-8aaa-222222222222';
+const F = (id, nombre) => ({ id, nombre });
+const COBRADOS = [{ id: 'e1', nombre: 'Ingeniería de grabación' }];
+const TECNICOS = [
+  { id: P1, nombre: 'Luis Mora', rol: 'personal', libre: true, funciones: [F('e1', 'Ingeniería de grabación')] },
+  { id: P2, nombre: 'Eva Soto', rol: 'personal', libre: true, funciones: [F('e1', 'Ingeniería de grabación')] },
+];
+const A1 = { id: 'a1', id_reserva: ID, persona: { id: P1, nombre: 'Luis Mora' }, funcion: F('e1', 'Ingeniería de grabación'), elegida_por_cliente: true };
+const REEMPLAZOS = { reemplazos: [{ id_personal_anterior: P1, id_personal_nuevo: P2, credito: '20.00' }] };
+
+async function montar(page, { rol = 'administrador', put } = {}) {
+  await page.clock.setFixedTime(AHORA);
+  await conSesion(page);
+  await silenciarApi(page);
+  await page.route(`${API}/perfil`, (x) => x.fulfill(perfil({ rol })));
+  await simular(page, 'GET', `/reservas/${ID}`, json(200, reserva({ especialistas: COBRADOS })));
+  await simular(page, 'GET', `/reservas/${ID}/asignaciones`, json(200, [A1]));
+  await simular(page, 'GET', '/tecnicos', json(200, TECNICOS));
+  await simular(page, 'GET', '/especialistas', json(200, [{ id: 'e1', nombre: 'Ingeniería de grabación', cobrable: true, activo: true }]));
+  await simular(page, 'GET', '/asignaciones/pendientes', json(200, []));
+  return put ? simular(page, 'PUT', `/reservas/${ID}/asignaciones`, put) : [];
+}
+const ver = (page) => page.goto(`/app/reservas/detalle?id=${ID}`);
+const fila = (page) => page.getByRole('group', { name: /Ingeniería de grabación/ });
+
+test('el elegido lleva ELEGIDO POR EL CLIENTE y cambiar a otra persona avisa en la fila', async ({ page }) => {
+  const consola = vigilarConsola(page);
+  await montar(page);
+  await ver(page);
+  await expect(fila(page).getByText('ELEGIDO POR EL CLIENTE')).toBeVisible();
+  const select = fila(page).getByRole('combobox', { name: 'Técnico' });
+  await expect(select).toHaveValue(P1);
+  await select.selectOption(P2);
+  const aviso = fila(page).locator('.aviso');
+  await expect(aviso).toContainText('Reemplazas a Luis Mora, a quien eligió el cliente.');
+  await expect(select).toHaveAttribute('aria-describedby', /reemplazo/);
+  await select.selectOption(P1);
+  await expect(aviso).toHaveCount(0);
+  await sinViolaciones(page);
+  expect(consola).toEqual([]);
+});
+
+test('428: panel CONFIRMAR REEMPLAZO con el credito del servidor y reenvio con confirmar_reemplazo', async ({ page }) => {
+  const puts = await montar(page, { put: (r) => (r.request().postDataJSON().confirmar_reemplazo ? r.fulfill(json(200, [{ ...A1, persona: { id: P2, nombre: 'Eva Soto' }, elegida_por_cliente: false }])) : r.fulfill(json(428, { error: { codigo: 'confirmacion_requerida', mensaje: 'x', detalles: REEMPLAZOS } }))) });
+  await ver(page);
+  await fila(page).getByRole('combobox', { name: 'Técnico' }).selectOption(P2);
+  await page.getByRole('button', { name: 'Guardar técnicos' }).click();
+  const titulo = page.getByRole('heading', { name: 'CONFIRMAR REEMPLAZO' });
+  await expect(titulo).toBeFocused();
+  const panel = page.locator('[data-d6-confirmacion]');
+  await expect(panel).toContainText('Luis Mora');
+  await expect(panel).toContainText('Eva Soto');
+  await expect(panel).toContainText('S/ 20,00');
+  await expect(panel).toContainText('Al confirmar: avisamos por correo al cliente');
+  await page.screenshot({ path: 'pruebas/capturas/rf07-reemplazo-confirmar-1440.png', fullPage: true });
+  await sinViolaciones(page);
+  await page.getByRole('button', { name: 'Volver a los técnicos' }).click();
+  await expect(page.getByRole('button', { name: 'Guardar técnicos' })).toBeFocused();
+  await page.getByRole('button', { name: 'Guardar técnicos' }).click();
+  await page.getByRole('button', { name: 'Confirmar reemplazo' }).click();
+  await expect(page.locator('[data-d6-avisos] .aviso')).toContainText('El cliente recibió un crédito de S/ 20,00');
+  expect(puts.map((p) => p.cuerpo.confirmar_reemplazo ?? false)).toEqual([false, false, true]);
+});
+
+test('409 personal_ocupado al confirmar el reemplazo: el panel se cierra y el error va a la fila', async ({ page }) => {
+  await montar(page, { put: (r) => (r.request().postDataJSON().confirmar_reemplazo ? r.fulfill(json(409, { error: { codigo: 'personal_ocupado', mensaje: 'x', detalles: { choques: [{ id_personal: P2, persona: 'Eva Soto', tipo: 'reserva', folio: 'R-1', inicio: '2026-12-18T15:00:00-05:00', fin: '2026-12-18T17:00:00-05:00' }] } } })) : r.fulfill(json(428, { error: { codigo: 'confirmacion_requerida', mensaje: 'x', detalles: REEMPLAZOS } }))) });
+  await ver(page);
+  await fila(page).getByRole('combobox', { name: 'Técnico' }).selectOption(P2);
+  await page.getByRole('button', { name: 'Guardar técnicos' }).click();
+  await page.getByRole('button', { name: 'Confirmar reemplazo' }).click();
+  await expect(page.locator('[data-d6-confirmacion]')).toBeHidden();
+  await expect(fila(page)).toContainText('Eva Soto está ocupado');
+});
+
+test('el cliente ve ELEGIDO POR TI en la lectura', async ({ page }) => {
+  await montar(page, { rol: 'cliente' });
+  await ver(page);
+  await expect(page.locator('[data-d6]')).toContainText('Luis Mora');
+  await expect(page.locator('[data-d6]').getByText('ELEGIDO POR TI')).toBeVisible();
+});

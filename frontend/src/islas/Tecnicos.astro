@@ -4,6 +4,8 @@ import Panel from '../componentes/Panel.astro';
 import Aviso from '../componentes/Aviso.astro';
 import Boton from '../componentes/Boton.astro';
 import Casilla from '../componentes/Casilla.astro';
+import Campo from '../componentes/Campo.astro';
+import CambioSensible from './CambioSensible.astro';
 import Tabla from '../componentes/Tabla.astro';
 import EtiquetaTecnica from '../componentes/EtiquetaTecnica.astro';
 import EstadosIsla from '../componentes/internos/EstadosIsla.astro';
@@ -26,6 +28,7 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
   <p class="visualmente-oculto" role="status" data-anuncio></p>
   <div data-salida><Panel {...principal} cargando /></div>
 
+  {vista === 'funciones' && <CambioSensible />}
   <EstadosIsla principal={principal} noEncontrada={vista === 'funciones' ? { etiqueta: 'Volver a técnicos', href: '/app/usuarios/tecnicos' } : undefined} />
 
   <template data-sello="neutra"><EtiquetaTecnica texto=" " /></template>
@@ -44,7 +47,7 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
         <div class="gestion-principal">
           <div data-sin-funciones hidden><Aviso variante="aviso" titulo=" " /></div>
           <Panel titulo="Técnicos">
-            <Tabla titulo="Técnicos" columnas={['Persona', 'Funciones', '']} />
+            <Tabla titulo="Técnicos" columnas={['Persona', 'Funciones', 'Adicional', '']} />
           </Panel>
         </div>
       </template>
@@ -52,7 +55,8 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
         <tr>
           <th scope="row"><span class="tecnicos-nombre" data-nombre></span><span class="tecnicos-rol" data-rol></span></th>
           <td data-etiqueta="Funciones" data-funciones></td>
-          <td><Boton variante="secundario" href="#" data-editar>Editar funciones<span class="visualmente-oculto" data-objeto></span></Boton></td>
+          <td data-etiqueta="Adicional" data-adicional></td>
+          <td class="tecnicos-acciones"><Boton variante="secundario" href="#" data-editar>Editar funciones<span class="visualmente-oculto" data-objeto></span></Boton> <Boton variante="secundario" href="#" data-ficha>Editar ficha<span class="visualmente-oculto" data-objeto-ficha></span></Boton></td>
         </tr>
       </template>
     </>
@@ -88,6 +92,23 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
         </div>
       </template>
       <template data-casilla><Casilla nombre="funciones" etiqueta=" " valor="" detalle=" " /></template>
+      <template data-adicional-panel>
+        <Panel codigo="F3" titulo="Adicional" variante="lateral">
+          <form novalidate method="post" class="gestion-formulario" data-formulario="adicional">
+            <fieldset class="gestion-grupo">
+              <legend>Adicional por excelencia</legend>
+              <p class="gestion-ayuda" data-ayuda-adicional>Lo paga el cliente que lo elige al reservar, además del precio de la función.</p>
+              <Casilla tipo="radio" nombre="adicional" valor="no" etiqueta="Sin adicional" />
+              <Casilla tipo="radio" nombre="adicional" valor="si" etiqueta="Con adicional" />
+              <div class="gestion-formulario" data-montos hidden>
+                <Campo tipo="number" nombre="monto_fijo" etiqueta="Monto inicial (S/)" obligatorio min="0" max="9999.99" step="0.01" inputmode="decimal" />
+                <Campo tipo="number" nombre="monto_30" etiqueta="Por cada 30 min (S/)" obligatorio min="0" max="9999.99" step="0.01" inputmode="decimal" />
+              </div>
+            </fieldset>
+            <div><Boton variante="secundario" tipo="submit" data-envio>Revisar adicional</Boton><p class="gestion-ayuda">Te mostraremos el impacto y te pediremos confirmarlo.</p></div>
+          </form>
+        </Panel>
+      </template>
     </>
   )}
 </bugalu-tecnicos>
@@ -96,12 +117,19 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
   // @ts-nocheck
   import { IslaGestion } from '../servicios/isla-gestion.js';
   import { listarTecnicos, listarFunciones, guardarFuncionesTecnico } from '../servicios/personal.js';
-  import { mostrarAviso, enfocarAviso, limpiarAvisos } from '../servicios/formulario.js';
+  import { mostrarAviso, enfocarAviso, limpiarAvisos, ponerError, quitarError } from '../servicios/formulario.js';
+  import { soles } from '../servicios/formatos.js';
 
   const MAXIMO = 10;
   const ROLES = { personal: 'PERSONAL', administrador: 'ADMINISTRADOR' };
   const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
   const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, 'es');
+  // "S/ 50,00 + S/ 10,00 por media hora"; sin monto inicial, solo el variable; sin ninguno, "—".
+  const adicionalTexto = (a) => {
+    const fijo = Number(a?.monto_fijo) > 0 ? soles(a.monto_fijo) : '';
+    const variable = Number(a?.monto_30) > 0 ? `${soles(a.monto_30)} por media hora` : '';
+    return [fijo, variable].filter(Boolean).join(' + ') || '—';
+  };
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   class BugaluTecnicos extends IslaGestion {
@@ -121,8 +149,9 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
       this.addEventListener('change', (e) => e.target.matches('[name="funciones"]') && this.contar());
     }
 
-    alEnviar() {
-      this.guardar();
+    alEnviar(formulario) {
+      if (formulario.dataset.formulario === 'adicional') this.revisarAdicional(formulario);
+      else this.guardar();
     }
 
     sello(tipo, texto) {
@@ -156,6 +185,9 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
         else celda.append(this.sello('aviso', 'SIN FUNCIONES'), ' No se le puede asignar a sesiones');
         fila.querySelector('[data-editar]').href = `/app/usuarios/funciones?id=${encodeURIComponent(t.id)}`;
         fila.querySelector('[data-objeto]').textContent = ` de ${t.nombre}`;
+        fila.querySelector('[data-adicional]').textContent = adicionalTexto(t.adicional);
+        fila.querySelector('[data-ficha]').href = `/app/ficha-tecnico/?id=${encodeURIComponent(t.id)}`;
+        fila.querySelector('[data-objeto-ficha]').textContent = ` de ${t.nombre}`;
         return fila;
       }));
       if (this.guardada !== undefined) {
@@ -195,8 +227,59 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
         return casilla;
       }));
       this.contar();
+      this.pintarAdicional(persona);
       this.encabezado(`Qué puede hacer ${persona.nombre} en una sesión. Solo se le asigna con estas funciones.`, persona.nombre);
       return `Funciones de ${persona.nombre}`;
+    }
+
+    // --- F3 Adicional (cambio sensible, RF-20: recurso "tecnico") ---
+
+    pintarAdicional(persona) {
+      const lateral = this.querySelector('.gestion-lateral');
+      lateral.append(this.querySelector('template[data-adicional-panel]').content.cloneNode(true));
+      const formulario = lateral.querySelector('[data-formulario="adicional"]');
+      formulario.querySelector('[data-ayuda-adicional]').textContent = `Lo paga el cliente que elige a ${persona.nombre} al reservar, además del precio de la función.`;
+      const a = persona.adicional;
+      formulario.querySelector(`[name="adicional"][value="${a ? 'si' : 'no'}"]`).checked = true;
+      formulario.elements.monto_fijo.value = a?.monto_fijo ?? '';
+      formulario.elements.monto_30.value = a?.monto_30 ?? '';
+      const alternar = () => (formulario.querySelector('[data-montos]').hidden = formulario.elements.adicional.value !== 'si');
+      alternar();
+      formulario.addEventListener('change', (e) => e.target.name === 'adicional' && alternar());
+      // Con `input` y no `change`: quitar el error al salir del campo movería el botón justo al pulsarlo.
+      formulario.addEventListener('input', (e) => quitarError(e.target));
+    }
+
+    revisarAdicional(formulario) {
+      if (this.ocupado) return;
+      limpiarAvisos(this);
+      const con = formulario.elements.adicional.value === 'si';
+      const campos = [formulario.elements.monto_fijo, formulario.elements.monto_30];
+      campos.forEach(quitarError);
+      let adicional = null;
+      if (con) {
+        const [fijo, variable] = campos;
+        const aviso = (c) => (c.value.trim() === '' ? (c === fijo ? 'Escribe el monto inicial.' : 'Escribe el monto por cada 30 min.') : !/^\d{1,4}(\.\d{1,2})?$/.test(c.value.trim()) ? 'Escribe un importe de 0 a 9 999,99, con hasta dos decimales.' : '');
+        const errores = campos.filter((c) => aviso(c));
+        errores.forEach((c) => ponerError(this, c, aviso(c)));
+        if (errores.length) return errores[0].focus();
+        if (Number(fijo.value) === 0 && Number(variable.value) === 0) {
+          ponerError(this, fijo, 'Si no cobra adicional, elige Sin adicional.');
+          return fijo.focus();
+        }
+        adicional = { monto_fijo: Number(fijo.value).toFixed(2), monto_30: Number(variable.value).toFixed(2) };
+      }
+      const actual = this.persona.adicional;
+      const igual = adicional ? actual && Number(actual.monto_fijo) === Number(adicional.monto_fijo) && Number(actual.monto_30) === Number(adicional.monto_30) : !actual;
+      if (igual) return enfocarAviso(mostrarAviso(this, 'informacion', 'Ya tiene ese adicional. No hay nada que cambiar.'));
+      const nombre = this.persona.nombre;
+      this.revisar({
+        formulario, peticion: { recurso: 'tecnico', id_recurso: this.persona.id, cambios: { adicional } },
+        exito: async () => {
+          await this.cargar();
+          enfocarAviso(mostrarAviso(this, 'exito', `Adicional de ${nombre} guardado`, 'Rige para las reservas nuevas; las ya hechas conservan su precio.', { enlace: { texto: 'Ver en el registro de cambios', href: '/app/cambios?recurso=tecnico' } }));
+        },
+      });
     }
 
     marcadas() {

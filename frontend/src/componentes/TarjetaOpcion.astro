@@ -1,0 +1,58 @@
+---
+// Ficha: docs/07-diseno/componentes/tarjeta-opcion.md, variante Tecnico (la del servicio sigue en Casilla hasta que se migre).
+// El radio y su titulo viven en <Casilla> (un <label>); el enlace a la ficha va fuera de el. Sin `foto` ni `avatar`, no se pinta avatar (CUALQUIERA).
+import Avatar from './Avatar.astro';
+import Casilla from './Casilla.astro';
+import Icono from './internos/Icono.astro';
+
+interface Props {
+  nombre: string;
+  valor?: string;
+  titulo: string;
+  descripcion?: string;
+  metadato?: string;
+  detalle?: string;
+  seleccionada?: boolean;
+  avatar?: boolean;
+  foto?: string;
+  ficha?: string;
+  textoFicha?: string;
+}
+const { nombre, valor = '', titulo, descripcion, metadato, detalle, seleccionada = false, avatar = true, foto, ficha, textoFicha = 'Ver ficha' } = Astro.props as Props;
+---
+
+<div class="tarjeta-opcion tarjeta-opcion-tecnico">
+  <Casilla tipo="radio" {nombre} {valor} etiqueta={titulo} detalle={descripcion} marcada={seleccionada} />
+  {avatar && <Avatar nombre={titulo} tamano="miniatura" rol="personal" {foto} />}
+  <p class="to-metadato" data-metadato>{metadato}</p>
+  <p class="to-detalle" data-detalle>{detalle}</p>
+  <span class="to-estado" aria-hidden="true">Seleccionado</span>
+  <a class="to-ficha" href={ficha ?? '#'} hidden={!ficha}><span data-texto-ficha>{textoFicha}</span><Icono nombre="arrow-right" /></a>
+</div>
+
+<style>
+  .tarjeta-opcion {
+    display: grid;
+    gap: var(--espacio-2);
+    align-content: start;
+    padding: var(--espacio-5);
+    background: var(--color-fondo-superficie);
+    border: var(--borde-grosor-base) solid var(--color-borde-fuerte);
+  }
+  @media (hover: hover) {
+    .tarjeta-opcion:hover { background: var(--color-fondo-claro); }
+  }
+  .tarjeta-opcion:has(:checked) { background: var(--color-fondo-destacado); box-shadow: var(--sombra-plana); }
+  .to-metadato { margin: 0; color: var(--color-texto-principal); font-size: var(--fuente-tamano-base); font-variant-numeric: tabular-nums; }
+  .to-detalle { margin: 0; color: var(--color-texto-cuerpo); font-family: var(--fuente-familia-tecnica); font-size: var(--fuente-tamano-micro); }
+  .to-metadato:empty, .to-detalle:empty { display: none; }
+  .to-estado { display: none; font-family: var(--fuente-familia-tecnica); font-size: var(--fuente-tamano-micro); text-transform: uppercase; color: var(--color-texto-principal); }
+  .tarjeta-opcion:has(:checked) .to-estado { display: block; }
+  .to-ficha {
+    display: inline-flex; align-items: center; gap: var(--espacio-2);
+    min-block-size: var(--medida-control-tactil);
+    color: var(--color-texto-principal);
+    font-size: var(--fuente-tamano-pequeno);
+  }
+  .to-ficha[hidden] { display: none; }
+</style>
