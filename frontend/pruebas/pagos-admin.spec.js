@@ -509,7 +509,7 @@ test('navegacion: personal no ve PAGOS ni pide la lista', async ({ page }) => {
   await page.route(`${API}/perfil`, (r) => r.fulfill(json(200, { id: 'u1', correo: 'a@b.com', correo_confirmado: true, nombre: 'Ana', telefono: null, nombre_artistico: null, rol: 'personal', especialidad: null })));
   const { vistas } = { vistas: await simular(page, 'GET', '/pagos', json(200, [])) };
   await page.goto('/app/');
-  await expect(page.locator('.lateral-destino:visible')).toHaveCount(3); // Inicio, Agenda y Sesiones (RF-07)
+  await expect(page.locator('.lateral-destino:visible')).toHaveCount(4); // Inicio, Agenda, Sesiones y Ficha (RF-07)
   expect(vistas).toHaveLength(0);
 });
 

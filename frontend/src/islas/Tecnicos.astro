@@ -1,5 +1,6 @@
 ---
-// <bugalu-tecnicos>: el personal que va a sesiones y sus funciones (spec RF-07-tecnicos). Solo el Administrador.
+// <bugalu-tecnicos>: el personal que va a sesiones y sus funciones (spec RF-07-tecnicos, solo el Administrador) y, con vista="ficha",
+// la edicion de la ficha publica del tecnico: el propio o el Administrador (spec RF-07-ficha-tecnico).
 import Panel from '../componentes/Panel.astro';
 import Aviso from '../componentes/Aviso.astro';
 import Boton from '../componentes/Boton.astro';
@@ -8,15 +9,17 @@ import Campo from '../componentes/Campo.astro';
 import CambioSensible from './CambioSensible.astro';
 import Tabla from '../componentes/Tabla.astro';
 import EtiquetaTecnica from '../componentes/EtiquetaTecnica.astro';
+import Avatar from '../componentes/Avatar.astro';
+import CargaArchivos from './CargaArchivos.astro';
 import EstadosIsla from '../componentes/internos/EstadosIsla.astro';
 import EstilosGestion from '../componentes/internos/EstilosGestion.astro';
 
 interface Props {
-  vista: 'lista' | 'funciones';
+  vista: 'lista' | 'funciones' | 'ficha';
 }
 const { vista } = Astro.props;
 // Panel de la vista mientras carga o falla (codigos y titulos de la spec).
-const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', titulo: 'Persona' } }[vista];
+const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', titulo: 'Persona' }, ficha: { codigo: 'F1', titulo: 'Presentación' } }[vista];
 ---
 
 <EstilosGestion />
@@ -29,7 +32,7 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
   <div data-salida><Panel {...principal} cargando /></div>
 
   {vista === 'funciones' && <CambioSensible />}
-  <EstadosIsla principal={principal} noEncontrada={vista === 'funciones' ? { etiqueta: 'Volver a técnicos', href: '/app/usuarios/tecnicos' } : undefined} />
+  <EstadosIsla principal={principal} noEncontrada={vista === 'funciones' ? { etiqueta: 'Volver a técnicos', href: '/app/usuarios/tecnicos' } : vista === 'ficha' ? { etiqueta: 'Volver al inicio', href: '/app/' } : undefined} />
 
   <template data-sello="neutra"><EtiquetaTecnica texto=" " /></template>
   <template data-sello="aviso"><EtiquetaTecnica variante="aviso" texto=" " /></template>
@@ -58,6 +61,61 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
           <td data-etiqueta="Adicional" data-adicional></td>
           <td class="tecnicos-acciones"><Boton variante="secundario" href="#" data-editar>Editar funciones<span class="visualmente-oculto" data-objeto></span></Boton> <Boton variante="secundario" href="#" data-ficha>Editar ficha<span class="visualmente-oculto" data-objeto-ficha></span></Boton></td>
         </tr>
+      </template>
+    </>
+  )}
+
+  {vista === 'ficha' && (
+    <>
+      <template data-estado="datos">
+        <div class="gestion-rejilla">
+          <form novalidate method="post" class="gestion-principal" data-formulario="ficha">
+            <Panel codigo="F1" titulo="Presentación">
+              <div class="gestion-formulario">
+                <dl class="gestion-datos"><div><dt>Nombre</dt><dd data-campo="nombre"></dd></div></dl>
+                <Campo tipo="area" nombre="presentacion" etiqueta="Presentación" ayuda="Opcional. Cuenta qué haces y con qué música trabajas. Máximo 600 caracteres." maxlength="600" rows="5" />
+              </div>
+            </Panel>
+            <Panel codigo="F2" titulo="Trabajos destacados">
+              <div class="gestion-formulario">
+                <p class="gestion-ayuda">Hasta 5. Enlaza a donde se pueda escuchar o ver.</p>
+                <p data-trabajos-vacio hidden>Aún no tienes trabajos destacados. Añade hasta 5 con su enlace.</p>
+                <div class="tec-filas" data-filas="trabajo"></div>
+                <div><Boton variante="secundario" data-anadir-trabajo>Añadir trabajo</Boton></div>
+                <p class="gestion-ayuda" data-maximo-trabajos hidden>Máximo 5 trabajos.</p>
+              </div>
+            </Panel>
+            <div><Boton tipo="submit" data-envio data-guardar-ficha>Guardar ficha</Boton></div>
+          </form>
+          <div class="gestion-lateral">
+            <Panel codigo="F3" titulo="Foto" variante="lateral">
+              <form novalidate method="post" class="gestion-formulario" data-formulario="foto">
+                <Avatar nombre=" " tamano="miniatura" rol="personal" />
+                <CargaArchivos variante="foto" nombre="foto" etiqueta="Foto de perfil" ayuda="JPG, PNG o WebP, hasta 2 MB. Sin foto, se muestran las iniciales." />
+                <div class="tec-acciones">
+                  <Boton tipo="submit" variante="secundario" data-envio data-subir-foto hidden>Subir foto</Boton>
+                  <Boton variante="secundario" data-envio data-quitar-foto hidden>Quitar foto</Boton>
+                </div>
+                <div data-foto-aviso></div>
+              </form>
+            </Panel>
+            <Panel codigo="F4" titulo="Cómo te eligen" variante="lateral">
+              <dl class="gestion-datos">
+                <div><dt>Funciones</dt><dd data-campo="funciones"></dd></div>
+                <div data-fila="adicional" hidden><dt>Adicional</dt><dd data-campo="adicional"></dd></div>
+              </dl>
+              <p class="gestion-ayuda" data-ayuda-eligen>Tus funciones y tu adicional los fija el Administrador.</p>
+            </Panel>
+          </div>
+        </div>
+      </template>
+      <template data-fila="trabajo">
+        <fieldset class="gestion-grupo tec-fila">
+          <legend>Trabajo</legend>
+          <Campo nombre="trabajo_titulo" etiqueta="Título" obligatorio maxlength="80" autocomplete="off" />
+          <Campo tipo="url" nombre="trabajo_enlace" etiqueta="Enlace" obligatorio ayuda="Empieza por https://." placeholder="https://" autocomplete="off" />
+          <Boton variante="secundario" data-quitar-trabajo>Quitar trabajo</Boton>
+        </fieldset>
       </template>
     </>
   )}
@@ -117,6 +175,10 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
   // @ts-nocheck
   import { IslaGestion } from '../servicios/isla-gestion.js';
   import { listarTecnicos, listarFunciones, guardarFuncionesTecnico } from '../servicios/personal.js';
+  import { obtenerPerfil } from '../servicios/api.js';
+  import { obtenerFichaTecnico, guardarFichaTecnico, subirFotoTecnico, quitarFotoTecnico } from '../servicios/tecnicos-publicos.js';
+  import { FotoPerfil } from '../servicios/foto-perfil.js';
+  import { hacerUnico } from '../servicios/isla-gestion.js';
   import { mostrarAviso, enfocarAviso, limpiarAvisos, ponerError, quitarError } from '../servicios/formulario.js';
   import { soles } from '../servicios/formatos.js';
 
@@ -130,6 +192,7 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
     const variable = Number(a?.monto_30) > 0 ? `${soles(a.monto_30)} por media hora` : '';
     return [fijo, variable].filter(Boolean).join(' + ') || '—';
   };
+  const MAX_TRABAJOS = 5;
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   class BugaluTecnicos extends IslaGestion {
@@ -145,13 +208,41 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
 
     iniciar() {
       this.registro = new URLSearchParams(location.search).get('id') ?? '';
-      this.noEncontrada = ['No encontramos a esta persona entre el personal.', ''];
+      this.noEncontrada = this.vista === 'ficha' ? ['No encontramos a este técnico.'] : ['No encontramos a esta persona entre el personal.', ''];
+      this.contador = 0;
+      if (this.vista === 'ficha') this.textosEstado = { 'sin-permiso': ['Esta ficha es del personal técnico.'] };
       this.addEventListener('change', (e) => e.target.matches('[name="funciones"]') && this.contar());
+      this.addEventListener('click', (e) => {
+        const boton = e.target.closest('button');
+        if (!boton || boton.getAttribute('aria-disabled') === 'true') return;
+        if (boton.matches('[data-anadir-trabajo]')) this.anadirTrabajo();
+        else if (boton.matches('[data-quitar-trabajo]')) this.quitarTrabajo(boton.closest('.tec-fila'));
+        else if (boton.matches('[data-quitar-foto]')) this.fotoPerfil.quitarLaFoto(boton);
+      });
+      this.addEventListener('cambio', (e) => e.target.closest('bugalu-carga-archivos') && this.fotoPerfil.alCambiar(e.target.closest('bugalu-carga-archivos')));
     }
 
     alEnviar(formulario) {
-      if (formulario.dataset.formulario === 'adicional') this.revisarAdicional(formulario);
+      const accion = formulario.dataset.formulario;
+      if (accion === 'adicional') this.revisarAdicional(formulario);
+      else if (accion === 'ficha') this.guardarFicha(formulario);
+      else if (accion === 'foto') this.fotoPerfil.subirLaFoto(formulario);
       else this.guardar();
+    }
+
+    // El 404 de la ficha cambia el enlace de vuelta segun quien edita.
+    mostrar(estado) {
+      super.mostrar(estado);
+      if (estado === 'no-encontrada' && this.vista === 'ficha' && this.admin) {
+        const enlace = this.querySelector('[data-salida] .aviso-accion');
+        enlace.href = '/app/usuarios/tecnicos';
+        enlace.firstChild.textContent = 'Volver a técnicos';
+      }
+    }
+
+    fallo(error) {
+      if (error.estado === 404 && this.vista === 'ficha') return this.mostrar('no-encontrada');
+      super.fallo(error);
     }
 
     sello(tipo, texto) {
@@ -196,6 +287,140 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
         enfocarAviso(mostrarAviso(this, 'exito', quien ? `Funciones de ${quien.nombre} guardadas` : 'Funciones guardadas', 'Ya puedes asignarle sesiones con ellas.'));
       }
       return plural(tecnicos.length, 'técnico', 'técnicos');
+    }
+
+    // --- Ficha del tecnico (el propio o, el Administrador, ?id=) ---
+
+    // Quien edita y a quien: el propio personal (GET /perfil) o el Administrador (?id=, o el suyo si es tecnico).
+    async idDeVista() {
+      const yo = await obtenerPerfil();
+      this.admin = yo.rol === 'administrador';
+      if (!this.admin && yo.rol !== 'personal') throw Object.assign(new Error('sin permiso'), { estado: 403 });
+      const id = this.registro || yo.id;
+      if (!this.admin && id !== yo.id) {
+        this.textosEstado = { 'sin-permiso': ['Solo puedes editar tu propia ficha.'] };
+        throw Object.assign(new Error('ajena'), { estado: 403 });
+      }
+      this.propia = id === yo.id;
+      return id;
+    }
+
+    async ficha() {
+      limpiarAvisos(this);
+      this.id = await this.idDeVista();
+      const [f, tecnicos] = await Promise.all([
+        obtenerFichaTecnico(this.id),
+        this.admin ? listarTecnicos().catch(() => null) : null,
+      ]);
+      this.cargado = f;
+      this.mostrar('datos');
+      this.querySelector('[data-campo="nombre"]').textContent = f.nombre;
+      this.querySelector('[name="presentacion"]').value = f.presentacion ?? '';
+      this.querySelector('[data-filas="trabajo"]').replaceChildren();
+      for (const t of f.trabajos ?? []) this.anadirTrabajo([t.titulo, t.enlace], false);
+      this.limitesTrabajos();
+      this.fotoPerfil.pintar(f);
+      this.querySelector('[data-campo="funciones"]').textContent = (f.funciones ?? []).map((x) => x.nombre).join(', ') || '—';
+      const adicional = this.admin ? tecnicos?.find((t) => t.id === this.id)?.adicional : undefined;
+      this.querySelector('[data-fila="adicional"]').hidden = !tecnicos;
+      if (tecnicos) this.querySelector('[data-campo="adicional"]').textContent = Number(adicional?.monto_fijo) > 0 || Number(adicional?.monto_30) > 0 ? adicionalTexto(adicional) : 'Sin adicional';
+      this.querySelector('[data-ayuda-eligen]').textContent = this.propia ? 'Tus funciones y tu adicional los fija el Administrador.' : 'Las funciones y el adicional los fijas tú en Técnicos.';
+      const enlace = document.querySelector('[data-accion="ficha-publica"]');
+      if (enlace) {
+        enlace.hidden = false;
+        enlace.href = `/tecnicos/ficha/?${new URLSearchParams({ id: this.id })}`;
+      }
+      if (this.admin && !this.propia) {
+        document.querySelector('.encabezado-titulo').textContent = `Ficha de ${f.nombre}`;
+        const indice = document.querySelector('.encabezado-indice');
+        if (indice) indice.textContent = '[A16] EQUIPO / FICHA';
+        const lista = document.querySelector('.encabezado-ruta');
+        if (lista) lista.replaceChildren(...[['Inicio', '/app/'], ['Usuarios', '/app/usuarios'], ['Técnicos', '/app/usuarios/tecnicos'], [f.nombre]].map(([t, href]) => {
+          const li = document.createElement('li');
+          li.append(href ? Object.assign(document.createElement('a'), { href, textContent: t }) : Object.assign(document.createElement('span'), { textContent: t }));
+          if (!href) li.firstChild.setAttribute('aria-current', 'page');
+          return li;
+        }));
+      }
+      return `Ficha de ${f.nombre}`;
+    }
+
+    get fotoPerfil() {
+      return (this._foto ??= new FotoPerfil(this, { mostrado: () => this.cargado.nombre, id: () => this.id, subir: subirFotoTecnico, quitar: quitarFotoTecnico, propio: this.propia }));
+    }
+
+    anadirTrabajo(valores = [], enfocar = true) {
+      const lista = this.querySelector('[data-filas="trabajo"]');
+      if (lista.children.length >= MAX_TRABAJOS) return;
+      const fila = this.querySelector('template[data-fila="trabajo"]').content.cloneNode(true);
+      hacerUnico(fila, `t${++this.contador}`);
+      const campos = fila.querySelectorAll('input');
+      valores.forEach((v, i) => (campos[i].value = v));
+      lista.append(fila);
+      this.limitesTrabajos();
+      if (enfocar) lista.lastElementChild.querySelector('input').focus();
+    }
+
+    quitarTrabajo(fila) {
+      const siguiente = fila.nextElementSibling ?? fila.previousElementSibling;
+      fila.remove();
+      this.limitesTrabajos();
+      this.querySelector('[data-anuncio]').textContent = 'Trabajo quitado';
+      (siguiente?.querySelector('input') ?? this.querySelector('[data-anadir-trabajo]')).focus();
+    }
+
+    limitesTrabajos() {
+      const filas = [...this.querySelectorAll('[data-filas="trabajo"] .tec-fila')];
+      filas.forEach((f, i) => {
+        f.querySelector('legend').textContent = `Trabajo ${i + 1}`;
+        f.querySelector('[data-quitar-trabajo]').setAttribute('aria-label', `Quitar trabajo ${i + 1}`);
+      });
+      this.querySelector('[data-trabajos-vacio]').hidden = filas.length > 0;
+      this.querySelector('[data-anadir-trabajo]').hidden = filas.length >= MAX_TRABAJOS;
+      this.querySelector('[data-maximo-trabajos]').hidden = filas.length < MAX_TRABAJOS;
+    }
+
+    guardarFicha(formulario) {
+      if (this.ocupado) return;
+      const presentacion = formulario.elements.presentacion;
+      quitarError(presentacion);
+      const errores = [];
+      if (presentacion.value.trim().length > 600) errores.push({ entrada: presentacion, mensaje: 'La presentación admite hasta 600 caracteres.', texto: 'Presentación' });
+      const filas = [...formulario.querySelectorAll('[data-filas="trabajo"] .tec-fila')];
+      const trabajos = filas.map((f) => {
+        const [titulo, enlace] = f.querySelectorAll('input');
+        [titulo, enlace].forEach(quitarError);
+        const t = titulo.value.trim();
+        const e = enlace.value.trim();
+        const n = filas.indexOf(f) + 1;
+        if (!t) errores.push({ entrada: titulo, mensaje: 'Escribe el título del trabajo.', texto: `Título del trabajo ${n}` });
+        else if (t.length > 80) errores.push({ entrada: titulo, mensaje: 'El título admite hasta 80 caracteres.', texto: `Título del trabajo ${n}` });
+        if (!e) errores.push({ entrada: enlace, mensaje: 'Escribe el enlace.', texto: `Enlace del trabajo ${n}` });
+        else if (!/^https:\/\/\S+$/i.test(e)) errores.push({ entrada: enlace, mensaje: 'Escribe un enlace que empiece por https://.', texto: `Enlace del trabajo ${n}` });
+        return { titulo: t, enlace: e };
+      });
+      if (!this.validar(errores)) return;
+      const cuerpo = { presentacion: presentacion.value.trim() || null, trabajos };
+      this.enviar(formulario.querySelector('[data-guardar-ficha]'), 'Guardando…', () => guardarFichaTecnico(this.id, cuerpo), async () => {
+        await this.cargar();
+        enfocarAviso(mostrarAviso(this, 'exito', 'Ficha guardada', this.propia ? 'Así te ven los clientes al elegir técnico.' : `Así ven los clientes a ${this.cargado.nombre} al elegir técnico.`));
+      });
+    }
+
+    // 422 datos_invalidos: `detalles.campo` es `presentacion` o `trabajos.{i}.{titulo|enlace}`.
+    errorFicha(error) {
+      if (error.estado === 413 || (error.estado === 422 && error.codigo === 'formato_no_admitido')) return this.fotoPerfil.error(error), true;
+      if (error.estado === 404) return this.sustituir('no-encontrada'), true;
+      if (error.estado === 403) return this.sustituir('sin-permiso'), true;
+      if (error.estado !== 422 || error.codigo !== 'datos_invalidos') return false;
+      const campo = String(error.detalles?.campo ?? '');
+      const m = /^trabajos\.(\d+)\.(titulo|enlace)$/.exec(campo);
+      const fila = m ? this.querySelectorAll('[data-filas="trabajo"] .tec-fila')[Number(m[1])] : null;
+      const entrada = campo === 'presentacion' ? this.querySelector('[name="presentacion"]') : fila?.querySelectorAll('input')[m[2] === 'titulo' ? 0 : 1];
+      if (!entrada) return enfocarAviso(mostrarAviso(this, 'error', 'Revisa la ficha', 'Alguno de los datos no es válido.')), true;
+      const mensajes = { presentacion: 'La presentación admite hasta 600 caracteres.', titulo: 'El título admite hasta 80 caracteres.', enlace: 'Escribe un enlace que empiece por https://.' };
+      this.validar([{ entrada, mensaje: mensajes[m?.[2] ?? 'presentacion'], texto: m ? `${m[2] === 'titulo' ? 'Título' : 'Enlace'} del trabajo ${Number(m[1]) + 1}` : 'Presentación' }]);
+      return true;
     }
 
     // --- Funciones de una persona ---
@@ -318,6 +543,7 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
     }
 
     errorEnvio(error) {
+      if (this.vista === 'ficha') return this.errorFicha(error);
       const nombre = this.persona.nombre;
       if (error.estado === 404) this.sustituir('no-encontrada');
       else if (error.estado === 422 && error.codigo === 'rol_no_admitido') {
@@ -356,5 +582,25 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
   .tecnicos-rol {
     display: block;
     margin-block-start: var(--espacio-1);
+  }
+  .tecnicos :global(.tec-filas) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-3);
+  }
+  .tecnicos :global(.tec-fila) {
+    padding-block-end: var(--espacio-3);
+    border-block-end: var(--borde-grosor-fino) solid var(--color-borde-fuerte);
+  }
+  .tecnicos :global(.tec-fila > .boton) {
+    align-self: flex-start;
+  }
+  .tecnicos :global(.tec-acciones) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+  }
+  .tecnicos :global([data-foto-aviso]:empty) {
+    display: none;
   }
 </style>

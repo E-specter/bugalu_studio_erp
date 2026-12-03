@@ -281,7 +281,7 @@ test('navegación: SESIONES es el destino actual en Mis sesiones y AGENDA en Sin
   await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Sesiones' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Agenda' })).not.toHaveAttribute('aria-current', 'page');
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator('.tactil-destino:visible')).toHaveCount(3);
+  await expect(page.locator('.tactil-destino:visible')).toHaveCount(4); // Inicio, Agenda, Sesiones y Ficha
   await expect(page.locator('.tactil-destino:visible', { hasText: 'Sesiones' })).toHaveAttribute('aria-current', 'page');
   await sinViolaciones(page);
   await page.screenshot({ path: 'pruebas/capturas/rf07-navegacion-personal-390.png', fullPage: true });

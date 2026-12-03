@@ -28,15 +28,15 @@ export class PanelTecnicos {
   // Muestra o no el panel segun el rol y el estado; las cargas no bloquean el resto del detalle.
   montar() {
     const { r, rol, raiz } = this;
-    const visible = VISIBLES.includes(r.estado);
-    const aviso = rol === 'administrador' && r.estado === 'pre_reservada';
-    raiz.hidden = !(visible || aviso);
+    // Pre-reservada: solo se pinta si hay elegidos del cliente (RF-07 B); el Administrador, siempre, con el texto de espera.
+    const pre = r.estado === 'pre_reservada';
+    raiz.hidden = !(VISIBLES.includes(r.estado) || pre);
     if (raiz.hidden) return;
+    if (pre && rol !== 'administrador') raiz.hidden = true; // se muestra al saber que hay elegidos
     raiz.replaceChildren(this.isla.querySelector('template[data-d6-panel]').content.cloneNode(true));
     this.panel = raiz.querySelector('.panel');
     this.panel.querySelector('.panel-titulo').lastChild.textContent = rol === 'cliente' ? ' Tu equipo técnico' : ' Técnicos'; // tras el código D6
     this.panel.addEventListener('click', (e) => this.alClic(e));
-    if (aviso) return this.texto('Asignarás técnicos cuando la reserva se confirme.');
     this.cargar();
   }
 
@@ -91,6 +91,8 @@ export class PanelTecnicos {
   }
 
   falloCarga(error) {
+    // Pre-reservada, no Administrador: el panel solo existe si hay elegidos; si no se pudo saber, no se muestra nada.
+    if (this.r.estado === 'pre_reservada' && this.rol !== 'administrador' && error.estado !== 404) return this.raiz.replaceChildren();
     this.bloque('error');
     const caja = this.panel.querySelector('[data-d6-error]');
     if (error.estado === 404) return this.isla.sustituir('no-encontrada');
@@ -114,19 +116,32 @@ export class PanelTecnicos {
 
   pintar() {
     if (this.editable) return this.pintarFormulario();
+    const pre = this.r.estado === 'pre_reservada';
+    if (pre) {
+      this.asignaciones = this.asignaciones.filter((a) => a.elegida_por_cliente);
+      this.raiz.hidden = !this.asignaciones.length && this.rol !== 'administrador';
+      if (!this.asignaciones.length) return this.texto('Asignarás técnicos cuando la reserva se confirme.');
+    }
     if (!this.asignaciones.length) return this.texto(this.rol === 'cliente' ? 'Te diremos quién te atiende cuando el estudio lo asigne.' : 'Aún no hay técnicos asignados.');
     this.bloque('lectura');
     const cuerpo = this.panel.querySelector('[data-d6-bloque="lectura"] tbody');
     cuerpo.replaceChildren(...[...this.asignaciones].sort((a, b) => a.funcion.nombre.localeCompare(b.funcion.nombre, 'es') || a.persona.nombre.localeCompare(b.persona.nombre, 'es')).map((a) => {
       const fila = this.isla.querySelector('template[data-d6-fila-lectura]').content.cloneNode(true);
       fila.querySelector('[data-funcion]').textContent = a.funcion.nombre;
-      fila.querySelector('[data-tecnico]').textContent = a.persona.nombre;
-      if (a.elegida_por_cliente) fila.querySelector('[data-tecnico]').append(' ', this.etiquetaElegido());
+      const celda = fila.querySelector('[data-tecnico]');
+      if (a.elegida_por_cliente && this.rol === 'cliente') {
+        // El cliente abre la ficha publica de quien eligio (sin `volver`: esa ruta es solo de /reservar).
+        const enlace = Object.assign(document.createElement('a'), { href: `/tecnicos/ficha/?${new URLSearchParams({ id: a.persona.id })}`, textContent: a.persona.nombre });
+        enlace.append(Object.assign(document.createElement('span'), { className: 'visualmente-oculto', textContent: ', ver ficha' }));
+        celda.append(enlace);
+      } else celda.textContent = a.persona.nombre;
+      if (a.elegida_por_cliente) celda.append(' ', this.etiquetaElegido());
       return fila;
     }));
     // Solo el Administrador ve D6 en estados no editables con la ayuda de por que.
     const ayuda = this.panel.querySelector('[data-d6-ayuda-lectura]');
-    ayuda.hidden = !(this.rol === 'administrador');
+    ayuda.hidden = this.rol !== 'administrador';
+    ayuda.textContent = pre ? 'Asignarás el resto cuando la reserva se confirme.' : 'Solo se cambian técnicos en reservas confirmadas o en curso.';
   }
 
   etiquetaElegido() {

@@ -1,0 +1,19 @@
+---
+import LayoutApp from '../../../layouts/LayoutApp.astro';
+import EncabezadoPantalla from '../../../componentes/EncabezadoPantalla.astro';
+import Boton from '../../../componentes/Boton.astro';
+import Icono from '../../../componentes/internos/Icono.astro';
+import Tecnicos from '../../../islas/Tecnicos.astro';
+---
+
+<LayoutApp titulo="Mi ficha">
+  <EncabezadoPantalla
+    titulo="Mi ficha"
+    indice="[R3] SALA / FICHA"
+    ruta={[{ etiqueta: 'Inicio', href: '/app/' }, { etiqueta: 'Ficha' }]}
+    descripcion="Lo que ven los clientes cuando eligen quién los acompaña en su sesión."
+  >
+    <Boton slot="acciones" variante="secundario" href="#" target="_blank" rel="noopener noreferrer" data-accion="ficha-publica" hidden>Ver ficha pública<span class="visualmente-oculto"> (se abre en otra pestaña)</span><Icono nombre="external-link" /></Boton>
+  </EncabezadoPantalla>
+  <Tecnicos vista="ficha" />
+</LayoutApp>

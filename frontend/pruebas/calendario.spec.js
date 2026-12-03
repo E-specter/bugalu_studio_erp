@@ -476,7 +476,7 @@ test.describe('navegacion por rol', () => {
     await montar(page, { rol: 'personal' });
     await page.goto('/app/agenda/?fecha=2026-11-16');
     await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Agenda' })).toHaveAttribute('aria-current', 'page');
-    expect(await visibles(page)).toEqual(['Inicio', 'Agenda', 'Sesiones']); // RF-07: MIS SESIONES
+    expect(await visibles(page)).toEqual(['Inicio', 'Agenda', 'Sesiones', 'Ficha']); // RF-07: MIS SESIONES y FICHA
     await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Sesiones' })).toHaveAttribute('href', '/app/agenda/mias');
   });
 

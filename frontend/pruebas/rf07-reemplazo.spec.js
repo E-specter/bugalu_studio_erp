@@ -15,13 +15,13 @@ const TECNICOS = [
 const A1 = { id: 'a1', id_reserva: ID, persona: { id: P1, nombre: 'Luis Mora' }, funcion: F('e1', 'Ingeniería de grabación'), elegida_por_cliente: true };
 const REEMPLAZOS = { reemplazos: [{ id_personal_anterior: P1, id_personal_nuevo: P2, credito: '20.00' }] };
 
-async function montar(page, { rol = 'administrador', put } = {}) {
+async function montar(page, { rol = 'administrador', put, estado, asignaciones = [A1] } = {}) {
   await page.clock.setFixedTime(AHORA);
   await conSesion(page);
   await silenciarApi(page);
   await page.route(`${API}/perfil`, (x) => x.fulfill(perfil({ rol })));
-  await simular(page, 'GET', `/reservas/${ID}`, json(200, reserva({ especialistas: COBRADOS })));
-  await simular(page, 'GET', `/reservas/${ID}/asignaciones`, json(200, [A1]));
+  await simular(page, 'GET', `/reservas/${ID}`, json(200, reserva({ especialistas: COBRADOS, ...(estado && { estado }) })));
+  await simular(page, 'GET', `/reservas/${ID}/asignaciones`, json(200, asignaciones));
   await simular(page, 'GET', '/tecnicos', json(200, TECNICOS));
   await simular(page, 'GET', '/especialistas', json(200, [{ id: 'e1', nombre: 'Ingeniería de grabación', cobrable: true, activo: true }]));
   await simular(page, 'GET', '/asignaciones/pendientes', json(200, []));
@@ -84,4 +84,48 @@ test('el cliente ve ELEGIDO POR TI en la lectura', async ({ page }) => {
   await ver(page);
   await expect(page.locator('[data-d6]')).toContainText('Luis Mora');
   await expect(page.locator('[data-d6]').getByText('ELEGIDO POR TI')).toBeVisible();
+});
+
+// --- D6 con elegidos: pre-reserva y ficha publica ---
+test('Pre-reservada con elegidos: D6 en lectura con solo los elegidos y la ayuda al Administrador', async ({ page }) => {
+  await montar(page, { estado: 'pre_reservada', asignaciones: [A1, { ...A1, id: 'a2', persona: { id: P2, nombre: 'Eva Soto' }, elegida_por_cliente: false }] });
+  await ver(page);
+  const tabla = page.getByRole('table', { name: 'Técnicos de la reserva' });
+  await expect(tabla.getByRole('row')).toHaveCount(2);
+  await expect(tabla.getByText('Luis Mora')).toBeVisible();
+  await expect(tabla.getByText('ELEGIDO POR EL CLIENTE')).toBeVisible();
+  await expect(page.getByText('Asignarás el resto cuando la reserva se confirme.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Guardar técnicos' })).toHaveCount(0);
+  await page.screenshot({ path: 'pruebas/capturas/rf07-d6-pre-reservada-admin.png', fullPage: true });
+  await sinViolaciones(page);
+});
+
+test('Pre-reservada sin elegidos: el Administrador ve el texto de espera y el cliente no ve D6', async ({ page }) => {
+  await montar(page, { estado: 'pre_reservada', asignaciones: [] });
+  await ver(page);
+  await expect(page.getByText('Asignarás técnicos cuando la reserva se confirme.')).toBeVisible();
+  await montar(page, { rol: 'cliente', estado: 'pre_reservada', asignaciones: [] });
+  await ver(page);
+  await expect(page.getByRole('heading', { name: /D6/ })).toHaveCount(0);
+});
+
+test('Pre-reservada con elegidos: el cliente ve TU EQUIPO TÉCNICO y el nombre enlaza a la ficha publica', async ({ page }) => {
+  await montar(page, { rol: 'cliente', estado: 'pre_reservada' });
+  await ver(page);
+  await expect(page.getByRole('heading', { name: /Tu equipo técnico/ })).toBeVisible();
+  await expect(page.getByText('ELEGIDO POR TI')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Luis Mora/ })).toHaveAttribute('href', `/tecnicos/ficha/?id=${P1}`);
+  await expect(page.getByText('Asignarás el resto')).toBeHidden();
+  await page.screenshot({ path: 'pruebas/capturas/rf07-d6-pre-reservada-cliente.png', fullPage: true });
+  await sinViolaciones(page);
+});
+
+test('Confirmada: el cliente enlaza solo a los elegidos; el personal no recibe enlace', async ({ page }) => {
+  await montar(page, { rol: 'cliente', asignaciones: [A1, { ...A1, id: 'a2', persona: { id: P2, nombre: 'Eva Soto' }, elegida_por_cliente: false }] });
+  await ver(page);
+  await expect(page.getByRole('link', { name: /Luis Mora/ })).toHaveCount(1);
+  await expect(page.getByRole('link', { name: /Eva Soto/ })).toHaveCount(0);
+  await montar(page, { rol: 'personal' });
+  await ver(page);
+  await expect(page.getByRole('link', { name: /Luis Mora/ })).toHaveCount(0);
 });
