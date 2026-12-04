@@ -22,9 +22,9 @@ frontend/
 └── src/
     ├── pages/            # rutas (nombre reservado por Astro); [catalogo].astro solo en desarrollo
     ├── layouts/          # LayoutBase, LayoutPublico, LayoutApp
-    ├── componentes/      # .astro estáticos, sin JS; internos/ (Icono, MensajeError) fuera del catálogo
+    ├── componentes/      # .astro estáticos, sin JS; internos/ (Icono, MensajeError) fuera del catálogo; TarjetaOpcion.astro (variante Técnico de RF-07, [tarjeta](../07-diseno/componentes/tarjeta-opcion.md))
     ├── islas/            # .astro que registran <bugalu-*>
-    ├── servicios/        # api.js (cliente HTTP), sesion.js (Supabase Auth), aforo.js (aforo y certificado ITSE de sala, RF-03), prosa.js (limpieza en el navegador de `contenido_html`, RF-17), asesorias.js (API de RF-15), personal.js (API de RF-07: técnicos, funciones y asignaciones) y tecnicos-reserva.js (bloque TÉCNICOS del detalle de una reserva, RF-07)
+    ├── servicios/        # api.js (cliente HTTP), sesion.js (Supabase Auth), aforo.js (aforo y certificado ITSE de sala, RF-03), prosa.js (limpieza en el navegador de `contenido_html`, RF-17), asesorias.js (API de RF-15), personal.js (API de RF-07: técnicos, funciones y asignaciones) y tecnicos-reserva.js (bloque TÉCNICOS del detalle de una reserva y elección de técnico al reservar, RF-07), tecnicos-publicos.js (API pública de técnicos: disponibles y ficha, RF-07) y foto-perfil.js (panel de foto de perfil de las islas Profesional y Tecnicos)
     ├── estilos/          # tokens.css, base.css
     └── assets/           # logotipo en SVG
 ```
@@ -35,7 +35,7 @@ frontend/
 |---|---|
 | Calendario de sala: reserva y agenda (`<bugalu-calendario>`) | [RF-02](../03-requerimientos/RF-02.md), [RF-03](../03-requerimientos/RF-03.md), [RF-04](../03-requerimientos/RF-04.md) |
 | Agenda de asesoría: calendario en modo `asesoria` (`<bugalu-calendario modo="asesoria">`, [calendario](../07-diseno/componentes/calendario.md#modos)) | [RF-15](../03-requerimientos/RF-15.md) |
-| Directorio de profesionales y perfil público (`<bugalu-directorio vista="lista\|perfil">`, `islas/Directorio.astro`) | [RF-15](../03-requerimientos/RF-15.md) |
+| Directorio de profesionales y perfil público (`<bugalu-directorio vista="lista\|perfil">`, `islas/Directorio.astro`); con `vista="tecnico"`, la ficha pública de un técnico de sala en `/tecnicos/ficha/` | [RF-15](../03-requerimientos/RF-15.md), [RF-07](../03-requerimientos/RF-07.md) |
 | Ficha y horarios del profesional (`<bugalu-profesional vista="ficha\|horarios">`, `islas/Profesional.astro`) | [RF-15](../03-requerimientos/RF-15.md) |
 | Profesionales, especialidades y precios del Administrador (`<bugalu-profesionales vista="lista\|especialidades">`, `islas/Profesionales.astro`) | [RF-15](../03-requerimientos/RF-15.md) |
 | Registro de pago con captura (`<bugalu-pago>`, `islas/Pago.astro`, [spec](../07-diseno/pantallas/RF-05-registrar-pago.md); suma el resumen legal de pago) | [RF-05](../03-requerimientos/RF-05.md), [RF-11](../03-requerimientos/RF-11.md), [RF-17](../03-requerimientos/RF-17.md) |
@@ -55,7 +55,7 @@ frontend/
 | Aceptación de textos pendientes tras registrarse o ingresar (`<bugalu-aceptacion>`, `islas/Aceptacion.astro`, `/acceso/textos?volver=`; `<bugalu-acceso>` pasa por ahí y `LayoutApp` avisa; piezas en `servicios/aceptaciones.js`, `resumen-legal.js` y `perfil-datos.js`) | [RF-17](../03-requerimientos/RF-17.md) |
 | Texto legal público por versión (`<bugalu-texto-legal tipo="…">`, `islas/TextoLegal.astro`, páginas `/legal/` y `/legal/{slug}/?version=`; pinta `contenido_html` saneado por el backend y lo vuelve a limpiar en el navegador; sin JS, el contacto del estudio) y textos del Administrador (`<bugalu-textos-legales vista="lista\|publicar\|ver">`, `islas/TextosLegales.astro`, sobre `IslaGestion`; rutas `/app/textos`, `/app/textos/ver?tipo=&version=` (`pages/app/textos/ver.astro`) y `/app/textos/publicar?tipo=`; consumo en `servicios/textos-legales.js` y `servicios/prosa.js`). La [spec](../07-diseno/pantallas/RF-17-textos-legales.md) también amplía el filtro `?documento=repetido` de `<bugalu-solicitudes>` y su ficha de persona (U1 con modalidad, documento, domicilio, redes e integrantes; U3 textos aceptados con `aceptacionesDe(id)` y la pieza compartida `servicios/historial-aceptaciones.js`, que usa también `<bugalu-privacidad>`) | [RF-17](../03-requerimientos/RF-17.md) |
 | Alta de una función (especialista) desde tarifas (página `/app/tarifas/especialista/nueva`; el alta solo fija los montos por defecto y los reales pasan por `<bugalu-cambio-sensible>`) | [RF-07](../03-requerimientos/RF-07.md), [RF-20](../03-requerimientos/RF-20.md) |
-| Técnicos y sus funciones del Administrador (`<bugalu-tecnicos vista="lista\|funciones">`, `islas/Tecnicos.astro`, páginas `/app/usuarios/tecnicos` y `/app/usuarios/funciones`; `vista="funciones"` edita las funciones de una persona) | [RF-07](../03-requerimientos/RF-07.md) |
+| Técnicos y sus funciones del Administrador (`<bugalu-tecnicos vista="lista\|funciones">`, `islas/Tecnicos.astro`, páginas `/app/usuarios/tecnicos` y `/app/usuarios/funciones`; `vista="funciones"` edita las funciones de una persona; `vista="ficha"` edita la ficha propia del técnico en `/app/ficha-tecnico`: presentación, trabajos y foto) | [RF-07](../03-requerimientos/RF-07.md) |
 | Sesiones del técnico, sesiones sin técnico del Administrador y aviso de la agenda de sala (`<bugalu-asignaciones vista="mias\|pendientes\|aviso">`, `islas/Asignaciones.astro`, páginas `/app/agenda/mias` y `/app/agenda/sin-tecnico`) | [RF-07](../03-requerimientos/RF-07.md) |
 | Aviso descartable (`<bugalu-aviso>`) | Transversal ([aviso](../07-diseno/componentes/aviso.md)) |
 | Carga de entregables y capturas (`<bugalu-carga-archivos>`, `islas/CargaArchivos.astro`; primero la variante `captura`, dentro de `<bugalu-pago>`) | [RF-05](../03-requerimientos/RF-05.md), [RF-09](../03-requerimientos/RF-09.md) |

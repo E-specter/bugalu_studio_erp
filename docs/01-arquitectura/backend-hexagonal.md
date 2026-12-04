@@ -37,7 +37,7 @@ backend/
 ├── pyproject.toml
 ├── src/bugalu/
 │   ├── main.py                     # composición de la app y registro de routers
-│   ├── compartido/                 # kernel compartido: errores, tipos base, eventos, configuración
+│   ├── compartido/                 # kernel compartido: errores, tipos base, eventos, configuración; fotos de perfil (foto.py, almacen_fotos.py, RF-07)
 │   └── modulos/
 │       └── reservas/               # un módulo por contexto (ver tabla de módulos)
 │           ├── dominio/

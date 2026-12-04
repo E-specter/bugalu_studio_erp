@@ -2,6 +2,8 @@
 
 ## 2026-12-03
 
+- **RF-07 Asignar personal técnico a sala, etapa B (implementada; C pendiente):** el cliente elige técnico al simular y reservar, con su adicional por excelencia fijo en el precio y el técnico reservado desde la pre-reserva. Ficha pública del técnico (presentación, trabajos y foto) editable por él o por el Administrador. Reemplazo o baja de un técnico elegido con confirmación, rebaja del saldo o crédito `cambio_tecnico` (nunca más de lo pagado) y aviso al cliente. Migraciones `20270102100000` a `20270102180000`. Backend 34fd554, adb9230, 4760937, 2028740, d760942, 2a577ec, fd16f01; frontend 9f51a7a, eada1a1, bb7fd1b; specs a7d7d66. Auditoría en `docs/superpowers/auditorias/2026-12-03-rf07.md`. Contrato y tareas en `docs/03-requerimientos/RF-07.md`.
+
 - **RF-07 Asignar personal técnico a sala, etapa A (implementada; B y C pendientes):** funciones cobrables y no cobrables en el catálogo (nombre único sin distinguir mayúsculas ni tildes), técnicos con de 0 a 10 funciones y asignación de uno o más técnicos a una sesión confirmada o en curso sin choques (con el margen de 30 min y las asesorías de la persona). Avisos con `.ics` al técnico al asignarlo, cambiarlo o quitarlo; alertas de sesiones sin técnico; "Mis sesiones" para el técnico. Migraciones `20270101100000` a `20270101140000`. Backend 82743d2, 91a6fd8, f4079a8; frontend 9802652, f553053 (pruebas reales); specs 0858fcb. Auditoría en `docs/superpowers/auditorias/2026-12-03-rf07.md`. Contrato y tareas en `docs/03-requerimientos/RF-07.md`.
 
 ## 2026-11-19

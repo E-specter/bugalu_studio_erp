@@ -32,3 +32,31 @@ Migraciones `20270101100000_rf07a_tecnicos_y_asignacion` a `20270101140000_rf07a
 - `public.asignaciones_de_reserva(id)` (`security definer`, `authenticated`): la única vía del cliente, con nombre y función.
 - `public.avisar_asignacion(...)` (interna; sin acceso para `anon` ni `authenticated`): encola `asignacion_creada`, `asignacion_cambiada` o `asignacion_quitada` en `notificacion`.
 
+## Etapa B: elegir técnico, adicional y reemplazo
+
+Migraciones `20270102100000_rf07b_elegir_tecnico` a `20270102180000_rf07b_retencion_conserva_al_heredero` ([RF-07](../03-requerimientos/RF-07.md), etapa B y precisiones 1 a 9).
+
+| Tabla | Campos clave | Relaciones |
+|---|---|---|
+| `tecnico_ficha` | `id`, `presentacion` (≤ 600), `trabajos` (jsonb, validados por `trabajos_validos`), `foto_ruta`, `adicional_fijo` y `adicional_30` (≥ 0) | `id` → usuario (cascada). Lectura para `authenticated`; la API solo escribe presentación, trabajos y foto. El adicional no se edita por la ficha: lo fija el Administrador por RF-20 (`recurso: "tecnico"`) |
+| `asignacion_sesion` (etapa B) | Columnas nuevas `elegida_por_cliente` (boolean), `adicional_cobrado` (≥ 0, monto de la línea del adicional en la reserva), `concepto_precio` (concepto de esa línea, para no depender del nombre del técnico) | Misma exclusión por persona que la etapa A |
+| `asignacion_retenida` | `id_reserva`, `id_personal`, `id_especialista`, `concepto_precio`, `adicional_cobrado`; `unique (id_reserva, id_personal)` | Guarda al elegido o heredero retenido por una cancelación del estudio para reasignarlo o descontarlo al reprogramar. Sin acceso para `anon` ni `authenticated` (`revoke all`) |
+
+**Bucket** `tecnicos` (público, JPG, PNG o WebP de hasta 2 MB): el propio técnico o el Administrador escriben su foto (`gestiona_foto_de_tecnico`); solo la foto vigente se lee (`es_foto_vigente_de_tecnico`).
+
+**Funciones principales:**
+
+- `public.asignar_tecnicos_elegidos(id_reserva, tecnicos jsonb)` (`authenticated`): asigna a la pre-reserva los técnicos que eligió el cliente, cada uno con su adicional fijado al reservar; el técnico queda reservado desde ese momento.
+- `public.reemplazar_asignaciones(id_reserva, asignaciones jsonb, confirmar_reemplazo)`: si reemplaza o quita a un elegido sin `confirmar_reemplazo`, responde 428 `confirmacion_requerida` con `reemplazos`; con confirmación, aplica el cambio, descuenta o acredita el adicional y avisa.
+- `public.descontar_linea_de_adicional(...)` (interna): rebaja la línea del adicional con la diferencia (decisión 8).
+- `public.tecnicos_disponibles(id_especialista, inicio, fin)` (`anon`, `authenticated`): técnicos libres de una función en un tramo, para `GET /tecnicos/disponibles`.
+- `public.ficha_tecnico(id)` (`anon`, `authenticated`): ficha pública, sin contacto; 404 si no tiene funciones cobrables.
+
+**Invariante del adicional** (precisiones 8 y 9 de RF-07):
+
+- `precio.total` coincide con el total de la reserva en todos los caminos (elegir, reemplazar, quitar, cambiar de función, reprogramar, cancelar, caducar y la baja del personal).
+- El reemplazo nunca sube el total: la línea del nuevo técnico se limita al monto de la anterior.
+- La diferencia de adicional (con IGV) rebaja primero las cuotas pendientes; solo lo ya pagado que exceda el nuevo total pasa a crédito `cambio_tecnico`. Nunca se acredita más de lo pagado.
+- Cada adicional se cobra o se compensa una sola vez: `pagado_neto` resta lo ya acreditado como `cambio_tecnico`, así que reprogramar, cancelar o devolver después no lo repiten.
+- Un técnico con línea de adicional no cambia de función (409 `funcion_con_linea`): se quita y se vuelve a añadir.
+

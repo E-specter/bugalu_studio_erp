@@ -46,6 +46,9 @@ Todos usan cabecera, etiqueta y título (el asunto), saludo, cuerpo, botón y pi
 | `asignacion_creada` | Técnico | Cuenta | SESIÓN | Párrafos y tabla | Ver la sesión → detalle | `REQUEST` |
 | `asignacion_cambiada` | Técnico | Cuenta | SESIÓN | Párrafo y tabla | Ver la sesión → detalle | `REQUEST` (reemplaza) |
 | `asignacion_quitada` | Técnico | Cuenta | SESIÓN | Párrafo y tabla | Ver mis sesiones → `{url}/app/agenda/mias` | `CANCEL` |
+| `tecnico_reemplazado` | Cliente | Cuenta | RESERVA | Párrafo y tabla | Ver mi reserva → `{url}/app/reservas/detalle?id={id_reserva}` | No |
+
+- `tecnico_reemplazado` (RF-07 etapa B): sale cuando el Administrador guarda el reemplazo de un técnico que eligió el cliente, y también cuando un técnico elegido deja el personal. Sin evento.
 
 - Asuntos de las filas nuevas de asesoría y recordatorio ([RF-15-correos](../pantallas/RF-15-correos.md)): `asesoria_realizada` «Tu constancia de asistencia · {folio}»; `recordatorio_asesoria` «Recordatorio: asesoría del {D MMM} a las {HH:mm}»; `recordatorio_reserva` «Recordatorio: tu sesión del {D MMM} a las {HH:mm}».
 - Asuntos de las filas de asignación ([RF-07-correos](../pantallas/RF-07-correos.md)): `asignacion_creada` «Nueva sesión: {fecha}, {HH:mm} · {función}»; `asignacion_cambiada` «Sesión {folio}: {cambió tu función | nuevo horario}»; `asignacion_quitada` «Sesión {folio}: ya no estás asignado».
