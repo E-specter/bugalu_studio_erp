@@ -31,7 +31,9 @@ const principal = { codigo: 'S1', titulo: 'Equipos' };
           <form novalidate method="post" class="gestion-formulario" data-form data-accion="guardar">
             <p class="gestion-ayuda">Marca lo que quieres tener listo en la sala. Los incluidos no suman al precio; los de alquiler se suman y quedan apartados para ti.</p>
             <div class="stack-grupos" data-grupos aria-busy="true"><p class="reservas-nota">Cargando stack…</p></div>
-            <div data-pie-s1><Boton tipo="submit" data-envio data-guardar>Guardar stack</Boton></div>
+            <div data-pie-s1>
+              <div data-a-pedido hidden><Casilla nombre="a_pedido_del_cliente" etiqueta="A pedido del cliente" detalle="Se aplica la política de cancelación a lo que quites." /></div>
+              <Boton tipo="submit" data-envio data-guardar>Guardar stack</Boton></div>
           </form>
           <div data-confirmacion hidden></div>
         </Panel>
@@ -194,6 +196,7 @@ const principal = { codigo: 'S1', titulo: 'Equipos' };
       this.cabecera();
       this.querySelector('[data-s2-texto]').textContent = S2[this.actor] ?? S2.cliente;
       const cliente = this.actor === 'cliente';
+      this.querySelector('[data-a-pedido]').hidden = this.actor !== 'administrador';
       this.querySelector('[data-s2-condiciones]').hidden = !cliente;
       const plazo = cliente ? plazoCliente(r) : null;
       const caja = this.querySelector('[data-s2-plazo]');
@@ -343,12 +346,15 @@ const principal = { codigo: 'S1', titulo: 'Equipos' };
       const equipos = this.seleccion();
       if (equipos.length === this.original.size && equipos.every((id) => this.original.has(id))) return void this.avisoS1('informacion', 'Tu stack ya es este. No hay nada que guardar.');
       this.pedido = equipos;
-      this.enviar(this.querySelector('[data-guardar]'), 'Revisando…', () => guardarStack(this.r.id, { equipos }), (resultado) => this.exito(null), true);
+      // Solo el Administrador manda la casilla; para los demás el campo no existe.
+      this.aPedido = this.actor === 'administrador' ? this.querySelector('[name="a_pedido_del_cliente"]').checked : null;
+      const extra = this.aPedido === null ? {} : { a_pedido_del_cliente: this.aPedido };
+      this.enviar(this.querySelector('[data-guardar]'), 'Revisando…', () => guardarStack(this.r.id, { equipos, ...extra }), (resultado) => this.exito(null), true);
     }
 
     confirmar() {
       const { nivel } = this.detalles ?? {};
-      const cuerpo = { equipos: this.pedido, confirmar: true, ...(nivel && { nivel_esperado: nivel }) };
+      const cuerpo = { equipos: this.pedido, confirmar: true, ...(this.aPedido !== null && { a_pedido_del_cliente: this.aPedido }), ...(nivel && { nivel_esperado: nivel }) };
       this.enviar(this.querySelector('[data-confirmacion] button[type="submit"]'), 'Guardando…', () => guardarStack(this.r.id, cuerpo), () => this.exito(this.detalles), true);
     }
 
@@ -521,7 +527,8 @@ const principal = { codigo: 'S1', titulo: 'Equipos' };
       const d = (this.detalles = { agregados: [], quitados: [], cuota: null, nivel: null, ...detalles });
       const caja = this.querySelector('[data-confirmacion]');
       const nodo = this.querySelector('template[data-plantilla="confirmar"]').content.cloneNode(true);
-      const cliente = this.actor === 'cliente';
+      // Retiene como el cliente: el cliente mismo, o el Administrador con "A pedido del cliente".
+      const cliente = this.actor === 'cliente' || this.aPedido === true;
       const fila = (...celdas) => {
         const tr = document.createElement('tr');
         celdas.forEach(([texto, numerica], i) => {
