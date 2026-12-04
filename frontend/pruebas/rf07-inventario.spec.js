@@ -282,7 +282,7 @@ test('ficha: E1 guarda con PATCH y avisa; 422 va bajo el campo', async ({ page }
 
 test('ficha: nombre con " (3)" se rechaza en el cliente y el 422 del servidor va bajo el nombre', async ({ page }) => {
   await base(page);
-  const parches = await simular(page, 'PATCH', `/equipos/${Q1}`, json(422, { error: { codigo: 'datos_invalidos', mensaje: 'x', detalles: { campo: 'nombre' } } }));
+  const parches = await simular(page, 'PATCH', `/equipos/${Q1}`, json(422, { error: { codigo: 'datos_invalidos', mensaje: 'El nombre no puede terminar en un número entre paréntesis.', detalles: { campo: 'nombre' } } }));
   await page.goto(`/app/tarifas/equipo?id=${Q1}`);
   await page.getByLabel('Nombre').fill('Shure SM7B (3)');
   await page.getByRole('button', { name: 'Guardar equipo' }).click();
@@ -339,20 +339,44 @@ test('E2: quitar el alquiler envia los dos montos en cero', async ({ page }) => 
   await expect(page.getByText('El servicio no responde')).toBeVisible();
 });
 
-test('E3: cambia el estado con PATCH, avisa; 428 explica sin cambiar; el mismo estado no envia', async ({ page }) => {
+const RESERVAS = [{ id: '11111111-1111-4111-8111-111111111111', folio: 'BG-2026-0112', inicio: '2026-12-18T15:00:00-05:00', cliente: { nombre: 'Ana Pérez' }, alquiler: { monto: '30.00' } }, { id: '22222222-2222-4222-8222-222222222222', folio: 'BG-2026-0120', inicio: '2026-12-20T10:00:00-05:00', cliente: 'Luis Mora', alquiler: null }];
+
+test('E3 (C2): cambia el estado; el 428 abre CONFIRMAR CAMBIO DE ESTADO; Volver; reenvía con confirmar_estado y lista "Resolver en"', async ({ page }) => {
+  const consola = vigilarConsola(page);
   await base(page);
-  let n = 0;
-  const parches = await simular(page, 'PATCH', `/equipos/${Q1}`, (r) => r.fulfill(++n === 1 ? json(428, { error: { codigo: 'confirmacion_requerida', mensaje: 'x', detalles: { reservas: [] } } }) : json(200, E({ estado: 'en_reparacion' }))));
+  const parches = await simular(page, 'PATCH', `/equipos/${Q1}`, (r) => r.fulfill(r.request().postDataJSON().confirmar_estado ? json(200, E({ estado: 'en_reparacion', reservas_por_resolver: 2 })) : json(428, { error: { codigo: 'confirmacion_requerida', mensaje: 'x', detalles: { reservas: RESERVAS } } })));
   await page.goto(`/app/tarifas/equipo?id=${Q1}`);
   await page.getByRole('button', { name: 'Cambiar estado' }).click();
   await expect(page.getByText('Ya está en ese estado. No hay nada que cambiar.')).toBeVisible();
   expect(parches).toHaveLength(0);
   await page.getByLabel('En reparación').check();
   await page.getByRole('button', { name: 'Cambiar estado' }).click();
-  await expect(page.getByText('Este equipo sigue en reservas futuras')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'CONFIRMAR CAMBIO DE ESTADO' })).toBeFocused();
+  const panel = page.locator('[data-estado-confirmacion]');
+  await expect(panel.getByRole('row', { name: /BG-2026-0112/ })).toContainText('Ana Pérez');
+  await expect(panel.getByRole('row', { name: /BG-2026-0112/ })).toContainText('S/ 30,00');
+  await expect(panel.getByRole('row', { name: /BG-2026-0120/ })).toContainText('Incluido');
+  await expect(panel.getByRole('button', { name: 'Pasar a en reparación' })).toBeVisible();
+  await page.screenshot({ path: 'pruebas/capturas/rf07-estado-confirmar-1440.png', fullPage: true });
+  await sinViolaciones(page);
+  await panel.getByRole('button', { name: 'Volver' }).click();
+  await expect(page.getByRole('button', { name: 'Cambiar estado' })).toBeFocused();
   await page.getByRole('button', { name: 'Cambiar estado' }).click();
+  await panel.getByRole('button', { name: 'Pasar a en reparación' }).click();
   await expect(page.getByText('Shure SM7B pasó a en reparación.')).toBeVisible();
-  expect(parches[0].cuerpo).toEqual({ estado: 'en_reparacion' });
+  await expect(page.getByRole('link', { name: 'Resolver en BG-2026-0112' })).toHaveAttribute('href', `/app/reservas/stack?id=${RESERVAS[0].id}#no-disponibles`);
+  await expect(page.getByRole('link', { name: 'Resolver en BG-2026-0120' })).toBeVisible();
+  expect(parches.map((p) => p.cuerpo)).toEqual([{ estado: 'en_reparacion' }, { estado: 'en_reparacion' }, { estado: 'en_reparacion', confirmar_estado: true }]);
+  expect(consola).toEqual([]);
+});
+
+test('E3: sin reservas que lo lleven guarda en un paso', async ({ page }) => {
+  await base(page);
+  await simular(page, 'PATCH', `/equipos/${Q1}`, json(200, E({ estado: 'baja' })));
+  await page.goto(`/app/tarifas/equipo?id=${Q1}`);
+  await page.getByLabel('De baja').check();
+  await page.getByRole('button', { name: 'Cambiar estado' }).click();
+  await expect(page.getByText('Shure SM7B pasó a de baja.')).toBeVisible();
 });
 
 test('E4: foto subida, quitada y errores 413 y 422', async ({ page }) => {

@@ -208,6 +208,7 @@ test.describe('reprogramar', () => {
         await principal(page).click();
       }
       await expect(page.locator('[data-avisos] .aviso')).toContainText(texto);
+      if (codigo === 'equipo_no_disponible') await expect(page.locator('[data-avisos] .aviso').getByRole('link', { name: /Cambiar mi stack|Ajustar stack/ })).toHaveAttribute('href', /\/app\/reservas\/stack\?id=/);
       await expect(r2(page)).toHaveCount(0);
       await expect(page.getByRole('heading', { name: /R1\s*Elige el nuevo horario/ })).toBeFocused();
       await expect(principal(page)).toHaveAttribute('aria-disabled', 'true');
