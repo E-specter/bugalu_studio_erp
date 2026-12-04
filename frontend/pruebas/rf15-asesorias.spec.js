@@ -235,7 +235,7 @@ test('perfil: el calendario de asesoria teclado: sin paradas en la cuadricula', 
 });
 
 // ---------- Ficha del profesional ----------
-async function ficha(page, { prof = json(200, { ...PROF, publicado: false, activo: false, duraciones: [] }) } = {}) {
+async function ficha(page, { prof = json(200, { ...PROF, publicado: false, activo: false, duraciones: [], requisitos: { activo: false, rol: true, especialidad_activa: true, precio: false } }) } = {}) {
   await hoy(page);
   await comoProfesional(page);
   await simular(page, 'GET', '/especialidades-asesoria', json(200, ESPS));
@@ -251,8 +251,14 @@ for (const t of tamanos) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/ficha pública/i);
     await expect(page.getByLabel('Nombre artístico')).toHaveValue('Ana Beat');
     await expect(page.getByLabel('Producción')).toBeChecked();
-    await expect(dice(page, 'Tu perfil aún no es público. Falta: que el Administrador active tu perfil, que el Administrador fije tus precios.')).toBeVisible();
-    await expect(dice(page, 'SIN PUBLICAR')).toBeVisible();
+    // F5 PUBLICACIÓN (RF-15-ficha): resumen y lista de requisitos; el aviso "Falta: ..." ya no existe.
+    const f5 = page.getByRole('region', { name: /PUBLICACI[ÓO]N/i });
+    await expect(f5.getByText('Sin publicar: faltan 2 de 4.')).toBeVisible();
+    await expect(f5.getByRole('listitem')).toHaveCount(4);
+    await expect(f5.getByRole('listitem').nth(0)).toContainText(/PENDIENTE/i);
+    await expect(f5.getByRole('listitem').nth(1)).toContainText(/CUMPLIDO/i);
+    await expect(f5.getByRole('listitem').nth(3)).toContainText(/PENDIENTE/i);
+    await expect(page.locator('body')).not.toContainText('Falta: que');
     await expect(dice(page, 'No ofreces asesorías de 1 h')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Ver mi perfil público' })).toBeHidden();
     await expect(page.getByRole('link', { name: 'Ficha' }).first()).toBeVisible();
@@ -755,11 +761,15 @@ test('admin ficha: sin precios cambiados un 428 abre la misma revision', async (
 
 test('admin ficha: activar sin precio queda sin publicar; 404 y 403', async ({ page }) => {
   await admin(page);
-  await simular(page, 'GET', '/profesionales/p1', json(200, { ...PROF, activo: true, publicado: false, duraciones: [], especialidades: [] }));
+  await simular(page, 'GET', '/profesionales/p1', json(200, { ...PROF, activo: true, publicado: false, duraciones: [], especialidades: [], requisitos: { activo: true, rol: true, especialidad_activa: false, precio: false } }));
   await simular(page, 'GET', '/especialidades-asesoria', json(200, ESPS));
   await simular(page, 'GET', '/impuestos', IMPUESTOS);
   await page.goto('/app/asesorias/profesional?id=p1');
-  await expect(dice(page, 'El perfil de Ana Beat aún no es público. Falta: que elija al menos una especialidad, fijar sus precios.')).toBeVisible();
+  const f5 = page.getByRole('region', { name: /PUBLICACI[ÓO]N/i });
+  await expect(f5.getByText('Sin publicar: faltan 2 de 4.')).toBeVisible();
+  await expect(f5.getByRole('link', { name: 'Elegir especialidades' })).toBeVisible();
+  await expect(f5.getByRole('link', { name: 'Fijar precios en Estado y precios' })).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('Falta: que');
   await page.goto('/app/asesorias/profesional');
   await expect(dice(page, 'No encontramos a este profesional.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Volver a profesionales' }).last()).toHaveAttribute('href', '/app/asesorias/');
