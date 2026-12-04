@@ -13,7 +13,7 @@ depende_de: [RF-04, RF-02, RF-03, RF-01, ADR-009, flujo-registrar-reserva, disen
 | Actores | Visitante (crea su cuenta o inicia sesión en el paso 03) y Artista/Cliente |
 | Estructura | Flujo ([flujo por pasos](../patrones/flujo-por-pasos.md)), [flujo de dominio](../../02-dominio/flujos/registrar-reserva.md) |
 | Ruta | `/reservar` → `/reservar/servicio` → (sin sesión: `/acceso?volver=`) → `/reservar/confirmar` → `/reservar/listo?id=` |
-| URL | `fecha`, `vista`, `sala`, `inicio` (ISO con zona), `duracion` (minutos), `servicio` (id), `esp` (ids separados por comas), `id`, `aviso` (`cuenta-creada`) |
+| URL | `fecha`, `vista`, `sala`, `inicio` (ISO con zona), `duracion` (minutos), `servicio` (id), `esp` (ids separados por comas), `proy` (id, ampliación RF-08), `id`, `aviso` (`cuenta-creada`) |
 | Isla | [`<bugalu-calendario modo="reserva">`](../componentes/calendario.md), `<bugalu-reserva paso="horario\|servicio\|confirmar\|listo">`; el paso 03 es `<bugalu-acceso>` del [acceso](RF-01-acceso.md) |
 
 **Decisión del brief:** no hay borrador en el servidor. Lo elegido viaja en la consulta de la URL de cada paso ([flujo por pasos](../patrones/flujo-por-pasos.md#reglas), regla 1) y se guarda solo al confirmar: recargar, volver o compartir el enlace conserva la elección. Si a un paso le falta un dato de uno anterior, la isla va (`location.replace`) al primer paso incompleto.
@@ -119,6 +119,23 @@ Dato: `GET /salas` → la `Sala` de `sala` (o la única): `aforo` e `itse.certif
 
 Accesibilidad: es una fila más del `<dl>` (`<dt>` AFORO); ITSE va en `<abbr title="Inspección Técnica de Seguridad en Edificaciones">`. Sin icono ni color como único portador. En 390 la fila se apila como las demás de R1.
 
+## Ampliación RF-08: proyecto de la reserva
+
+Ampliada por [RF-08](../../03-requerimientos/RF-08.md) (decisión 1, CA-07). El cliente puede vincular la sesión a uno de sus proyectos `activo` ([ficha del proyecto](RF-08-ficha.md)). Opcional: no cambia precio, cuotas ni pagos.
+
+| Dónde | Forma y texto |
+|---|---|
+| Dato | `GET /proyectos?estado=activo` → `[ProyectoResumen]` (el cliente solo recibe los suyos). Envío: `POST /reservas` suma `id_proyecto?`; Listo lee `Reserva.proyecto` `{id, folio, nombre}` |
+| URL | `proy` (id). La ficha del proyecto enlaza a `/reservar?proy={id}` ("Reservar sala para este proyecto") y cada paso lo conserva como los demás datos; cambiar el campo lo reescribe con `replaceState` |
+| 04, `R3 DETALLE`, antes de QUÉ NECESITAS | PROYECTO ([campo](../componentes/campo.md) Selector, opcional): "Sin proyecto" (por defecto) y "{folio} · {nombre}" por cada activo; con `proy` válido, ese marcado. Ayuda: "Opcional. Vincula esta sesión a uno de tus proyectos activos. No cambia el precio." Sin proyectos activos, el campo no se pinta |
+| 01 y 02, resumen `TU RESERVA` | Con `proy` válido, fila PROYECTO "{folio} · {nombre}" tras SERVICIO |
+| 05, `L1 RESERVA {folio}` | Con `Reserva.proyecto`, fila PROYECTO: "{folio} · {nombre}" como enlace a `/app/proyectos/detalle?id=` |
+| Cargando · error al cargar | "Cargando tus proyectos…" en el campo · bajo el campo: "No pudimos cargar tus proyectos. Puedes confirmar sin proyecto; el estudio puede vincularla después." Confirmar no se bloquea |
+| `proy` que no está entre los activos | Se descarta (`replaceState`) y, en 04, ayuda bajo el campo: "Ese proyecto ya no está activo. Elige otro o reserva sin proyecto." |
+| 422 `proyecto_no_valido` al confirmar | Aviso Error arriba "Ese proyecto ya no está activo. Elige otro o reserva sin proyecto; lo demás se conserva." La lista se recarga, el campo vuelve a "Sin proyecto" y el foco va al aviso, con enlace a PROYECTO |
+
+Accesibilidad: `<label>` visible PROYECTO y ayuda con `aria-describedby`; el `<select>` nativo no cambia de contexto al elegir. En 390, a ancho completo con `medida-control-tactil`.
+
 ## Pendientes
 
 - **leader:** el paso 2 de Listo ("registra tu comprobante") llega con [RF-05](../../03-requerimientos/RF-05.md); hasta entonces ninguna reserva puede detener su caducidad.
@@ -127,3 +144,4 @@ Accesibilidad: es una fila más del `<dl>` (`<dt>` AFORO); ITSE va en `<abbr tit
 - **Ampliada por RF-07 B:** QUIÉN TE ACOMPAÑA en el paso 02 (Cualquiera o un técnico libre con su adicional), `tec` en la URL, ELEGIDO POR TI en R1 y el resumen, y los 409 `personal_ocupado` / 422 `funcion_no_admitida` ([elegir técnico](RF-07-elegir-tecnico.md)).
 - **Ampliada por RF-07:** ESPECIALISTAS del paso 02 solo ofrece funciones con `cobrable` verdadero, si `GET /especialistas` no las filtra ya ([funciones](RF-07-funciones.md#preguntas)).
 - **Ampliada por RF-07 C:** sección EQUIPOS en el paso 02 (incluidos y con alquiler), `eq` en la URL, fila EQUIPOS en R1 y el resumen, línea "Alquiler de {nombre}" en el precio y 409 `equipo_no_disponible` ([elegir equipos](RF-07-elegir-equipos.md)).
+- **Ampliada por RF-08:** PROYECTO opcional en `R3 DETALLE`, `proy` en la URL, fila PROYECTO en el resumen y en Listo, y 422 `proyecto_no_valido` ([ampliación RF-08](#ampliación-rf-08-proyecto-de-la-reserva)).
