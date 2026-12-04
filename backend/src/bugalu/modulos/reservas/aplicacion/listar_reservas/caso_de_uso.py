@@ -22,9 +22,11 @@ class ListarReservas:
         """Un rango de hasta 42 dias o, solo el administrador, los filtros de RF-08 sin rango."""
         if not await self._reservas.es_personal():
             raise SinPermiso("Solo el personal o un administrador lista reservas.")
-        if desde is None and hasta is None and (id_cliente or sin_proyecto):
-            if not await self._reservas.es_administrador():
-                raise SinPermiso("Solo un administrador lista reservas sin rango.")
+        filtra = bool(id_cliente or sin_proyecto)
+        if filtra and not await self._reservas.es_administrador():
+            raise SinPermiso("Solo un administrador filtra reservas por cliente o proyecto.")
+        if desde is None and hasta is None and filtra:
+            pass
         elif desde is None or hasta is None:
             raise DatosInvalidos(
                 "Indica `desde` y `hasta`.", {"campo": "desde" if desde is None else "hasta"}
