@@ -36,6 +36,9 @@ Figma usa dos sistemas: glifos de texto como marcadores en las pantallas del `er
 | Horario cerrado ([calendario](../componentes/calendario.md)) | `lock` |
 | Información / pendiente / error | `info` / `clock` / `alert-triangle` |
 | Condición de contraseña pendiente / cumplida ([medidor](../componentes/campo.md#medidor-de-robustez)) | `circle` / `check-circle` |
+| Requisito cumplido / pendiente (RF-15 F5, publicación del profesional) | `check-circle` / `circle` |
+| Proyectos (destino de navegación, RF-08) | `audio-waveform` |
+| Mover fila de una lista repetible: Subir / Bajar ([formularios](../patrones/formularios.md#composición), RF-08) | `arrow-up` / `arrow-down` |
 | Solicitudes de acceso / usuarios (destinos del Administrador) | `user-plus` / `users` |
 | Ficha del profesional (destino del profesional, RF-15) | `id-card` |
 | Asesorías (destino del Administrador, RF-15) | `messages-square` |

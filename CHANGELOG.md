@@ -2,6 +2,10 @@
 
 ## 2026-12-04
 
+- **RF-08 Ficha de proyecto musical (implementada; auditoría pendiente, RF en `aprobado`):** proyectos con folio `P-AAAA-NNNNN` y estado `propuesto`/`activo`/`rechazado`; el cliente propone el suyo y el Administrador lo acepta o lo rechaza con motivo; fases configurables con plantilla, temas con avance por fase, rondas de corrección por RF-20 (cambio sensible) y reservas vinculadas al proyecto. Migraciones `20270106100000` a `20270106140000`. Migración 1263c73, pruebas pgTAP 2dbc83e, backend c061e53, avisos 2b95128, frontend 2319e3e. Contrato y precisiones en `docs/03-requerimientos/RF-08.md`; modelo en `docs/01-arquitectura/modelo-datos-proyectos.md`.
+
+- **RF-15 F5 Requisitos de publicación (implementado: 39396b2, 79fde7d; auditoría aprobada 289ac45):** `Profesional` suma `requisitos: {activo, rol, especialidad_activa, precio}`, y F5 PUBLICACIÓN muestra cada requisito cumplido o pendiente, por texto, con el camino para resolverlo. Precisión 10 en `docs/03-requerimientos/RF-15.md`.
+
 - **RF-07 Asignar personal técnico a sala, etapa C (en curso; C1 aprobada, C2 en auditoría ronda 2):** inventario de equipos del Administrador con alquiler opcional, stack al reservar con exclusión por equipo y margen de 30 min, cambios del stack hasta 24 h antes con cuota adicional que vence, sustitución de equipos dañados, cambio de estado con confirmación y retención a pedido del cliente. Migraciones `20270103100000` a `20270103140000` (C1) y `20270104100000` a `20270104150000` (C2). Backend 64909ef, bf68131, c9cdb28, 3dfc388, 16d361b; frontend aa67b34, 03d5d23, c278078, 2017bba, 575e476, 1a8ac83, 601342e. Especificaciones y precisiones en `docs/03-requerimientos/RF-07.md`; auditoría en `docs/superpowers/auditorias/2026-12-03-rf07.md`. El RF queda `aprobado` hasta aprobar la auditoría de C2.
 
 ## 2026-12-03

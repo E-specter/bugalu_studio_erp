@@ -36,6 +36,11 @@ Todos usan cabecera, etiqueta y título (el asunto), saludo, cuerpo, botón y pi
 | `reclamacion_recibida` | Administrador | Administración | LIBRO DE RECLAMACIONES | Párrafo y tabla | Revisar la hoja → `{url}/app/reclamos/detalle?id={id}` | No |
 | `reclamacion_respondida` | Consumidor | Reclamo | LIBRO DE RECLAMACIONES | Párrafos y tabla | Como `reclamacion_registrada` | No |
 | `reclamaciones_por_vencer` | Administrador | Administración | LIBRO DE RECLAMACIONES | Párrafo y lista | Ver hojas pendientes → `{url}/app/reclamos/?estado=pendiente` | No |
+| `proyecto_propuesto` | Administrador | Administración | PROYECTO | Párrafo, tabla, lista y párrafo | Revisar la propuesta → `{url}/app/proyectos/detalle?id={id_proyecto}` | No |
+| `proyecto_abierto` | Cliente | Cuenta | PROYECTO | Párrafos, tabla y lista | Ver mi proyecto → `{url}/app/proyectos/detalle?id={id_proyecto}` | No |
+| `proyecto_aceptado` | Cliente | Cuenta | PROYECTO | Párrafos y tabla | Ver mi proyecto → `{url}/app/proyectos/detalle?id={id_proyecto}` | No |
+| `proyecto_rechazado` | Cliente | Cuenta | PROYECTO | Párrafos y tabla | Ver mi propuesta → `{url}/app/proyectos/detalle?id={id_proyecto}` | No |
+| `proyecto_asignado` | Ingeniero | Cuenta | PROYECTO | Párrafos y tabla | Ver el proyecto → `{url}/app/proyectos/detalle?id={id_proyecto}`; con `quitado: true`, Ver mis proyectos → `{url}/app/proyectos/` | No |
 | `asesoria_confirmada_profesional` | Profesional | Cuenta | ASESORÍA | Párrafo y tabla | Ver la asesoría → `{url}/app/asesorias/detalle?id={id_reserva}` | `REQUEST` |
 | `asesoria_encuentro_cambiado` | Cliente y profesional | Cuenta | ASESORÍA | Párrafo y tabla | Ver mi asesoría / Ver la asesoría → `{url}/app/asesorias/detalle?id={id_reserva}` | `REQUEST` si tiene evento |
 | `asesoria_reprogramada_profesional` | Profesional | Cuenta | ASESORÍA | Párrafo y tabla | Ver la asesoría → `{url}/app/asesorias/detalle?id={id_reserva}` | `REQUEST` si tiene evento |
