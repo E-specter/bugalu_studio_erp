@@ -447,6 +447,9 @@ class CambioDeStack(BaseModel):
     equipos: list[UUID] = Field(max_length=50)
     confirmar: bool = False
     nivel_esperado: Literal[0, 1, 2, 3] | None = None
+    a_pedido_del_cliente: bool = (
+        False  # solo cuenta para el Administrador; para los demas se ignora
+    )
 
 
 class Sustitucion(BaseModel):

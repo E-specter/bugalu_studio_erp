@@ -169,6 +169,16 @@ def _cuota_adicional(datos: dict[str, Any]) -> tuple[str, str]:
     folio, monto = datos["folio"], Decimal(str(datos["monto"]))
     equipos = ", ".join(datos["equipos"])
     if datos.get("vencida"):
+        pagado = Decimal(str(datos.get("credito") or 0))
+        if pagado > 0 and datos.get("credito_vence"):
+            return (
+                f"Venció el pago de tus equipos extra ({folio})",
+                f"No recibimos a tiempo el pago completo de {_soles(monto)} por "
+                f"{equipos}. Liberamos esos equipos y los quitamos de tu reserva {folio}; "
+                "el resto de tu sesión sigue igual.\n\n"
+                f"Lo que pagaste ({_soles(pagado)}) queda como crédito, que vence el "
+                f"{_fecha(_lima(datos['credito_vence']))}. Lo ves en Mis créditos.\n",
+            )
         return (
             f"Venció el pago de tus equipos extra ({folio})",
             f"No recibimos a tiempo el pago de {_soles(monto)} por {equipos}. Liberamos esos "

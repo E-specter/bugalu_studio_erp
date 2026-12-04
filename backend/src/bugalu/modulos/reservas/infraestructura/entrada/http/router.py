@@ -340,7 +340,11 @@ async def cambiar_equipos(
 ) -> Reserva:
     async with transaccion_con_identidad(_pool(request), claims) as conexion:
         reserva = await CambiarEquipos(RepositorioReservasPostgres(conexion)).ejecutar(
-            id_reserva, cuerpo.equipos, cuerpo.confirmar, cuerpo.nivel_esperado
+            id_reserva,
+            cuerpo.equipos,
+            cuerpo.confirmar,
+            cuerpo.nivel_esperado,
+            cuerpo.a_pedido_del_cliente,
         )
     return Reserva.desde_dominio(reserva)
 

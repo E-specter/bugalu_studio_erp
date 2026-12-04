@@ -604,11 +604,12 @@ class RepositorioReservasPostgres:
         equipos: Sequence[UUID],
         confirmar: bool,
         nivel_esperado: int | None,
+        a_pedido_del_cliente: bool = False,
     ) -> None:
         try:
             await self._conexion.execute(
-                "select public.cambiar_equipos_de_reserva(%s, %s, %s, %s)",
-                (id_reserva, list(equipos), confirmar, nivel_esperado),
+                "select public.cambiar_equipos_de_reserva(%s, %s, %s, %s, %s)",
+                (id_reserva, list(equipos), confirmar, nivel_esperado, a_pedido_del_cliente),
             )
         except Error as error:
             raise _traducir_stack(error) from None

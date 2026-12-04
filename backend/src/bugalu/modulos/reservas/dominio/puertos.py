@@ -145,6 +145,7 @@ class RepositorioReservas(Protocol):
         equipos: Sequence[UUID],
         confirmar: bool,
         nivel_esperado: int | None,
+        a_pedido_del_cliente: bool = False,
     ) -> None:
         """Reemplaza el stack (RF-07 C2). NoEncontrado, NoAsignado, ReservaNoModificable,
         StackFueraDePlazo, EquipoNoReservable, EquipoNoDisponible, PagoEnValidacion,

@@ -19,8 +19,11 @@ class CambiarEquipos:
         equipos: Sequence[UUID],
         confirmar: bool,
         nivel_esperado: int | None,
+        a_pedido_del_cliente: bool = False,
     ) -> Reserva:
         if len(set(equipos)) != len(equipos):
             raise DatosInvalidos("Hay equipos repetidos.", {"campo": "equipos"})
-        await self._reservas.cambiar_equipos(id_reserva, equipos, confirmar, nivel_esperado)
+        await self._reservas.cambiar_equipos(
+            id_reserva, equipos, confirmar, nivel_esperado, a_pedido_del_cliente
+        )
         return await ObtenerReserva(self._reservas).ejecutar(id_reserva)
