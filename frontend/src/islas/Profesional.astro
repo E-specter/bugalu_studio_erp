@@ -11,6 +11,7 @@ import Avatar from '../componentes/Avatar.astro';
 import EtiquetaTecnica from '../componentes/EtiquetaTecnica.astro';
 import CargaArchivos from './CargaArchivos.astro';
 import CambioSensible from './CambioSensible.astro';
+import Icono from '../componentes/internos/Icono.astro';
 import EstadosIsla from '../componentes/internos/EstadosIsla.astro';
 import EstilosGestion from '../componentes/internos/EstilosGestion.astro';
 
@@ -42,7 +43,6 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
   {vista === 'ficha' && (
     <>
       <template data-estado="datos">
-        <div data-falta hidden><Aviso variante="informacion" titulo=" " texto=" " /></div>
         <div class="gestion-rejilla">
           <form novalidate method="post" class="gestion-principal" data-formulario="ficha">
             {admin && (
@@ -99,13 +99,27 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
               </form>
             </Panel>
             <Panel codigo="F5" titulo="Publicación" variante="lateral">
-              <dl class="gestion-datos">
-                <div><dt>Estado</dt><dd data-publicacion></dd></div>
-                {!admin && <div><dt>Activo</dt><dd data-activo></dd></div>}
-                {!admin && <div><dt>Precios</dt><dd data-precios></dd></div>}
-              </dl>
-              {!admin && <p class="gestion-ayuda">La activación y los precios los fija el Administrador.</p>}
-              {!admin && <p><a href="/app/horarios/">Mis horarios</a></p>}
+              <div class="gestion-formulario" data-publicacion>
+                <p class="prof-resumen" data-resumen></p>
+                <div data-requisitos hidden>
+                  <h3 class="prof-requisitos-titulo" id="f5-requisitos-titulo">Requisitos</h3>
+                  <ol class="prof-requisitos" aria-labelledby="f5-requisitos-titulo">
+                    {[['activo', 'Perfil activo'], ['rol', 'Rol de profesional en la cuenta'], ['especialidad_activa', 'Al menos una especialidad activa'], ['precio', 'Al menos un precio (30 min o 1 h)']].map(([clave, texto]) => (
+                      <li data-requisito={clave}>
+                        <span class="prof-requisito-icono" data-icono></span>
+                        <div class="prof-requisito-cuerpo">
+                          <p class="prof-requisito-linea"><span>{texto}</span><span class="visualmente-oculto">: </span><span data-sello></span></p>
+                          <p class="prof-requisito-camino" data-camino hidden></p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+                {!admin && <dl class="gestion-datos"><div><dt>Precios</dt><dd data-precios></dd></div></dl>}
+                {!admin && <p class="gestion-ayuda">Los fija el Administrador.</p>}
+                <p class="gestion-ayuda">Se actualiza al guardar la ficha.</p>
+                {!admin && <p><a class="prof-enlace" href="/app/horarios/">Mis horarios</a></p>}
+              </div>
             </Panel>
           </div>
         </div>
@@ -120,6 +134,9 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
           <Boton variante="secundario" data-quitar-red>Quitar red</Boton>
         </fieldset>
       </template>
+      <template data-icono-plantilla="cumplido"><Icono nombre="check-circle" /></template>
+      <template data-icono-plantilla="pendiente"><Icono nombre="circle" /></template>
+      <template data-pieza="enlace-publico"><a class="prof-enlace" target="_blank" rel="noopener noreferrer"><span data-texto></span><span class="visualmente-oculto"> (se abre en otra pestaña)</span> <Icono nombre="external-link" /></a></template>
       <template data-casilla-especialidad><Casilla nombre="especialidades" etiqueta=" " valor="" /></template>
     </>
   )}
@@ -230,6 +247,12 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
         else if (boton.matches('[data-quitar]')) this.quitarBloque(boton.closest('.prof-bloque'));
         else if (boton.matches('[data-retirar]')) this.retirar(boton);
       });
+      this.addEventListener('click', (e) => {
+        const ancla = e.target.closest('a[data-ancla]');
+        if (!ancla) return;
+        e.preventDefault();
+        this.irA(ancla.dataset.ancla);
+      });
       this.addEventListener('input', (e) => e.target.closest('.prof-bloque') && this.etiquetarQuitar(e.target.closest('.prof-bloque')));
       this.addEventListener('cambio', (e) => e.target.closest('bugalu-carga-archivos') && this.alCambiarFoto(e.target.closest('bugalu-carga-archivos')));
     }
@@ -283,14 +306,76 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
       return nodo;
     }
 
-    // Lo que falta para ser publico, en el orden de la spec.
-    falta(p) {
-      const sus = this.admin;
-      return [
-        !p.activo && (sus ? 'activar el perfil' : 'que el Administrador active tu perfil'),
-        !p.especialidades.length && (sus ? 'que elija al menos una especialidad' : 'elegir al menos una especialidad'),
-        !p.duraciones.length && (sus ? 'fijar sus precios' : 'que el Administrador fije tus precios'),
-      ].filter(Boolean);
+    // "Sin publicar: falta 1 de 4." / "faltan 2 de 4." (los booleanos los manda el backend: aqui no se recalcula la regla).
+    faltan(p) {
+      const n = Object.values(p.requisitos).filter((v) => !v).length;
+      return `${n === 1 ? 'falta' : 'faltan'} ${n} de 4.`;
+    }
+
+    // Ancla de un camino: mueve el foco al control y lo desplaza a la vista.
+    enlaceAncla(texto, destino) {
+      const a = Object.assign(document.createElement('a'), { href: '#', textContent: texto, className: 'prof-enlace' });
+      a.dataset.ancla = destino;
+      return a;
+    }
+
+    irA(destino) {
+      const objetivo = {
+        activo: () => this.querySelector('[name="activo"]'),
+        precio: () => this.querySelector('[name="precio_30"]'),
+        especialidades: () => this.querySelector('[name="especialidades"]') ?? this.querySelector('#panel-especialidades-titulo'),
+      }[destino]?.();
+      if (!objetivo) return;
+      if (objetivo.matches('h2')) objetivo.tabIndex = -1;
+      objetivo.focus();
+      objetivo.scrollIntoView({ block: 'center' });
+    }
+
+    // Camino de un requisito pendiente (spec RF-15-ficha / RF-15-administracion).
+    camino(clave, p) {
+      const texto = (t) => document.createTextNode(t);
+      const enlace = (t, href) => Object.assign(document.createElement('a'), { href, textContent: t, className: 'prof-enlace' });
+      const sinCatalogo = this.catalogo.length === 0;
+      if (!this.admin) {
+        if (clave !== 'especialidad_activa') return [texto('Lo hace el Administrador.')];
+        return sinCatalogo ? [texto('Aún no hay especialidades: las crea el Administrador.')] : [this.enlaceAncla('Elegir especialidades', 'especialidades')];
+      }
+      if (clave === 'activo') return [this.enlaceAncla('Activar en Estado y precios', 'activo')];
+      if (clave === 'rol') return [texto('Su cuenta no tiene el rol Profesional artístico. '), enlace('Asignar en Usuarios', '/app/usuarios')];
+      if (clave === 'precio') return [this.enlaceAncla('Fijar precios en Estado y precios', 'precio')];
+      if (sinCatalogo) return [texto('Aún no hay especialidades activas. '), enlace('Gestionar especialidades', '/app/asesorias/especialidades')];
+      if (p.especialidades.length) return [texto('Sus especialidades están inactivas. '), enlace('Gestionar especialidades', '/app/asesorias/especialidades')];
+      return [this.enlaceAncla('Elegir especialidades', 'especialidades')];
+    }
+
+    // F5 pinta lo guardado: resumen + lista de requisitos de `Profesional` (sin `requisitos`, solo el resumen derivado de `publicado`).
+    pintarRequisitos(p) {
+      const mostrado = nombreMostrado(p);
+      const resumen = this.querySelector('[data-resumen]');
+      const requisitos = p.requisitos;
+      const fuerte = Object.assign(document.createElement('strong'), { textContent: p.publicado ? 'Publicado:' : 'Sin publicar:' });
+      const partes = [fuerte];
+      if (p.publicado) {
+        partes.push(document.createTextNode(this.admin ? ` el perfil de ${mostrado} está en el directorio. ` : ' tu perfil está en el directorio. '));
+        const enlace = this.querySelector('template[data-pieza="enlace-publico"]').content.cloneNode(true);
+        enlace.querySelector('[data-texto]').textContent = this.admin ? `Ver perfil público de ${mostrado}` : 'Ver mi perfil público';
+        enlace.querySelector('a').href = `/asesorias/profesional/?id=${encodeURIComponent(this.id)}`;
+        partes.push(enlace);
+      } else partes.push(document.createTextNode(requisitos ? ` ${this.faltan(p)}` : ''));
+      resumen.replaceChildren(...partes);
+      const lista = this.querySelector('[data-requisitos]');
+      lista.hidden = !requisitos;
+      if (!requisitos) return;
+      for (const li of lista.querySelectorAll('[data-requisito]')) {
+        const clave = li.dataset.requisito;
+        const cumplido = Boolean(requisitos[clave]);
+        li.querySelector('[data-icono]').replaceChildren(this.querySelector(`template[data-icono-plantilla="${cumplido ? 'cumplido' : 'pendiente'}"]`).content.cloneNode(true));
+        li.classList.toggle('prof-requisito-cumplido', cumplido);
+        li.querySelector('[data-sello]').replaceChildren(this.sello(cumplido ? 'exito' : 'aviso', cumplido ? 'CUMPLIDO' : 'PENDIENTE'));
+        const camino = li.querySelector('[data-camino]');
+        camino.hidden = cumplido;
+        camino.replaceChildren(...(cumplido ? [] : this.camino(clave, p)));
+      }
     }
 
     // ----- Ficha -----
@@ -354,15 +439,8 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
     }
 
     pintarPublicacion(p) {
-      const falta = this.falta(p);
-      const caja = this.querySelector('[data-falta]');
-      caja.hidden = p.publicado;
-      if (!p.publicado) llenarAviso(caja.querySelector('.aviso'), this.admin ? `El perfil de ${nombreMostrado(p)} aún no es público` : 'Tu perfil aún no es público', `Falta: ${falta.join(', ')}.`);
-      caja.querySelector('.aviso')?.removeAttribute('role');
-      const estado = this.querySelector('[data-publicacion]');
-      estado.replaceChildren(p.publicado ? this.sello('exito', 'PUBLICADO') : this.sello('aviso', 'SIN PUBLICAR'));
+      this.pintarRequisitos(p);
       if (this.admin) return;
-      this.querySelector('[data-activo]').textContent = p.activo ? 'Sí' : 'No';
       const lineas = [30, 60].map((min) => {
         const d = p.duraciones.find((x) => x.minutos === min);
         return d ? `${duracionReserva(min)} · ${soles(d.precio)}` : `No ofreces asesorías de ${duracionReserva(min)}`;
@@ -444,12 +522,25 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
       };
       const antes = this.cargado;
       const mostrado = nombreMostrado({ ...antes, nombre_artistico: cuerpo.nombre_artistico });
+      // Respuesta del PATCH (tambien tras la revision de precios): F5 se repinta con ella, sin otra lectura.
+      let guardado = null;
+      const patch = async () => (guardado = await actualizarProfesional(this.id, cuerpo));
       const exito = async (r) => {
-        const nuevo = r?.publicado && !antes.publicado;
-        await this.cargar();
+        const p = guardado ?? r;
+        const repinta = Array.isArray(p?.duraciones) && Array.isArray(p?.especialidades);
+        if (repinta) {
+          this.cargado = p;
+          this.pintarPublicacion(p);
+          if (this.admin) this.pintarEstadoYPrecios(p, null);
+          else this.accion('perfil-publico', p.publicado ? `/asesorias/profesional/?id=${encodeURIComponent(this.id)}` : '');
+        } else await this.cargar();
         const guardada = this.admin ? `Ficha de ${mostrado} guardada` : 'Ficha guardada';
         const registro = this.admin && this.ctx?.conRegistro ? { enlace: { texto: 'Ver en el registro de cambios', href: '/app/cambios?recurso=profesional' } } : undefined;
-        enfocarAviso(nuevo ? mostrarAviso(this, 'exito', guardada, 'Ya está en el directorio.', registro) : mostrarAviso(this, 'exito', `${guardada}.`, '', registro));
+        const frase = !repinta ? (p?.publicado && !antes.publicado ? 'Ya está en el directorio.' : '')
+          : p.publicado && !antes.publicado ? 'Ya está en el directorio.'
+          : !p.publicado && antes.publicado ? 'Ya no está en el directorio.'
+          : !p.publicado && p.requisitos ? `Sin publicar: ${this.faltan(p)}` : '';
+        enfocarAviso(frase ? mostrarAviso(this, 'exito', guardada, frase, registro) : mostrarAviso(this, 'exito', `${guardada}.`, '', registro));
       };
       const cambiados = this.admin ? [30, 60].filter((m) => (precios[m] ?? null) !== this.precioCargado(m)) : [];
       this.ctx = null;
@@ -457,13 +548,13 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
         const cambios = { precios: Object.fromEntries(cambiados.map((m) => [String(m), precios[m] === null ? null : Number(precios[m])])) }; // contrato: numeros, null = no ofrece
         this.ctx = {
           formulario, conRegistro: true, cuerpo, peticion: { recurso: 'profesional', id_recurso: this.id, cambios },
-          resto: () => actualizarProfesional(this.id, cuerpo), restoNombre: 'la ficha', cambiado: 'Los precios se cambiaron', exito,
+          resto: patch, restoNombre: 'la ficha', cambiado: 'Los precios se cambiaron', exito,
         };
         return this.revisar(this.ctx);
       }
       // Sin precios cambiados el PATCH no los lleva; si el servidor aun asi exige confirmacion (428), se abre la misma revision.
       this.cuerpoFicha = cuerpo;
-      this.enviar(formulario.querySelector('[data-envio]'), 'Guardando…', () => actualizarProfesional(this.id, cuerpo), exito);
+      this.enviar(formulario.querySelector('[data-envio]'), 'Guardando…', patch, exito);
     }
 
     precioCargado(min) {
@@ -751,9 +842,64 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
   .profesional :global([data-avisos]:not(:empty)) {
     margin-block-end: var(--espacio-4);
   }
-  .profesional :global([data-falta]:not([hidden])),
   .profesional :global(.prof-nota:not([hidden])) {
     margin-block-end: var(--espacio-4);
+  }
+  .profesional :global(.prof-resumen) {
+    margin: 0;
+    color: var(--color-texto-principal);
+  }
+  .profesional :global(.prof-requisitos-titulo) {
+    margin: 0 0 var(--espacio-2);
+    font-family: var(--fuente-familia-tecnica);
+    font-size: var(--fuente-tamano-micro);
+    text-transform: uppercase;
+  }
+  .profesional :global(.prof-requisitos) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .profesional :global(.prof-requisitos li) {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--espacio-2);
+    color: var(--color-texto-cuerpo);
+    font-size: var(--fuente-tamano-pequeno);
+    line-height: var(--fuente-interlineado-interfaz);
+  }
+  .profesional :global(.prof-requisito-icono) {
+    display: inline-flex;
+    align-items: center;
+    block-size: 1lh;
+    color: var(--color-texto-aviso);
+  }
+  .profesional :global(.prof-requisito-cumplido .prof-requisito-icono) {
+    color: var(--color-texto-exito);
+  }
+  .profesional :global(.prof-requisito-cuerpo) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-1);
+    min-inline-size: 0;
+  }
+  .profesional :global(.prof-requisito-cuerpo > p) {
+    margin: 0;
+  }
+  .profesional :global(.prof-requisito-linea) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espacio-2);
+  }
+  .profesional :global(.prof-enlace) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--espacio-1);
+    min-block-size: var(--medida-control-tactil);
   }
   .profesional :global(.prof-filas) {
     display: flex;
