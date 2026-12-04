@@ -94,6 +94,7 @@ class CuotaReserva:
     pagable: bool
     pagos: tuple[PagoCuota, ...] = ()
     pagado: Decimal = Decimal("0.00")  # lo aplicado de captura y credito
+    vence: datetime | None = None  # solo la cuota `adicional` (RF-07 C2)
 
 
 @dataclass(frozen=True)
@@ -235,7 +236,7 @@ class VistaReprogramacion:
 class AlquilerReservado:
     monto: Decimal
     pagado: Decimal
-    estado_pago: str  # `pagado` si la reserva esta pagada entera; si no, `pendiente`
+    estado_pago: str  # `pagado` si lo pagado de esa linea la cubre; si no, `pendiente`
 
 
 @dataclass(frozen=True)
@@ -244,7 +245,8 @@ class EquipoReservado:
     nombre: str
     tipo: str
     estado: str  # el del inventario
-    alquiler: AlquilerReservado | None  # nulo = incluido en la tarifa
+    alquiler: AlquilerReservado | None  # nulo = incluido en la tarifa (o importe oculto al tecnico)
+    de_alquiler: bool = False  # lleva alquiler: el tecnico asignado sabe cuales no toca
 
 
 @dataclass(frozen=True)

@@ -69,6 +69,14 @@ DATOS_AVISOS: dict[str, dict[str, Any]] = {
         **_R, "credito": 14, "credito_vence": "2027-04-10T04:59:59+00:00",
         "reemplazos": [{"funcion": "Ingeniero de sonido", "tecnico_anterior": "Tomás Técnico", "tecnico_nuevo": "Teresa Técnica", "credito": 14}],
     },
+    "equipo_sustituido": {**_R, "anterior": "Neumann U87", "nuevo": "Rode NT1"},
+    "equipo_descontado": {
+        **_R, "motivo": "dano", "credito_vence": "2027-04-10T04:59:59+00:00",
+        "equipos": [{"nombre": "Neumann U87", "alquiler": 30, "rebaja": 0, "credito": 30}],
+    },
+    "cuota_adicional_equipo": {
+        **_R, "equipos": ["Neumann U87"], "monto": 30, "vence": "2027-03-01T17:00:00+00:00", "vencida": False,
+    },
     "recordatorio_asesoria": {
         **_R, "folio": "A-2027-00007", "para": "cliente", "profesional": "Pablo Uno", "cliente": "Ana Torres",
         "duracion": 30, "modalidad": "virtual", "lugar": None, "enlace": None, "tolerancia": 15,

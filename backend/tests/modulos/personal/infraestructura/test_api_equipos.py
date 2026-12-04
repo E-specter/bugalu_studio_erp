@@ -652,6 +652,7 @@ async def test_reservar_aparta_el_equipo_con_su_linea_y_su_cobro(
             "tipo": "microfono",
             "estado": "disponible",
             "alquiler": {"monto": "30.00", "pagado": "0.00", "estado_pago": "pendiente"},
+            "de_alquiler": True,
         }
     ]
     assert datetime.fromisoformat(r.json()["equipos_editable_hasta"]) == datetime.fromisoformat(

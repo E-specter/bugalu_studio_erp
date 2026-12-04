@@ -13,7 +13,9 @@ from bugalu.compartido.errores import (
     DatosInvalidos,
     EleccionNoDisponible,
     EquipoNoDisponible,
+    EquipoNoEquivalente,
     EquipoNoReservable,
+    EquipoYaDisponible,
     ErrorDeNegocio,
     ExcepcionNoAplicable,
     ExcepcionYaAplicada,
@@ -23,17 +25,23 @@ from bugalu.compartido.errores import (
     LimiteReprogramaciones,
     NivelCambiado,
     NoAplicable,
+    NoAsignado,
     NoCancelable,
     NoEncontrado,
     NotaRequerida,
+    PagoEnValidacion,
     PersonalOcupado,
     PrecioCambiado,
     ReprogramacionNoPermitida,
+    ReservaNoModificable,
     SinPermiso,
+    StackFueraDePlazo,
+    StackRequiereConfirmacion,
     TextoDesactualizado,
     ToleranciaNoCumplida,
     TramoNoDisponible,
 )
+from bugalu.compartido.zona import a_lima
 from bugalu.modulos.catalogo.dominio.precio import desglosar_igv_incluido
 from bugalu.modulos.reservas.dominio.disponibilidad import Tramo
 from bugalu.modulos.reservas.dominio.modelos import (
@@ -159,6 +167,78 @@ def _equipo_no_disponible(error: Error) -> EquipoNoDisponible:
     """Al cliente solo le llegan el id y el nombre de los equipos apartados (`[{id, nombre}]`)."""
     equipos = json.loads(error.diag.message_detail or "[]")
     return EquipoNoDisponible("Algun equipo ya esta apartado en ese horario.", {"equipos": equipos})
+
+
+def _centimos(valor: Any) -> str:
+    return str(Decimal(str(valor)).quantize(Decimal("0.01")))
+
+
+def _plan_de_stack(texto: str | None) -> dict[str, Any]:
+    """El plan que la base deja en `detail` (importes como texto con dos decimales)."""
+    d = json.loads(texto or "{}")
+    cuota = d.get("cuota")
+    return {
+        "agregados": [
+            {"id": a["id"], "nombre": a["nombre"], "monto": _centimos(a["monto"])}
+            for a in d.get("agregados", [])
+        ],
+        "cuota": {"monto": _centimos(cuota["monto"]), "vence": a_lima(cuota["vence"])}
+        if cuota
+        else None,
+        "quitados": [
+            {
+                "id": q["id"],
+                "nombre": q["nombre"],
+                **{k: _centimos(q[k]) for k in ("pagado", "retenido", "credito", "rebaja")},
+            }
+            for q in d.get("quitados", [])
+        ],
+        "nivel": d.get("nivel"),
+    }
+
+
+def _traducir_stack(error: Error) -> Exception:
+    """Los codigos de `cambiar_equipos_de_reserva` y `sustituir_equipo_de_reserva`."""
+    codigo = error.diag.message_primary or ""
+    detalle = error.diag.message_detail
+    if codigo == "no_asignado":
+        return NoAsignado(
+            "Solo el Administrador y los tecnicos asignados ajustan el stack (incluidos)."
+        )
+    if isinstance(error, errors.InsufficientPrivilege):
+        return SinPermiso("No tienes permiso para esa accion.")
+    if isinstance(error, errors.NoDataFound):
+        return NoEncontrado("No existe la reserva.")
+    if codigo == "confirmacion_requerida":
+        return StackRequiereConfirmacion(_plan_de_stack(detalle))
+    if codigo == "nivel_cambiado":
+        return NivelCambiado(
+            "El nivel cambio: revisa y confirma de nuevo.", _plan_de_stack(detalle)
+        )
+    if codigo == "equipo_no_disponible":
+        return _equipo_no_disponible(error)
+    if codigo == "equipo_no_reservable":
+        return EquipoNoReservable(
+            "Algun equipo no se puede reservar.",
+            {"campo": "equipos", **json.loads(detalle or "{}")},
+        )
+    if codigo == "reserva_no_modificable":
+        return ReservaNoModificable(
+            "La reserva ya no admite cambios de stack.", json.loads(detalle or "{}")
+        )
+    if codigo == "stack_fuera_de_plazo":
+        return StackFueraDePlazo("Ya no puedes cambiar tu stack: faltan menos de 24 horas.")
+    if codigo == "pago_en_validacion":
+        return PagoEnValidacion("Espera a que validemos el pago para quitar un alquiler.")
+    if codigo == "equipo_ya_disponible":
+        return EquipoYaDisponible("El equipo ya esta disponible: no hace falta sustituirlo.")
+    if codigo == "equipo_no_equivalente":
+        return EquipoNoEquivalente(
+            "El equipo nuevo debe ser del mismo tipo.", {"campo": "id_equipo_nuevo"}
+        )
+    if codigo == "datos_invalidos":
+        return DatosInvalidos("Datos invalidos.", json.loads(detalle or "{}"))
+    return error
 
 
 def _traducir_reprogramacion(error: Error) -> ErrorDeNegocio:
@@ -518,6 +598,32 @@ class RepositorioReservasPostgres:
                 ) from None
             raise
 
+    async def cambiar_equipos(
+        self,
+        id_reserva: UUID,
+        equipos: Sequence[UUID],
+        confirmar: bool,
+        nivel_esperado: int | None,
+    ) -> None:
+        try:
+            await self._conexion.execute(
+                "select public.cambiar_equipos_de_reserva(%s, %s, %s, %s)",
+                (id_reserva, list(equipos), confirmar, nivel_esperado),
+            )
+        except Error as error:
+            raise _traducir_stack(error) from None
+
+    async def sustituir_equipo(
+        self, id_reserva: UUID, id_equipo: UUID, id_equipo_nuevo: UUID
+    ) -> None:
+        try:
+            await self._conexion.execute(
+                "select public.sustituir_equipo_de_reserva(%s, %s, %s)",
+                (id_reserva, id_equipo, id_equipo_nuevo),
+            )
+        except Error as error:
+            raise _traducir_stack(error) from None
+
     async def equipos_apartados(self, id_reserva: UUID) -> list[UUID]:
         filas = await self._filas(
             "select id_equipo from public.reserva_equipo where id_reserva = %s order by id",
@@ -595,8 +701,8 @@ class RepositorioReservasPostgres:
         ):
             pagos.setdefault(f[0], []).append(PagoCuota(*f[1:]))
         for f in await self._filas(
-            "select id, id_reserva, hito, monto, estado, pagado from public.cuota "
-            "where id_reserva = any(%s) order by hito",
+            "select id, id_reserva, hito, monto, estado, pagado, vence from public.cuota "
+            "where id_reserva = any(%s) order by hito, id",
             (ids,),
         ):
             de_la_cuota = pagos.get(f[0], [])
@@ -611,10 +717,12 @@ class RepositorioReservasPostgres:
                         estado,
                         f[2],
                         estados[f[1]],
-                        bool(plazo_saldo and f[1] in plazo_saldo and ahora > plazo_saldo[f[1]]),
+                        bool(plazo_saldo and f[1] in plazo_saldo and ahora > plazo_saldo[f[1]])
+                        or (f[6] is not None and ahora > f[6]),
                     ),
                     tuple(de_la_cuota),
                     f[5],
+                    f[6],
                 )
             )
         return cuotas
@@ -635,7 +743,7 @@ class RepositorioReservasPostgres:
                 (ids,),
             ):
                 especialistas.setdefault(f[0], []).append(Referencia(f[1], f[2]))
-        equipos = await self._equipos_de(filas, cuotas)
+        equipos = await self._equipos_de(filas)
         nombres = await self._nombres_de_personas(filas)
         reprogramaciones = await self._reprogramaciones(ids)
         devoluciones = await self._devoluciones_del_estudio(ids)
@@ -670,31 +778,26 @@ class RepositorioReservasPostgres:
             for f in filas
         ]
 
-    async def _equipos_de(
-        self, filas: Sequence[Any], cuotas: Mapping[UUID, list[CuotaReserva]]
-    ) -> dict[UUID, list[EquipoReservado]]:
-        """El stack de cada reserva (la base solo lo da al dueno y al Administrador)."""
+    async def _equipos_de(self, filas: Sequence[Any]) -> dict[UUID, list[EquipoReservado]]:
+        """El stack de cada reserva: su dueno y el Administrador con importes; el tecnico asignado
+        sin ellos (la base los oculta). Lo pagado sale por linea, no de la reserva entera."""
         ids = [f[0] for f in filas]
         resultado: dict[UUID, list[EquipoReservado]] = {}
         if not ids:
             return resultado
-        totales = {f[0]: Decimal((f[7] or {}).get("total", "0")) for f in filas}
-        for r, id_, nombre, tipo, estado, cobrado in await self._filas(
-            "select id_reserva, id, nombre, tipo, estado, alquiler_cobrado "
+        for r, id_, nombre, tipo, estado, cobrado, pagado, de_alquiler in await self._filas(
+            "select id_reserva, id, nombre, tipo, estado, alquiler_cobrado, pagado, de_alquiler "
             "from public.equipos_de_reservas(%s)",
             (ids,),
         ):
-            pagada = sum((c.pagado for c in cuotas.get(r, [])), Decimal(0)) >= totales[r] > 0
             alquiler = (
-                AlquilerReservado(
-                    cobrado,
-                    cobrado if pagada else Decimal("0.00"),
-                    "pagado" if pagada else "pendiente",
-                )
-                if cobrado > 0
+                AlquilerReservado(cobrado, pagado, "pagado" if pagado >= cobrado else "pendiente")
+                if cobrado is not None and cobrado > 0
                 else None
             )
-            resultado.setdefault(r, []).append(EquipoReservado(id_, nombre, tipo, estado, alquiler))
+            resultado.setdefault(r, []).append(
+                EquipoReservado(id_, nombre, tipo, estado, alquiler, de_alquiler)
+            )
         return resultado
 
     async def _nombres_de_personas(self, filas: Sequence[Any]) -> Mapping[UUID, str | None]:

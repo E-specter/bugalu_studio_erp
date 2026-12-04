@@ -18,6 +18,7 @@ from bugalu.modulos.reservas.aplicacion.actualizar_parametros.caso_de_uso import
     ActualizarParametros,
 )
 from bugalu.modulos.reservas.aplicacion.actualizar_sala.caso_de_uso import ActualizarSala
+from bugalu.modulos.reservas.aplicacion.cambiar_equipos.caso_de_uso import CambiarEquipos
 from bugalu.modulos.reservas.aplicacion.consultar_disponibilidad.caso_de_uso import (
     ConsultarDisponibilidad,
 )
@@ -35,9 +36,11 @@ from bugalu.modulos.reservas.aplicacion.registrar_cierre.caso_de_uso import Regi
 from bugalu.modulos.reservas.aplicacion.registrar_reserva.caso_de_uso import RegistrarReserva
 from bugalu.modulos.reservas.aplicacion.retirar_franja.caso_de_uso import RetirarFranja
 from bugalu.modulos.reservas.aplicacion.sugerir_franjas.caso_de_uso import SugerirFranjas
+from bugalu.modulos.reservas.aplicacion.sustituir_equipo.caso_de_uso import SustituirEquipo
 from bugalu.modulos.reservas.dominio.disponibilidad import LIMA
 from bugalu.modulos.reservas.dominio.disponibilidad import Tramo as TramoDominio
 from bugalu.modulos.reservas.infraestructura.entrada.http.esquemas import (
+    CambioDeStack,
     CambiosSala,
     Cierre,
     Disponibilidad,
@@ -48,6 +51,7 @@ from bugalu.modulos.reservas.infraestructura.entrada.http.esquemas import (
     NuevoCierre,
     Reserva,
     Sala,
+    Sustitucion,
     Tramo,
 )
 from bugalu.modulos.reservas.infraestructura.salida.cotizador_catalogo import CotizadorCatalogo
@@ -320,4 +324,39 @@ async def listar_reservas(
 async def obtener_reserva(request: Request, claims: Claims, id_reserva: UUID) -> Reserva:
     async with transaccion_con_identidad(_pool(request), claims) as conexion:
         reserva = await ObtenerReserva(RepositorioReservasPostgres(conexion)).ejecutar(id_reserva)
+    return Reserva.desde_dominio(reserva)
+
+
+@router.put(
+    "/reservas/{id_reserva}/equipos",
+    dependencies=SOLO_CLIENTES,
+    response_model=Reserva,
+    response_model_exclude_unset=True,
+    summary="Cambia el stack; si mueve dinero pide confirmar (cliente hasta 24 h antes)",
+    responses=_respuestas(401, 403, 404, 409, 422, 428),
+)
+async def cambiar_equipos(
+    request: Request, claims: Claims, id_reserva: UUID, cuerpo: CambioDeStack
+) -> Reserva:
+    async with transaccion_con_identidad(_pool(request), claims) as conexion:
+        reserva = await CambiarEquipos(RepositorioReservasPostgres(conexion)).ejecutar(
+            id_reserva, cuerpo.equipos, cuerpo.confirmar, cuerpo.nivel_esperado
+        )
+    return Reserva.desde_dominio(reserva)
+
+
+@router.post(
+    "/reservas/{id_reserva}/equipos/{id_equipo}/sustituir",
+    response_model=Reserva,
+    response_model_exclude_unset=True,
+    summary="Sustituye un equipo no disponible por uno equivalente, sin costo (administrador)",
+    responses=_respuestas(401, 403, 404, 409, 422),
+)
+async def sustituir_equipo(
+    request: Request, claims: Claims, id_reserva: UUID, id_equipo: UUID, cuerpo: Sustitucion
+) -> Reserva:
+    async with transaccion_con_identidad(_pool(request), claims) as conexion:
+        reserva = await SustituirEquipo(RepositorioReservasPostgres(conexion)).ejecutar(
+            id_reserva, id_equipo, cuerpo.id_equipo_nuevo
+        )
     return Reserva.desde_dominio(reserva)

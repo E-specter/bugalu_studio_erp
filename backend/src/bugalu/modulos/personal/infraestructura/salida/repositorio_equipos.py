@@ -7,13 +7,16 @@ from uuid import UUID
 from psycopg import AsyncConnection, errors, sql
 
 from bugalu.compartido.errores import DatosInvalidos
+from bugalu.compartido.zona import a_lima
 from bugalu.modulos.catalogo.dominio.precio import ConfiguracionImpuestos
 from bugalu.modulos.personal.dominio.equipos import CAMPOS_EDITABLES, Equipo
 from bugalu.modulos.personal.dominio.modelos import Adicional
 
 _COLUMNAS = (
     "id, nombre, tipo, marca, modelo, serie, id_sala, estado, fecha_compra, precio_compra, "
-    "foto_ruta, reservable, alquiler_fijo, alquiler_30"
+    "foto_ruta, reservable, alquiler_fijo, alquiler_30, "
+    "case when estado <> 'disponible' then "
+    "(select count(*)::int from public.reservas_futuras_de_equipo(public.equipo.id)) else 0 end"
 )
 
 
@@ -32,6 +35,7 @@ def _equipo(f: Sequence[Any]) -> Equipo:
         f[10],
         f[11],
         Adicional(f[12], f[13]),
+        f[14],
     )
 
 
@@ -50,6 +54,25 @@ class RepositorioEquiposPostgres:
     async def listar(self) -> list[Equipo]:
         filas = await self._filas(f"select {_COLUMNAS} from public.equipo order by nombre, id")
         return [_equipo(f) for f in filas]
+
+    async def reservas_futuras(self, id_equipo: UUID) -> list[dict[str, Any]]:
+        filas = await self._filas(
+            "select id, folio, inicio, fin, cliente, alquiler_cobrado, pagado "
+            "from public.reservas_futuras_de_equipo(%s)",
+            (id_equipo,),
+        )
+        return [
+            {
+                "id": str(f[0]),
+                "folio": f[1],
+                "inicio": a_lima(f[2]),
+                "fin": a_lima(f[3]),
+                "cliente": f[4],
+                "alquiler": str(f[5]),
+                "pagado": str(f[6]),
+            }
+            for f in filas
+        ]
 
     async def obtener(self, id_equipo: UUID) -> Equipo | None:
         filas = await self._filas(

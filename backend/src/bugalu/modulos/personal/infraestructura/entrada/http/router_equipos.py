@@ -124,7 +124,7 @@ async def actualizar_equipo(
 ) -> e.Equipo:
     async with transaccion_con_identidad(request.app.state.pool, claims) as conexion:
         nuevo = await ActualizarEquipo(RepositorioEquiposPostgres(conexion)).ejecutar(
-            id_equipo, cuerpo.a_dominio()
+            id_equipo, cuerpo.a_dominio(), cuerpo.confirmar_estado
         )
     return e.Equipo.desde_dominio(nuevo)
 

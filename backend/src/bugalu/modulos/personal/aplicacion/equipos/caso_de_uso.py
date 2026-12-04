@@ -4,7 +4,12 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from bugalu.compartido.errores import DatosInvalidos, NoEncontrado, SinPermiso
+from bugalu.compartido.errores import (
+    DatosInvalidos,
+    EstadoRequiereConfirmacion,
+    NoEncontrado,
+    SinPermiso,
+)
 from bugalu.compartido.nombre_equipo import exigir_nombre_de_equipo
 from bugalu.modulos.catalogo.dominio import cambios_sensibles as sensibles
 from bugalu.modulos.catalogo.dominio.precio import (
@@ -65,11 +70,20 @@ class ActualizarEquipo:
     def __init__(self, equipos: RepositorioEquipos) -> None:
         self._equipos = equipos
 
-    async def ejecutar(self, id_equipo: UUID, cambios: Mapping[str, Any]) -> Equipo:
+    async def ejecutar(
+        self, id_equipo: UUID, cambios: Mapping[str, Any], confirmar_estado: bool = False
+    ) -> Equipo:
         await _exigir_administrador(self._equipos)
         actual = await self._equipos.obtener(id_equipo)
         if actual is None:
             raise NoEncontrado("No existe el equipo.")
+        if (
+            cambios.get("estado") in ("en_reparacion", "baja")
+            and actual.estado == "disponible"
+            and not confirmar_estado
+            and (reservas := await self._equipos.reservas_futuras(id_equipo))
+        ):
+            raise EstadoRequiereConfirmacion(reservas)
         if "nombre" in cambios:
             exigir_nombre_de_equipo(cambios["nombre"])
         if "alquiler" in cambios:

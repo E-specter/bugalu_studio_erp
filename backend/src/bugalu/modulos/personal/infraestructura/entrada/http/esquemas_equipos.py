@@ -87,6 +87,7 @@ class CambiosEquipo(BaseModel):
     precio_compra: Monto | None = None
     reservable: bool | None = None
     alquiler: AdicionalCuerpo | None = None
+    confirmar_estado: bool = False  # acepta dejar sin servicio un equipo con reservas futuras
 
     @model_validator(mode="after")
     def _enviado(self) -> CambiosEquipo:
@@ -98,7 +99,7 @@ class CambiosEquipo(BaseModel):
 
     def a_dominio(self) -> dict[str, Any]:
         cambios: dict[str, Any] = {}
-        for campo in self.model_fields_set:
+        for campo in self.model_fields_set - {"confirmar_estado"}:
             valor = getattr(self, campo)
             if campo == "alquiler":
                 valor = AdicionalDominio(

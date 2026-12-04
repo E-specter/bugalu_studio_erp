@@ -256,6 +256,7 @@ class Cuota(BaseModel):
     pagable: bool
     pagos: list[PagoDeCuota]
     pagado: Decimal
+    vence: datetime | None = None  # solo la cuota `adicional` (RF-07 C2)
 
 
 class Excepcion(BaseModel):
@@ -436,6 +437,21 @@ class EquipoReserva(BaseModel):
     tipo: str
     estado: str
     alquiler: AlquilerEquipo | None
+    de_alquiler: bool = False  # lleva alquiler, aunque el tecnico no vea el importe
+
+
+class CambioDeStack(BaseModel):
+    """El cuerpo de `PUT /reservas/{id}/equipos`: el stack completo que se quiere."""
+
+    model_config = ConfigDict(extra="forbid")
+    equipos: list[UUID] = Field(max_length=50)
+    confirmar: bool = False
+    nivel_esperado: Literal[0, 1, 2, 3] | None = None
+
+
+class Sustitucion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id_equipo_nuevo: UUID
 
 
 class Reserva(BaseModel):
@@ -486,6 +502,7 @@ class Reserva(BaseModel):
                 Cuota(
                     **{
                         **vars(c),
+                        "vence": c.vence.astimezone(LIMA) if c.vence else None,
                         "pagos": [
                             PagoDeCuota(
                                 **{**vars(p), "registrado_en": p.registrado_en.astimezone(LIMA)}
@@ -526,6 +543,7 @@ class Reserva(BaseModel):
                     tipo=x.tipo,
                     estado=x.estado,
                     alquiler=AlquilerEquipo(**vars(x.alquiler)) if x.alquiler else None,
+                    de_alquiler=x.de_alquiler,
                 )
                 for x in r.equipos
             ],

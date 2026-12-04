@@ -139,6 +139,24 @@ class RepositorioReservas(Protocol):
 
     async def equipos_apartados(self, id_reserva: UUID) -> list[UUID]: ...
 
+    async def cambiar_equipos(
+        self,
+        id_reserva: UUID,
+        equipos: Sequence[UUID],
+        confirmar: bool,
+        nivel_esperado: int | None,
+    ) -> None:
+        """Reemplaza el stack (RF-07 C2). NoEncontrado, NoAsignado, ReservaNoModificable,
+        StackFueraDePlazo, EquipoNoReservable, EquipoNoDisponible, PagoEnValidacion,
+        StackRequiereConfirmacion (428) y NivelCambiado."""
+        ...
+
+    async def sustituir_equipo(
+        self, id_reserva: UUID, id_equipo: UUID, id_equipo_nuevo: UUID
+    ) -> None:
+        """Sustituye un equipo no disponible por uno equivalente, sin costo (Administrador)."""
+        ...
+
     async def tecnicos_elegidos(self, id_reserva: UUID) -> list[tuple[UUID, UUID]]:
         """(id_personal, id_especialista) de los que el cliente eligio en esa reserva."""
         ...

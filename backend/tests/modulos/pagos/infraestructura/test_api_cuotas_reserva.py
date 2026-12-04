@@ -38,6 +38,7 @@ async def test_cuota_pendiente_es_pagable_y_sin_pagos(
         "pagable": True,
         "pagos": [],
         "pagado": "0.00",
+        "vence": None,
     }
 
 

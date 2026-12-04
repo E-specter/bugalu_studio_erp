@@ -114,8 +114,72 @@ def _reemplazada(datos: dict[str, Any]) -> tuple[str, str]:
         f"{datos['folio']}, no podrá acompañarte. {quien}\n\n"
         f"Folio: {datos['folio']}\n"
         f"Fecha y hora: {_franja(datos['inicio'], datos['fin'])} (hora de Lima)\n{filas}\n"
-        f"{cierre}\n\nSi prefieres conservar a {anterior}, podemos reprogramar tu sesión sin "
+        f"{cierre}\n\n"
+        "Si prefieres conservar a {anterior}, podemos reprogramar tu sesión sin "
         f"costo a un horario en que pueda acompañarte. Escríbenos y lo hacemos por ti.\n",
+    )
+
+
+def _sustituido(datos: dict[str, Any]) -> tuple[str, str]:
+    folio = datos["folio"]
+    return (
+        f"Cambio de equipo en tu sesión {folio}",
+        f"El equipo {datos['anterior']} de tu sesión {folio} no está disponible y lo cambiamos por "
+        f"{datos['nuevo']}, sin costo para ti.\n\n"
+        f"Folio: {folio}\n"
+        f"Fecha y hora: {_franja(datos['inicio'], datos['fin'])} (hora de Lima)\n\n"
+        "Tu precio no cambia. Si prefieres otra fecha, escríbenos y reprogramamos sin costo.\n",
+    )
+
+
+_MOTIVO_DESCONTADO = {
+    "dano": "no podemos usarlo porque sufrió un daño",
+    "ajuste": "el estudio ajustó tu stack",
+    "reprogramada": "ya no está libre en el nuevo horario",
+}
+
+
+def _descontada(datos: dict[str, Any]) -> tuple[str, str]:
+    folio = datos["folio"]
+    motivo = _MOTIVO_DESCONTADO.get(datos.get("motivo") or "", "ya no podemos ofrecerlo")
+    filas, credito, rebaja = "", Decimal(0), Decimal(0)
+    for e in datos["equipos"]:
+        c, r = Decimal(str(e.get("credito") or 0)), Decimal(str(e.get("rebaja") or 0))
+        credito, rebaja = credito + c, rebaja + r
+        filas += f"Equipo: {e['nombre']}\n"
+    cierre = "No se te cobra por estos equipos."
+    if credito > 0 and datos.get("credito_vence"):
+        cierre = (
+            f"Te devolvemos {_soles(credito)} como crédito, que vence el "
+            f"{_fecha(_lima(datos['credito_vence']))}. Lo ves en Mis créditos."
+        )
+    if rebaja > 0:
+        cierre += f" Rebajamos {_soles(rebaja)} del saldo pendiente de tu reserva."
+    return (
+        f"Quitamos un equipo de tu sesión {folio}",
+        f"Quitamos de tu sesión {folio} un equipo porque {motivo}.\n\n"
+        f"Folio: {folio}\n{filas}"
+        f"Fecha y hora: {_franja(datos['inicio'], datos['fin'])} (hora de Lima)\n\n"
+        f"{cierre}\n\n"
+        "Si prefieres otra fecha, escríbenos y reprogramamos sin costo.\n",
+    )
+
+
+def _cuota_adicional(datos: dict[str, Any]) -> tuple[str, str]:
+    folio, monto = datos["folio"], Decimal(str(datos["monto"]))
+    equipos = ", ".join(datos["equipos"])
+    if datos.get("vencida"):
+        return (
+            f"Venció el pago de tus equipos extra ({folio})",
+            f"No recibimos a tiempo el pago de {_soles(monto)} por {equipos}. Liberamos esos "
+            f"equipos y los quitamos de tu reserva {folio}; el resto de tu sesión sigue igual.\n",
+        )
+    return (
+        f"Paga tus equipos extra de la sesión {folio}",
+        f"Añadiste {equipos} a tu sesión {folio}.\n\n"
+        f"Monto a pagar: {_soles(monto)}\n"
+        f"Págalo hasta el {_fecha(_lima(datos['vence']))}, {_hora(datos['vence'])} (hora de Lima); "
+        "si no, liberamos los equipos y los quitamos de tu reserva.\n",
     )
 
 
@@ -124,4 +188,7 @@ REDACTORES_RF07: dict[str, Callable[[dict[str, Any]], tuple[str, str]]] = {
     "asignacion_cambiada": _cambiada,
     "asignacion_quitada": _quitada,
     "tecnico_reemplazado": _reemplazada,
+    "equipo_sustituido": _sustituido,
+    "equipo_descontado": _descontada,
+    "cuota_adicional_equipo": _cuota_adicional,
 }

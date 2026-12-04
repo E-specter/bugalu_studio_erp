@@ -113,6 +113,8 @@ def cuota_pagable(
     el plazo de 48 h tras el fin son de las asesorias, RF-15 CA-10)."""
     if estado_cuota != "pendiente" or estado_reserva in ("cancelada", "no_asistio"):
         return False
+    if hito == "adicional":  # vence como el pago de una pre-reserva (RF-07 C2)
+        return not plazo_vencido
     if hito != "al_terminar":
         return True
     return not plazo_vencido and estado_reserva in (

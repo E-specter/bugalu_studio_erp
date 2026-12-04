@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Protocol
+from typing import Any, Protocol
 from uuid import UUID
 
 from bugalu.modulos.catalogo.dominio.precio import ConfiguracionImpuestos, Impuesto
@@ -40,6 +40,7 @@ class Equipo:
     foto_ruta: str | None
     reservable: bool
     alquiler: Adicional  # monto inicial + por 30 min; 0 y 0 = incluido en la tarifa
+    reservas_por_resolver: int = 0  # reservas futuras con este equipo ya no disponible (RF-07 C2)
 
 
 @dataclass(frozen=True)
@@ -66,6 +67,10 @@ class RepositorioEquipos(Protocol):
     async def es_administrador(self) -> bool: ...
 
     async def listar(self) -> list[Equipo]: ...
+
+    async def reservas_futuras(self, id_equipo: UUID) -> list[dict[str, Any]]:
+        """Reservas futuras con el equipo: id, folio, inicio, fin, cliente, alquiler, pagado."""
+        ...
 
     async def obtener(self, id_equipo: UUID) -> Equipo | None: ...
 

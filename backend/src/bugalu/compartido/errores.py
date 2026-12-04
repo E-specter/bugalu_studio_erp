@@ -465,3 +465,48 @@ class EquipoNoDisponible(Conflicto):
 
 class EquipoNoReservable(DatosInvalidos):
     codigo = "equipo_no_reservable"
+
+
+class NoAsignado(SinPermiso):
+    """Solo el Administrador y el tecnico asignado (este, solo incluidos) ajustan el stack."""
+
+    codigo = "no_asignado"
+
+
+class StackFueraDePlazo(Conflicto):
+    codigo = "stack_fuera_de_plazo"
+
+
+class ReservaNoModificable(Conflicto):
+    codigo = "reserva_no_modificable"
+
+
+class EquipoYaDisponible(Conflicto):
+    codigo = "equipo_ya_disponible"
+
+
+class EquipoNoEquivalente(DatosInvalidos):
+    codigo = "equipo_no_equivalente"
+
+
+class StackRequiereConfirmacion(ErrorDeNegocio):
+    """Un alquiler nuevo o quitar uno pagado necesita ver el dinero y confirmarlo (RF-07 C2)."""
+
+    codigo = "confirmacion_requerida"
+    estado_http = 428
+
+    def __init__(self, plan: dict[str, Any]) -> None:
+        super().__init__("Este cambio de stack mueve dinero: revisa y confirma.", plan)
+
+
+class EstadoRequiereConfirmacion(ErrorDeNegocio):
+    """Dejar sin servicio un equipo con reservas futuras necesita confirmacion (RF-07 C2)."""
+
+    codigo = "confirmacion_requerida"
+    estado_http = 428
+
+    def __init__(self, reservas: list[dict[str, Any]]) -> None:
+        super().__init__(
+            "El equipo esta en reservas futuras: confirma el cambio de estado.",
+            {"reservas": reservas},
+        )
