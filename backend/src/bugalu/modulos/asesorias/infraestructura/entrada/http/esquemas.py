@@ -67,9 +67,17 @@ class ProfesionalResumen(BaseModel):
     publicado: bool | None = None
 
 
+class Requisitos(BaseModel):
+    activo: bool
+    rol: bool
+    especialidad_activa: bool
+    precio: bool
+
+
 class Profesional(ProfesionalResumen):
     presentacion: str | None
     redes: list[Red]
+    requisitos: Requisitos | None = None  # solo para el propio y el administrador
 
 
 def _campos(
@@ -100,6 +108,7 @@ def profesional_de(
         **_campos(p, duraciones, url_supabase, ve_estado),
         presentacion=p.presentacion,
         redes=[Red(**r) for r in p.redes],
+        requisitos=Requisitos(**p.requisitos) if ve_estado and p.requisitos else None,
     )
 
 

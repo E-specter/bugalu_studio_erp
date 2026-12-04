@@ -35,6 +35,8 @@ class Profesional:
     precios: Mapping[int, Decimal] = field(default_factory=dict)
     activo: bool = False
     publicado: bool = False
+    # activo, rol, especialidad_activa, precio: publicado es su conjuncion
+    requisitos: Mapping[str, bool] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

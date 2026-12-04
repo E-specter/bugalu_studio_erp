@@ -33,7 +33,8 @@ _PERFIL = (
     "join public.especialidad_asesoria e on e.id = pe.id_especialidad "
     "where pe.id_profesional = p.id and e.activa), '[]'), "
     "coalesce((select jsonb_object_agg(pr.minutos::text, to_char(pr.precio, 'FM999999990.00')) "
-    "from public.precio_asesoria pr where pr.id_profesional = p.id), '{}') "
+    "from public.precio_asesoria pr where pr.id_profesional = p.id), '{}'), "
+    "(select to_jsonb(r) from public.perfil_requisitos(p.id) r) "
     "from public.perfil_profesional p "
 )
 
@@ -65,7 +66,7 @@ def _traduciendo() -> Iterator[None]:
 
 def _profesional(f: tuple[Any, ...]) -> Profesional:
     id_, nombre, artistico, presentacion, redes, foto, activo, publicado = f[:8]
-    especialidades, precios = f[8], f[9]
+    especialidades, precios, requisitos = f[8], f[9], f[10]
     return Profesional(
         id_,
         nombre,
@@ -77,6 +78,7 @@ def _profesional(f: tuple[Any, ...]) -> Profesional:
         {int(m): Decimal(p) for m, p in precios.items()},
         activo,
         publicado,
+        requisitos,
     )
 
 
