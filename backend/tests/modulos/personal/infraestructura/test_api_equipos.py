@@ -465,6 +465,8 @@ async def test_un_equipo_apartado_deja_de_ofrecerse_en_el_tramo(
 async def test_la_lista_publica_filtra_por_tipo_y_no_cuenta_la_propia_reserva(
     cliente: AsyncClient,
     cliente_a: UsuarioDePrueba,
+    cliente_b: UsuarioDePrueba,
+    administrador: UsuarioDePrueba,
     sala: str,
     voces: str,
     dia: str,
@@ -478,8 +480,14 @@ async def test_la_lista_publica_filtra_por_tipo_y_no_cuenta_la_propia_reserva(
     q = _q(sala)
     ids = {x["id"] for x in (await cliente.get(f"/api/v1/equipos/disponibles?{q}")).json()}
     assert mic not in ids and id_otro in ids
-    propia = await cliente.get(f"/api/v1/equipos/disponibles?{q}&id_reserva={r.json()['id']}")
-    assert mic in {x["id"] for x in propia.json()}  # su propio stack sigue disponible para ella
+    ruta = f"/api/v1/equipos/disponibles?{q}&id_reserva={r.json()['id']}"
+    # `id_reserva` solo cuenta para su dueno o el administrador: un anonimo u otro cliente no deduce el stack.
+    for visitante in (None, cliente_b):
+        ajeno = await cliente.get(ruta, headers=con(visitante) if visitante else {})
+        assert ajeno.status_code == 200 and mic not in {x["id"] for x in ajeno.json()}
+    for quien in (cliente_a, administrador):
+        propia = await cliente.get(ruta, headers=con(quien))
+        assert mic in {x["id"] for x in propia.json()}  # su propio stack sigue disponible para ella
     solo = await cliente.get(f"/api/v1/equipos/disponibles?{q}&tipo=monitor")
     assert id_otro in {x["id"] for x in solo.json()} and all(
         x["tipo"] == "monitor" for x in solo.json()
@@ -518,6 +526,31 @@ async def test_simular_suma_la_linea_del_alquiler_y_los_incluidos_no_cobran(
     assert lineas[f"Alquiler de {PREFIJO}Alquilado"] == "30.00"
     assert not any("Incluido" in c for c in lineas)
     assert Decimal(r.json()["total"]) == Decimal(base["total"]) + Decimal("30.00")
+
+
+async def test_dos_equipos_con_el_mismo_nombre_llevan_lineas_distintas_en_el_precio(
+    cliente: AsyncClient,
+    cliente_a: UsuarioDePrueba,
+    sala: str,
+    voces: str,
+    dia: str,
+    sql: Ejecutar,
+) -> None:
+    uno = equipo(sql, "Igual", "10.00")
+    otro = equipo(sql, "Igual", "40.00")
+    primero, segundo = sorted((uno, otro), key=lambda x: UUID(x).bytes)
+    cobro = {uno: "10.00", otro: "40.00"}
+    r = await reservar_con(cliente, cliente_a, sala, voces, [segundo, primero])
+    assert r.status_code == 201, r.text
+    lineas = {x["concepto"]: x["monto"] for x in r.json()["precio"]["lineas"]}
+    assert lineas[f"Alquiler de {PREFIJO}Igual"] == cobro[primero]
+    assert lineas[f"Alquiler de {PREFIJO}Igual (2)"] == cobro[segundo]
+    assert dict(
+        sql(
+            "select id_equipo::text, concepto_precio from public.reserva_equipo where id_reserva = %s",
+            UUID(r.json()["id"]),
+        )
+    ) == {primero: f"Alquiler de {PREFIJO}Igual", segundo: f"Alquiler de {PREFIJO}Igual (2)"}
 
 
 async def test_simular_rechaza_lo_que_no_se_puede_reservar_con_422(
@@ -843,6 +876,15 @@ async def test_tras_la_cancelacion_del_estudio_el_stack_vuelve_si_sigue_libre_y_
     for resp, rid in ((a, ids[0]), (b, ids[1])):
         total = sql("select total from public.reserva where id = %s", UUID(rid))[0][0]
         assert Decimal(resp.json()["precio"]["total"]) == total
+    # La linea que se pierde se acredita como `equipo` (no `cambio_tecnico`) y GET /creditos lo muestra sin 500.
+    creditos = await cliente.get("/api/v1/creditos", headers=con(cliente_a))
+    assert creditos.status_code == 200, creditos.text
+    assert [(c["tipo"], c["monto"]) for c in creditos.json() if c["tipo"] == "equipo"] == [
+        ("equipo", "20.00")
+    ]
+    assert sql("select tipo, monto from public.credito where id_reserva = %s", UUID(ids[1])) == [
+        ("equipo", Decimal("20.00"))
+    ]
     sql("delete from public.notificacion where datos ->> 'id_reserva' = any(%s)", ids)
 
 

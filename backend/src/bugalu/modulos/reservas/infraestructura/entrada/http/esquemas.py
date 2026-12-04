@@ -529,7 +529,11 @@ class Reserva(BaseModel):
                 )
                 for x in r.equipos
             ],
-            equipos_editable_hasta=(r.inicio - timedelta(hours=24)).astimezone(LIMA),
+            **(
+                {"equipos_editable_hasta": (r.inicio - timedelta(hours=24)).astimezone(LIMA)}
+                if r.tipo == "sala"
+                else {}
+            ),
             **({"cancelacion": _cancelacion(r.cancelacion)} if r.cancelacion else {}),
             **({"eleccion_estudio": r.eleccion_estudio} if r.eleccion_estudio else {}),
             **({"devolucion": Devolucion.desde_dominio(r.devolucion)} if r.devolucion else {}),

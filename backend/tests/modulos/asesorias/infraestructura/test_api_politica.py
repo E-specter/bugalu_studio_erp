@@ -147,6 +147,8 @@ async def test_vista_previa_y_cancelacion_en_los_tres_niveles(
             r.text
         )
         assert a["cancelacion"]["nivel"] == nivel and "profesional" in a and "sala" not in a
+        assert "equipos" not in a or not a["equipos"]
+        assert "equipos_editable_hasta" not in a  # el stack es solo de las reservas de sala
     assert sql("select tipo, saldo from public.credito where id_reserva = %s", UUID(n1)) == [
         ("nivel_1", 50)
     ]

@@ -7,7 +7,11 @@ from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFi
 from pydantic import AwareDatetime
 
 from bugalu.compartido.almacen_fotos import AlmacenFotosStorage
-from bugalu.compartido.autenticacion import obtener_claims, obtener_token
+from bugalu.compartido.autenticacion import (
+    obtener_claims,
+    obtener_claims_opcionales,
+    obtener_token,
+)
 from bugalu.compartido.base_datos import transaccion_con_identidad, transaccion_publica
 from bugalu.compartido.configuracion import obtener_configuracion
 from bugalu.compartido.esquemas import RespuestaError
@@ -78,10 +82,11 @@ async def crear_equipo(request: Request, claims: Claims, cuerpo: e.NuevoEquipo) 
     "/equipos/disponibles",
     response_model=list[e.EquipoPublico],
     summary="Equipos libres en un tramo de una sala, con su precio total o incluidos (publico)",
-    responses=_respuestas(404, 422, publico=True),
+    responses=_respuestas(401, 404, 422, publico=True),
 )
 async def equipos_disponibles(
     request: Request,
+    claims: Annotated[dict[str, Any] | None, Depends(obtener_claims_opcionales)],
     id_sala: Annotated[UUID, Query()],
     inicio: Annotated[AwareDatetime, Query()],
     fin: Annotated[AwareDatetime, Query()],
@@ -94,8 +99,14 @@ async def equipos_disponibles(
         Query(),
     ] = None,
 ) -> list[e.EquipoPublico]:
-    """`id_reserva`: la propia reserva no cuenta como ocupada (su stack sigue disponible)."""
-    async with transaccion_publica(request.app.state.pool) as conexion:
+    """`id_reserva`: la propia reserva no cuenta como ocupada. Solo vale para su dueno o el
+    administrador (la base la ignora para el resto, anonimo incluido)."""
+    transaccion = (
+        transaccion_publica(request.app.state.pool)
+        if claims is None
+        else transaccion_con_identidad(request.app.state.pool, claims)
+    )
+    async with transaccion as conexion:
         lista = await ListarEquiposDisponibles(RepositorioEquiposPostgres(conexion)).ejecutar(
             id_sala, inicio, fin, id_reserva, tipo
         )

@@ -276,6 +276,7 @@ class Reserva:
     eleccion_estudio: str | None = None
     devolucion: Devolucion | None = None  # la del estudio, si existe
     equipos: tuple[EquipoReservado, ...] = ()  # el stack de una reserva de sala (RF-07 C1)
+    tipo: str = "sala"  # sala | asesoria
 
     @property
     def pago_por_validar(self) -> bool:

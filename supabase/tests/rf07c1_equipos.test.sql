@@ -216,6 +216,7 @@ language sql security definer set search_path = '' as $$
   select coalesce(string_agg(nombre, ',' order by nombre), '') from public.equipos_disponibles(p_sala::uuid, p_i, p_f, p_excepto::uuid, p_tipo);
 $$;
 select is(public.t_disp2('5a000000-0000-0000-0000-0000000000b3', '2099-04-01 10:30-05', '2099-04-01 11:30-05', null, 'microfono'), 'Shure SM7B', 'ocupado y por tipo: solo el microfono libre');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
 select is(public.t_disp2('5a000000-0000-0000-0000-0000000000b3', '2099-04-01 10:30-05', '2099-04-01 11:30-05', 'bc000000-0000-0000-0000-000000000001', 'microfono'),
   'Neumann U87 Ai,Shure SM7B', 'con id_reserva la propia reserva no cuenta como ocupada');
 select is(public.t_disp2('5a000000-0000-0000-0000-0000000000b3', '2099-04-05 10:00-05', '2099-04-05 12:00-05', null, 'instrumento'), 'Guitarra', 'filtra por tipo');
@@ -330,7 +331,7 @@ reset role;
 select is((select count(*)::int from public.equipo_retenido where id_reserva = 'bc000000-0000-0000-0000-00000000000d'), 0, 'y no queda nada retenido');
 
 -- El alquiler sin tecnico: la descontadora generalizada sigue sin tocar a los tecnicos (cubierto en rf07b); aqui, sin linea no hay rebaja.
-select is((select public.descontar_linea_de_precio('bc000000-0000-0000-0000-000000000001', 'No existe', 0)), null, 'sin linea ni monto no descuenta nada');
+select is((select public.descontar_linea_de_precio('bc000000-0000-0000-0000-000000000001', 'No existe', 0, 'equipo')), null, 'sin linea ni monto no descuenta nada');
 
 select * from finish();
 rollback;

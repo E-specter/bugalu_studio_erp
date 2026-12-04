@@ -160,9 +160,15 @@ class SimularPrecio:
                     ]
                 },
             )
-        return tuple(
-            Alquiler(i, datos[i].nombre, datos[i].monto_fijo, datos[i].monto_30) for i in ids
-        )
+        # Misma regla que `concepto_alquiler` (SQL): entre los de igual nombre, el de menor id
+        # conserva el nombre y los demas llevan " (n)"; asi cada linea se casa sin ambiguedad.
+        veces: dict[str, int] = {}
+        nombres: dict[UUID, str] = {}
+        for i in sorted(ids, key=lambda x: x.bytes):
+            base = datos[i].nombre or "equipo"
+            veces[base] = veces.get(base, 0) + 1
+            nombres[i] = base if veces[base] == 1 else f"{base} ({veces[base]})"
+        return tuple(Alquiler(i, nombres[i], datos[i].monto_fijo, datos[i].monto_30) for i in ids)
 
     async def _adicionales(
         self,

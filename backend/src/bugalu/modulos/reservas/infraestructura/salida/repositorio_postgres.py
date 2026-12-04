@@ -79,7 +79,7 @@ _RESERVA = (
     "where a.contexto = 'reserva' and a.id_operacion = r.id), "
     "r.eleccion_estudio, r.aviso_en, r.nivel_cancelacion, r.cancelacion_por, "
     "r.pagado_cancelacion, r.retenido, r.credito_generado, r.id_cancelador, "
-    "r.excepcion_motivo, r.excepcion_por, r.excepcion_en "
+    "r.excepcion_motivo, r.excepcion_por, r.excepcion_en, r.tipo "
     "from public.reserva r join public.sala_tecnica sa on sa.id = r.id_sala "
     "join public.servicio se on se.id = r.id_servicio "
 )
@@ -156,9 +156,9 @@ def _personal_ocupado(error: Error) -> PersonalOcupado:
 
 
 def _equipo_no_disponible(error: Error) -> EquipoNoDisponible:
-    """Al cliente solo le llegan los ids de los equipos apartados, nunca las reservas ajenas."""
-    ids = json.loads(error.diag.message_detail or "[]")
-    return EquipoNoDisponible("Algun equipo ya esta apartado en ese horario.", {"equipos": ids})
+    """Al cliente solo le llegan el id y el nombre de los equipos apartados (`[{id, nombre}]`)."""
+    equipos = json.loads(error.diag.message_detail or "[]")
+    return EquipoNoDisponible("Algun equipo ya esta apartado en ese horario.", {"equipos": equipos})
 
 
 def _traducir_reprogramacion(error: Error) -> ErrorDeNegocio:
@@ -665,6 +665,7 @@ class RepositorioReservasPostgres:
                 eleccion_estudio=f[19],
                 devolucion=devoluciones.get(f[0]),
                 equipos=tuple(equipos.get(f[0], [])),
+                tipo=f[30],
             )
             for f in filas
         ]

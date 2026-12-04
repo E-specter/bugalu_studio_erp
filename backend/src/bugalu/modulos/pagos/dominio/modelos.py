@@ -85,6 +85,6 @@ class Credito:
     saldo: Decimal
     vence: datetime
     estado: str  # vigente | agotado | vencido
-    tipo: str  # nivel_1 | nivel_2 | reprogramacion | excepcion | cambio_tecnico
+    tipo: str  # nivel_1 | nivel_2 | reprogramacion | excepcion | cambio_tecnico | equipo
     origen: OrigenCredito
     devolucion: Devolucion | None = None
