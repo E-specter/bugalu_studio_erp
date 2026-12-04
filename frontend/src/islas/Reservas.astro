@@ -806,7 +806,7 @@ const filtros = [
         raiz.querySelector('[data-fecha]').textContent = fecha(r);
         raiz.querySelector('[data-horario]').textContent = `${horario(r)} · ${duracion(r)}`;
         if (ASES) raiz.querySelector('[data-modalidad]').textContent = MODALIDADES[r.modalidad] ?? r.modalidad ?? '';
-        else raiz.querySelector('[data-total-fila]').textContent = soles(r.precio.total);
+        else raiz.querySelector('[data-total-fila]').textContent = r.precio ? soles(r.precio.total) : '—';
         raiz.querySelector('[data-objeto]').textContent = ` ${r.folio}`;
         raiz.querySelector('[data-accion]').href = `${RUTA().detalle}?id=${encodeURIComponent(r.id)}`;
         const fila = { raiz, r, umbral: umbral(resto(r) ?? Infinity) };
@@ -981,6 +981,7 @@ const filtros = [
       campo('sala', !ASES && nombre(r.sala));
       campo('especialistas', !ASES && (r.especialistas ?? []).map(nombre).join(', '));
       campo('cliente', r.cliente && !ASES && nombre(r.cliente));
+      if (!ASES) for (const c of ['modalidad', 'encuentro', 'condiciones']) campo(c, null); // filas solo de asesoría: sin ellas quedaba el título vacío
       if (ASES) {
         this.pintarCliente(r);
         const prof = this.rol === 'profesional'; // CA-08: no ve pagos ni montos ni condiciones
@@ -996,7 +997,12 @@ const filtros = [
         const dd = this.querySelector('[data-campo="condiciones"]');
         if (dd && !prof && r.version_condiciones) dd.replaceChildren(Object.assign(document.createElement('a'), { className: 'reservas-enlace', href: enlaceTexto('condiciones_contratacion', r.version_condiciones), textContent: `versión ${r.version_condiciones}` }));
         pintarPartidasAsesoria(this.querySelector('[data-precio] .tabla'), `Asesoría de ${duracionTexto(r.duracion ?? Math.round((Date.parse(r.fin) - Date.parse(r.inicio)) / MINUTO))} con ${nombreProf(r.profesional)}`, totalDe(r), r.precio?.impuesto);
-      } else pintarPartidas(this.querySelector('[data-precio] .tabla'), r.precio, r.parametros_aplicados?.porcentaje_adelanto);
+      } else if (r.precio) pintarPartidas(this.querySelector('[data-precio] .tabla'), r.precio, r.parametros_aplicados?.porcentaje_adelanto);
+      // RF-07 C, precision 8: el personal ajeno no recibe importes; sin precio no hay bloques de dinero.
+      if (!ASES && !r.precio) {
+        this.querySelector('[data-d2]').hidden = true;
+        this.querySelector('[data-d3]').hidden = true;
+      }
       this.llenarCuotas(r);
       this.pintarCancelacion(r);
       this.pintarReprogramaciones(r);
@@ -1118,6 +1124,7 @@ const filtros = [
       // CA-08: el profesional no ve importes ni nivel; solo quién canceló.
       if (ASES && this.rol === 'profesional') return r.estado === 'no_asistio' ? 'El cliente no llegó a la sesión.' : { estudio: 'Cancelada por el estudio.', cliente: 'Cancelada por el cliente.' }[c?.por] ?? '';
       if (r.estado === 'no_asistio') {
+        if (r.pagado == null && !c) return `${dueno ? 'No llegaste' : 'No llegó'}${t === null ? ' a la sesión' : ` en los primeros ${t} minutos`}.`;
         return `${dueno ? 'No llegaste' : 'No llegó'}${t === null ? ' a la sesión' : ` en los primeros ${t} minutos`}. Se retuvo lo pagado (${soles(r.pagado ?? c?.pagado ?? '0.00')}); no hay crédito ni cobro adicional.`;
       }
       if (!c) return '';
@@ -2048,7 +2055,7 @@ const filtros = [
         this.querySelector('[data-panel="inasistencia"] [data-consecuencia]').textContent = this.admin ? `Se retiene lo pagado (${soles(r.pagado ?? '0.00')}), se anula el saldo y no hay devolución en dinero. Avisamos a ${persona(r.cliente)} por correo. No se puede deshacer. Solo tú puedes tratarla después como nivel 1.` : `La asesoría queda como No asistió y lo pagado no se devuelve. Avisamos a ${persona(r.cliente)} por correo. No se puede deshacer.`;
         return;
       }
-      this.querySelector('[data-panel="inasistencia"] [data-consecuencia]').textContent = `Se retiene lo pagado (${soles(r.pagado ?? '0.00')}), se anula el saldo y no hay crédito ni cobro adicional. El horario sigue ocupado. Avisamos al cliente por correo. No se puede deshacer: solo el Administrador puede tratarla después como nivel 1.`;
+      this.querySelector('[data-panel="inasistencia"] [data-consecuencia]').textContent = `Se retiene lo pagado${r.pagado == null ? '' : ` (${soles(r.pagado)})`}, se anula el saldo y no hay crédito ni cobro adicional. El horario sigue ocupado. Avisamos al cliente por correo. No se puede deshacer: solo el Administrador puede tratarla después como nivel 1.`;
     }
 
     inasistencia() {
