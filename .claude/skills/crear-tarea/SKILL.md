@@ -40,7 +40,7 @@ Numeración: `TAREA-RFxx-<n>` en la fase 7; `TAREA-<fase><nn>` en las fases de e
 - Criterios de aceptación: <verificables, con comando y salida esperada, incluidos los casos de rotura>
 - Archivos permitidos · Fuera de alcance (incluido "commits")
 - Entorno: stack bugalu 456xx; no tocar 543xx; MCP de Supabase solo lectura; nunca `git stash`, `checkout`, `reset` ni `clean` (puede haber otro agente trabajando en el repositorio)
-- Entrega: formato ENTREGA + RED→GREEN por punto
+- Entrega: formato ENTREGA con "Para el auditor" (sin pruebas propias: las escribe `dev-audit`)
 ```
 
 **Casos de rotura que siempre van en los criterios cuando aplican:** token real con `alg` cambiado o caducado → 401; servicio de claves o base caídos → 503; otro usuario o `anon` no leen ni cambian lo ajeno (fila intacta); pruebas que pasan con el `.env` de la guía; estados no solo por color; sin JS; 401/503/red caída/no JSON en las islas.
@@ -49,4 +49,4 @@ Numeración: `TAREA-RFxx-<n>` en la fase 7; `TAREA-<fase><nn>` en las fases de e
 
 - Una lista de claude-mem por RF (`rf-xx`) o por fase (`fase-n`); un `task` por tarea con `status`, `rol` y `depende_de`.
 - Dos tareas corren a la vez solo si sus "Archivos permitidos" no se solapan; dilo en ambas.
-- Al recibir la ENTREGA: repite tú las comprobaciones, revisa `git status`, haz el commit (Conventional Commits en español con las líneas de atribución) y lanza `dev-audit` (Opus si toca `identidad`, `pagos`, RLS o cierra la fase).
+- Al recibir la ENTREGA: repite tú las comprobaciones, revisa `git status`, haz el commit (Conventional Commits en español con las líneas de atribución) y lanza `dev-audit` (Opus si toca `identidad`, `pagos`, RLS o cierra la fase), que escribe y corre las pruebas. Con su informe, propone la decisión al usuario y espera su confirmación antes de mandar a corregir; haz tú el commit de las pruebas.

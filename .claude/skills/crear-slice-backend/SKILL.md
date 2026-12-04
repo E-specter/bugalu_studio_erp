@@ -5,7 +5,7 @@ description: Úsala cuando dev-backend deba implementar un caso de uso nuevo de 
 
 # Crear un corte (slice) de backend
 
-TDD con la skill precargada. Estructura y reglas: [backend-hexagonal](../../../docs/01-arquitectura/backend-hexagonal.md), acceso a datos: [ADR-007](../../../docs/00-proyecto/decisiones/ADR-007-acceso-postgres-directo.md).
+Las pruebas las escribe `dev-audit` ([pruebas](../../../docs/05-protocolos/pruebas.md#quién-escribe-las-pruebas)); tú corres las existentes. Estructura y reglas: [backend-hexagonal](../../../docs/01-arquitectura/backend-hexagonal.md), acceso a datos: [ADR-007](../../../docs/00-proyecto/decisiones/ADR-007-acceso-postgres-directo.md).
 
 **Ejemplo canónico:** el módulo `identidad` (`GET /api/v1/perfil`):
 - dominio: [usuario.py](../../../backend/src/bugalu/modulos/identidad/dominio/usuario.py), [puertos.py](../../../backend/src/bugalu/modulos/identidad/dominio/puertos.py)
@@ -29,7 +29,7 @@ El pool se conecta como `bugalu_api`, que solo puede asumir `anon` o `authentica
    - Errores nuevos (403 `sin_permiso`, 409 `conflicto`…): una clase en `compartido/errores.py` y su traducción en `manejadores_http.py`; códigos `snake_case` en español.
    - Convierte y valida los claims antes de usarlos (p. ej. `sub` a UUID → si falla, 401, nunca 500).
    - Si varias filas deben guardarse juntas, una sola transacción.
-6. **Pruebas** (mira cada una fallar antes):
+6. **Pruebas (las escribe `dev-audit`; tú las listas en "Para el auditor"):**
    - unitarias de dominio y caso de uso con repositorio falso;
    - integración contra el stack de Bugalú (456xx) con RLS: el usuario A no ve ni cambia datos de B; el rol correcto sí;
    - API: éxito; en endpoints protegidos, 401 (sin token, token real con `alg` cambiado, caducado); 403 si hay rol; 404/409/422 según el contrato; 503 si cae Auth o la base. Para un administrador, crea el usuario con la fixture `crear_usuario` y súbele el rol por SQL con la conexión de `URL_BASE_DATOS_ADMIN` (solo pruebas) en la propia prueba;

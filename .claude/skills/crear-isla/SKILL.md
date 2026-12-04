@@ -16,7 +16,7 @@ Carga antes `aplicar-brief`. Una isla es un `.astro` en `frontend/src/islas/` cu
 0. **Lee los dos ejemplos canónicos enteros** (isla, `api.js` y su prueba) antes de planificar.
 1. **Lee** la ficha del componente o la spec de pantalla, el patrón [estados-sistema](../../../docs/07-diseno/patrones/estados-sistema.md) y, si llama a la API, la sección `## Contrato API` del RF. Sin contrato escrito, detente y avisa a `leader`. Si la ficha y el RF no coinciden (p. ej. mes frente a semana), no elijas tú: pide a `leader` que `disenador-ui` lo cierre.
 2. **Sin JavaScript primero:** el frontend es estático (sin servidor), así que los datos de la API solo llegan con JS. El HTML servido explica qué pasa sin JS (`<noscript>` con el estado de error del patrón) y nada queda en "Cargando…" con `aria-busy` para siempre. Los controles que solo sirven con JS nacen `hidden` y la isla los muestra al registrarse. Lo estático (textos, opciones fijas) sí se renderiza en el HTML.
-3. **Prueba primero** (Playwright):
+3. **Pruebas (las escribe `dev-audit`; tú las listas en "Para el auditor")** (Playwright):
    - con `javaScriptEnabled: false` y con JS;
    - teclado: orden de foco, `Escape`/`Enter` si aplica, adónde va el foco al terminar;
    - si llama a la API, `page.route` simula **200, 401, 403/404, 503, red caída y respuesta no JSON**: cada una muestra su estado, nunca pantalla en blanco ni error de consola sin controlar;

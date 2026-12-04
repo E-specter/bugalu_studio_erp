@@ -15,7 +15,7 @@ El esquema solo cambia con migraciones versionadas en `supabase/migrations/`. Nu
    - Si una tabla referenciada no existe todavía, **detente y avisa a `leader`**: no la crees de paso.
    - Si `modelo-datos.md` no nombra una columna que necesitas (p. ej. quién publicó), propónla en la ENTREGA y añádela al modelo en la misma tarea.
 2. **Antes de tocar nada:** `npx supabase status` muestra el stack `bugalu` en **456xx**. Si ves 543xx, es otro proyecto: no sigas.
-3. **Prueba primero** (pgTAP en `supabase/tests/`), y mírala fallar con `npx supabase test db`. Cubre siempre:
+3. **Pruebas (las escribe `dev-audit` en pgTAP; tú las listas en "Para el auditor").** Deben cubrir siempre:
    - quién lee: el dueño sí, otro usuario no, el rol que corresponda sí, `anon` no (o sí, si el RF lo pide);
    - quién escribe: insert/update/delete permitidos y prohibidos (código `42501`), y que la fila ajena queda **intacta** (no basta con "no dio error");
    - columnas protegidas (`rol`, dueños, estados que solo cambia el sistema) no editables por el usuario;

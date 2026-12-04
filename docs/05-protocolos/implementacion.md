@@ -7,13 +7,14 @@ depende_de: [protocolo-pruebas, agentes-equipo]
 
 # Protocolo de implementación
 
-Spec aprobada → tarea → rama → código + pruebas + docs → entrega → auditoría.
+Spec aprobada → tarea → rama → código + docs → entrega → pruebas y auditoría → decisión con el usuario.
 
 ```
 1. leader        → lee RF y specs relacionadas, crea tarea
 2. implementador → dev-backend | dev-frontend | disenador-ui | documentador:
-                   implementa + pruebas + actualiza docs del módulo
-3. dev-audit     → revisa contra spec y criterios → APROBADO | RECHAZADO
+                   implementa + actualiza docs del módulo (sin pruebas propias)
+3. dev-audit     → escribe y corre las pruebas; revisa contra spec y criterios → APROBADO | RECHAZADO
+3b. leader       → propone la decisión sobre los hallazgos y la confirma con el usuario
 4. leader        → integra; documentador actualiza changelog e índice documental
 ```
 
@@ -51,7 +52,8 @@ Numeración: `TAREA-RFxx-<n>` en la fase 7; `TAREA-<fase><nn>` (p. ej. `TAREA-30
 ```markdown
 ## ENTREGA TAREA-<id>
 - Archivos modificados: <lista>
-- Pruebas añadidas y resultado: <comando + salida resumida>
+- Suites existentes corridas: <comando + salida resumida>
+- Para el auditor: <caminos, permisos y casos límite que deben probarse>
 - Documentación actualizada: <rutas>
 - Desviaciones de la spec: <ninguna | detalle>
 ```

@@ -7,6 +7,12 @@ depende_de: []
 
 # Protocolo de pruebas
 
+## Quién escribe las pruebas
+
+Desde 2026-12-04: ningún implementador escribe las pruebas de su propio código. `dev-audit` las escribe desde el contrato, los criterios y la spec, y las corre; los implementadores solo corren las suites existentes y listan en su ENTREGA ("Para el auditor") lo que debe probarse. Las decisiones sobre los hallazgos las toma `leader` confirmándolas con el usuario.
+
+## Niveles
+
 | Nivel | Qué cubre | Herramienta propuesta |
 |---|---|---|
 | Unitarias | Dominio (entidades, reglas RN) sin I/O | `pytest` |

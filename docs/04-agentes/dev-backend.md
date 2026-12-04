@@ -17,7 +17,7 @@ depende_de: [arq-backend-hexagonal, arq-modelo-datos, convenciones, protocolo-im
 
 ## Reglas
 
-- TDD: primero la prueba que falla (skill precargada).
+- No escribe pruebas de su propio código: las escribe y las corre `dev-audit` ([pruebas](../05-protocolos/pruebas.md#quién-escribe-las-pruebas)). Corre las suites existentes para no romper nada y en la ENTREGA lista en "Para el auditor" los caminos y casos límite que deben probarse.
 - `dominio/` no importa FastAPI, Supabase ni librerías externas.
 - Código reutilizable y legible: se extiende lo que ya existe en `compartido/` antes de crear algo nuevo.
 - Implementa el contrato de la sección `## Contrato API` del RF, que escribe `leader`; si hace falta cambiarlo, lo propone en la ENTREGA y `leader` lo aprueba.
