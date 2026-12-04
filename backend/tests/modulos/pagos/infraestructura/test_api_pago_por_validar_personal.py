@@ -52,14 +52,16 @@ async def test_personal_y_administrador_ven_pago_por_validar_sin_datos_de_pago(
     # el personal sabe que hay un pago, pero no ve monto, operacion ni captura
     r = await cliente.get(f"/api/v1/reservas/{id_con}", headers=con(personal))
     assert r.status_code == 200 and r.json()["pago_por_validar"] is True
-    assert all(c["pagos"] == [] for c in r.json()["cuotas"])
-    assert "PRUEBA-" not in r.text
+    # RF-07 C, precision 8: el personal ajeno no recibe cuotas ni pagos (ni ningun importe)
+    assert "cuotas" not in r.json() and "precio" not in r.json() and "pagado" not in r.json()
+    assert "PRUEBA-" not in r.text and "25.00" not in r.text
     r = await cliente.get(
         "/api/v1/reservas",
         params={"desde": "2027-05-01T00:00:00-05:00", "hasta": "2027-05-20T00:00:00-05:00"},
         headers=con(personal),
     )
     assert {x["id"]: x["pago_por_validar"] for x in r.json()} == {id_con: True, id_sin: False}
+    assert all("cuotas" not in x and "precio" not in x for x in r.json()) and "25.00" not in r.text
     assert (
         await cliente.get(
             "/api/v1/pagos", params={"estado": "pendiente_validacion"}, headers=con(personal)

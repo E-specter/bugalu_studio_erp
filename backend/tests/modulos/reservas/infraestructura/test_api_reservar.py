@@ -619,10 +619,17 @@ async def test_ver_una_reserva_segun_quien_la_pide(
         r = await cliente.get(url, headers=con(staff))
         assert r.status_code == 200
         assert r.json()["cliente"] == {"id": str(cliente_a.id), "nombre": "Ana Torres"}
+        # RF-07 C, precision 8: el personal no recibe importes; el administrador, todo
+        importes = (
+            ("precio", "cuotas", "pagado", "politica", "reprogramaciones")
+            if staff is personal
+            else ()
+        )
         assert {k: v for k, v in r.json().items() if k != "cliente"} == {
-            **propia.json(),
+            **{k: v for k, v in propia.json().items() if k not in importes},
             # solo el dueno y el administrador ven la version aceptada
             "version_condiciones": r.json()["version_condiciones"],
+            **({"equipos": r.json()["equipos"]} if staff is personal else {}),
         }
     ajena = await cliente.get(url, headers=con(cliente_b))
     assert ajena.status_code == 403 and codigo(ajena) == "sin_permiso"
