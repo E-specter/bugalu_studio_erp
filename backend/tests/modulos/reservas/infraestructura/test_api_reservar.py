@@ -619,9 +619,10 @@ async def test_ver_una_reserva_segun_quien_la_pide(
         r = await cliente.get(url, headers=con(staff))
         assert r.status_code == 200
         assert r.json()["cliente"] == {"id": str(cliente_a.id), "nombre": "Ana Torres"}
-        # RF-07 C, precision 8: el personal no recibe importes; el administrador, todo
+        # RF-07 C, precision 8: el personal no recibe importes (si la `politica`, sin montos);
+        # el administrador, todo
         importes = (
-            ("precio", "cuotas", "pagado", "politica", "reprogramaciones")
+            ("precio", "cuotas", "pagado", "reprogramaciones")
             if staff is personal
             else ()
         )

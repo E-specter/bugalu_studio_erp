@@ -2,7 +2,7 @@
 no ve importes de una reserva ajena. Escrito por dev-audit desde la precision, no desde el codigo.
 
 `GET /reservas/{id}`, `GET /reservas?desde=&hasta=` y el 200 de `PUT /reservas/{id}/equipos`
-omiten `precio`, `cuotas`, `pagado`, `politica`, `reprogramaciones`, `cancelacion`, `devolucion`
+omiten `precio`, `cuotas`, `pagado`, `reprogramaciones`, `cancelacion`, `devolucion`
 y `eleccion_estudio`, y no traen ningun monto en todo el JSON. El Administrador y el dueno
 (aunque sea personal) lo siguen viendo todo. HTTP contra el stack local, RLS real.
 """
@@ -54,7 +54,6 @@ CAMPOS_DE_IMPORTES = (
     "precio",
     "cuotas",
     "pagado",
-    "politica",
     "reprogramaciones",
     "cancelacion",
     "devolucion",
@@ -62,7 +61,7 @@ CAMPOS_DE_IMPORTES = (
 )
 # Nombres de campo que, en cualquier nivel, cargan dinero.
 CLAVES_DE_DINERO = {
-    "precio", "cuotas", "pagado", "politica", "reprogramaciones", "cancelacion", "devolucion",
+    "precio", "cuotas", "pagado", "reprogramaciones", "cancelacion", "devolucion",
     "eleccion_estudio", "monto", "total", "anticipo", "retenido", "credito", "penalizacion",
     "impuesto", "saldo", "lineas", "recargos", "adicional", "monto_solicitado", "monto_aprobado",
     "total_anterior", "total_nuevo",
@@ -71,7 +70,13 @@ CLAVES_DE_DINERO = {
 CAMPOS_VISIBLES = (
     "id", "folio", "estado", "motivo_cancelacion", "inicio", "fin", "fin_buffer", "sala",
     "servicio", "especialistas", "pago_por_validar", "vence_pago", "version_condiciones",
+    "politica",
 )  # fmt: skip
+CLAVES_POLITICA = {
+    "horas_nivel_1", "horas_nivel_2", "porcentaje_penalizacion_nivel_2",
+    "minutos_tolerancia_inasistencia", "dias_vigencia_credito", "reprogramaciones_nivel_1",
+    "reprogramaciones_nivel_2",
+}  # fmt: skip
 DECIMAL = re.compile(r"^-?\d+\.\d+$")
 
 
@@ -105,7 +110,9 @@ def montos(x: Any) -> list[tuple[str, Any]]:
     ]
 
 
-def sin_importes(cuerpo: dict[str, Any], conocidos: Collection[str] = ()) -> None:
+def sin_importes(
+    cuerpo: dict[str, Any], conocidos: Collection[str] = (), politica: bool = True
+) -> None:
     """El JSON del personal no trae ningun importe: ni campos, ni claves de dinero, ni decimales."""
     presentes = [c for c in CAMPOS_DE_IMPORTES if c in cuerpo]
     assert not presentes, f"el personal recibe campos de importes: {presentes}"
@@ -117,12 +124,15 @@ def sin_importes(cuerpo: dict[str, Any], conocidos: Collection[str] = ()) -> Non
     texto = json.dumps(cuerpo)
     visibles = [c for c in conocidos if c in texto]
     assert not visibles, f"el personal recibe montos conocidos: {visibles}"
+    if politica:  # `politica` no lleva montos (horas, porcentaje, minutos): el personal si la recibe
+        assert set(cuerpo.get("politica", {})) == CLAVES_POLITICA, cuerpo.get("politica")
     for e in cuerpo.get("equipos", []):
         assert e["alquiler"] is None and isinstance(e["de_alquiler"], bool), e
 
 
 def con_importes(cuerpo: dict[str, Any]) -> None:
     assert all(c in cuerpo for c in ("precio", "cuotas", "pagado", "politica", "reprogramaciones"))
+    assert set(cuerpo["politica"]) == CLAVES_POLITICA
     assert cuerpo["precio"]["total"] and cuerpo["cuotas"] and cuerpo["pagado"] is not None
 
 
@@ -622,26 +632,127 @@ def reserva_ahora(sql: Ejecutar, sala: str) -> Iterator[Callable[..., str]]:
         sql("delete from public.reserva where id = %s", UUID(id_))
 
 
-async def test_la_respuesta_de_marcar_la_inasistencia_no_trae_importes_al_personal(
+@pytest.mark.parametrize("quien", ["personal", "administrador"])
+async def test_la_respuesta_de_marcar_la_inasistencia(
+    quien: str,
     cliente: AsyncClient,
     cliente_a: UsuarioDePrueba,
     administrador: UsuarioDePrueba,
     personal: UsuarioDePrueba,
     reserva_ahora: Callable[..., str],
 ) -> None:
-    """Precision 8: el personal nunca ve importes de una reserva. Marcar la inasistencia es una
-    accion suya (RF-18) y su 200 devuelve la `Reserva`: tampoco debe traer importes."""
+    """Precision 8: el personal nunca ve importes y marcar la inasistencia es una accion suya
+    (RF-18): su 200 sale sin importes y con `politica`. El Administrador recibe todo."""
     id_ = reserva_ahora(cliente_a)
-    r = await cliente.post(f"{RESERVAS}/{id_}/inasistencia", headers=con(personal))
+    actor = personal if quien == "personal" else administrador
+    r = await cliente.post(f"{RESERVAS}/{id_}/inasistencia", headers=con(actor))
     assert r.status_code == 200, r.text
     assert r.json()["estado"] == "no_asistio"
-    sin_importes(r.json(), {"237.40", "118.70"})
+    if quien == "personal":
+        sin_importes(r.json(), {"237.40", "118.70"})
+    else:
+        completo(r.json(), "cancelacion")
+        assert r.json()["cancelacion"]["retenido"] == "118.70"
     # el Administrador, al leerla, sigue viendo lo retenido
     vista = await cliente.get(f"{RESERVAS}/{id_}", headers=con(administrador))
     assert vista.json()["cancelacion"]["retenido"] == "118.70"
-    # y el detalle posterior del personal tampoco trae importes
+    # y el detalle posterior del personal tampoco trae importes (con `politica`)
     despues = await cliente.get(f"{RESERVAS}/{id_}", headers=con(personal))
     sin_importes(despues.json(), {"237.40", "118.70"})
+
+
+def completo(cuerpo: dict[str, Any], *extra: str) -> None:
+    """Lo que recibe el dueno o el Administrador: todos los campos de importes y la politica."""
+    con_importes(cuerpo)
+    for campo in ("reprogramaciones", *extra):
+        assert campo in cuerpo, campo
+
+
+async def test_las_cinco_respuestas_de_la_politica_mantienen_todos_los_campos_al_dueno_y_al_admin(
+    cliente: AsyncClient,
+    cliente_a: UsuarioDePrueba,
+    administrador: UsuarioDePrueba,
+    personal: UsuarioDePrueba,
+    reserva_con_pagos: Callable[..., str],
+    nuevo_dia: str,
+) -> None:
+    # cancelar: el dueno (nivel 2) y el Administrador por el estudio
+    id_ = reserva_con_pagos(cliente_a, 2)
+    r = await cliente.post(
+        f"{RESERVAS}/{id_}/cancelar", json={"nivel_esperado": 2}, headers=con(cliente_a)
+    )
+    assert r.status_code == 200, r.text
+    completo(r.json(), "cancelacion")
+    id_ = reserva_con_pagos(cliente_a, 1)
+    r = await cliente.post(
+        f"{RESERVAS}/{id_}/cancelar",
+        json={"por": "estudio", "nota": "Averia en la sala"},
+        headers=con(administrador),
+    )
+    assert r.status_code == 200, r.text
+    completo(r.json(), "cancelacion", "eleccion_estudio")
+    # eleccion del estudio: el dueno y el Administrador (por el cliente)
+    r = await cliente.post(
+        f"{RESERVAS}/{id_}/eleccion-estudio", json={"opcion": "devolucion"}, headers=con(cliente_a)
+    )
+    assert r.status_code == 200, r.text
+    completo(r.json(), "cancelacion", "eleccion_estudio", "devolucion")
+    otra = reserva_con_pagos(cliente_a, 1)
+    await cliente.post(
+        f"{RESERVAS}/{otra}/cancelar",
+        json={"por": "estudio", "nota": "Averia en la sala"},
+        headers=con(administrador),
+    )
+    r = await cliente.post(
+        f"{RESERVAS}/{otra}/eleccion-estudio",
+        json={"opcion": "devolucion"},
+        headers=con(administrador),
+    )
+    assert r.status_code == 200, r.text
+    completo(r.json(), "cancelacion", "eleccion_estudio", "devolucion")
+    # reprogramar: el dueno (nivel 2, con penalizacion) y el Administrador (tras cancelar por el estudio)
+    for actor, nivel, hora in ((cliente_a, 2, "10"), (administrador, None, "14")):
+        id_ = reserva_con_pagos(cliente_a, nivel or 1)
+        if nivel is None:
+            r = await cliente.post(
+                f"{RESERVAS}/{id_}/cancelar",
+                json={"por": "estudio", "nota": "Averia en la sala"},
+                headers=con(administrador),
+            )
+            assert r.status_code == 200, r.text
+        inicio = f"2027-07-05T{hora}:00:00-05:00"
+        v = await cliente.post(
+            f"{RESERVAS}/{id_}/reprogramar/simular", json={"inicio": inicio}, headers=con(actor)
+        )
+        assert v.status_code == 200, v.text
+        r = await cliente.post(
+            f"{RESERVAS}/{id_}/reprogramar",
+            json={"inicio": inicio, "nivel_esperado": nivel, "total_esperado": v.json()["precio"]["total"]},
+            headers=con(actor),
+        )
+        assert r.status_code == 200, r.text
+        completo(r.json())
+        assert len(r.json()["reprogramaciones"]) == 1
+
+
+async def test_la_excepcion_devuelve_todos_los_campos_al_administrador(
+    cliente: AsyncClient,
+    cliente_a: UsuarioDePrueba,
+    administrador: UsuarioDePrueba,
+    personal: UsuarioDePrueba,
+    reserva_ahora: Callable[..., str],
+) -> None:
+    id_ = reserva_ahora(cliente_a)
+    r = await cliente.post(f"{RESERVAS}/{id_}/inasistencia", headers=con(personal))
+    assert r.status_code == 200, r.text
+    r = await cliente.post(
+        f"{RESERVAS}/{id_}/excepcion",
+        json={"motivo": "El estudio abrio tarde ese dia"},
+        headers=con(administrador),
+    )
+    assert r.status_code == 200, r.text
+    completo(r.json(), "cancelacion")
+    assert r.json()["cancelacion"]["excepcion"]["motivo"]
 
 
 # --- el detector muerde: sin base de datos --------------------------------------------------------
@@ -661,6 +772,6 @@ async def test_la_respuesta_de_marcar_la_inasistencia_no_trae_importes_al_person
 )
 def test_el_detector_rechaza_cualquier_importe(fuga: dict[str, Any]) -> None:
     base: dict[str, Any] = {"id": "x", "pago_por_validar": False, "equipos": []}
-    sin_importes(base)
+    sin_importes(base, politica=False)
     with pytest.raises(AssertionError):
-        sin_importes({**base, **fuga})
+        sin_importes({**base, **fuga}, politica=False)

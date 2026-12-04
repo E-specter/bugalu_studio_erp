@@ -18,6 +18,7 @@ const tecnico = (extra = {}) => ({
   sala: { id: 's1', nombre: 'Sala principal' }, servicio: { id: 'sv1', nombre: 'Grabación de voces', categoria: 'grabacion' },
   especialistas: [{ id: 'e1', nombre: 'Luis Mora' }], pago_por_validar: false, vence_pago: null,
   cliente: { id: 'c9', nombre: 'Ana Pérez' }, nota_cancelacion: null, version_condiciones: null,
+  politica: POLITICA, // sin montos: el backend la manda al personal (decision tras la auditoria de cierre)
   equipos: [MIC, COMP], equipos_editable_hasta: '2026-12-17T15:00:00-05:00', ...extra,
 });
 
@@ -142,6 +143,8 @@ test('personal: antes de la tolerancia, el 409 de la API no pinta "null" ni "NaN
   }
   await expect(page.locator('[data-avisos] .aviso, [data-ayuda-na]').first()).toBeVisible();
   const ayuda = await page.locator('main').innerText();
+  // con `politica` el botón queda deshabilitado y la ayuda dice la hora real
+  expect(ayuda).toContain('Podrás marcarlo desde las 10:10, 15 minutos después del inicio.');
   for (const patron of SIN_BASURA) {
     const lineas = ayuda.split('\n').filter((l) => patron.test(l));
     expect(lineas, `la pantalla muestra ${patron}`).toEqual([]);
@@ -192,7 +195,7 @@ const hoy = (hhmm) => t(hhmm);
 const filaAgenda = (id, folio, extra = {}) => ({
   id, folio, estado: 'confirmada', motivo_cancelacion: null, inicio: hoy('13:00'), fin: hoy('15:00'), fin_buffer: hoy('15:30'),
   sala: { id: 's1', nombre: 'La Molina' }, servicio: { id: 'sv1', nombre: 'Grabación', categoria: 'grabacion' }, especialistas: [{ id: 'e1', nombre: 'Luis Mora' }],
-  pago_por_validar: false, vence_pago: null, cliente: { id: 'c9', nombre: 'Ana Pérez' }, equipos: [], ...extra,
+  pago_por_validar: false, vence_pago: null, cliente: { id: 'c9', nombre: 'Ana Pérez' }, politica: POLITICA, equipos: [], ...extra,
 });
 async function agenda(page, rol, reservas) {
   await page.clock.setFixedTime(AHORA);
@@ -222,7 +225,7 @@ test('agenda: el personal ve la lista del dia sin error con el payload recortado
   expect(consola).toEqual([]);
 });
 
-test('agenda: el personal conserva "Marcar no asistió" dentro de la ventana aunque no reciba `politica` (RF-18)', async ({ page }) => {
+test('agenda: el personal conserva "Marcar no asistió" dentro de la ventana con la `politica` sin montos (RF-18)', async ({ page }) => {
   // RF-18: personal y Administrador marcan la inasistencia desde la agenda. Sin `politica` el calendario no conoce la tolerancia.
   await page.setViewportSize({ width: 1440, height: 900 });
   await agenda(page, 'personal', [filaAgenda('r1', 'R-1', { inicio: hoy('09:30'), fin: hoy('11:30'), fin_buffer: hoy('12:00') })]);

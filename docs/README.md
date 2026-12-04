@@ -41,7 +41,7 @@ Orden de implementación (fase 7, revisado por el usuario el 2026-11-16 y el 202
 | [RF-04](03-requerimientos/RF-04.md) | Registrar reserva de sala | `reservas` | implementado |
 | [RF-05](03-requerimientos/RF-05.md) | Registrar y validar pagos | `pagos` | implementado |
 | [RF-06](03-requerimientos/RF-06.md) | Gestionar estado de reserva y notificaciones | `reservas` | implementado |
-| [RF-07](03-requerimientos/RF-07.md) | Asignar personal técnico a sala | `personal` | etapas A y B implementadas; C1 aprobada; C2 en auditoría |
+| [RF-07](03-requerimientos/RF-07.md) | Asignar personal técnico a sala | `personal` | implementado (etapas A, B y C) |
 | [RF-08](03-requerimientos/RF-08.md) | Administrar ficha de proyecto musical | `proyectos` | borrador |
 | [RF-09](03-requerimientos/RF-09.md) | Cargar y versionar entregables de audio | `entregables` | borrador |
 | [RF-10](03-requerimientos/RF-10.md) | Auditar audio y registrar observaciones técnicas | `entregables` | borrador |
