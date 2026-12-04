@@ -207,6 +207,20 @@ test('alta: 428 del POST abre la misma revision (red de seguridad) con el alquil
   expect(previas[0].cuerpo.cambios.monto_fijo).toBeUndefined();
 });
 
+test('alta: un nombre que termina en " (2)" se rechaza junto al campo y no envia', async ({ page }) => {
+  await base(page);
+  const altas = await simular(page, 'POST', '/equipos', json(201, E()));
+  await page.goto('/app/tarifas/equipo/nuevo');
+  await rellenar(page);
+  await page.getByLabel('Nombre').first().fill('Shure SM7B (2)');
+  await page.getByRole('button', { name: 'Añadir equipo' }).click();
+  await expect(page.getByText('El nombre no puede terminar en un número entre paréntesis.').first()).toBeVisible();
+  expect(altas).toHaveLength(0);
+  await page.getByLabel('Nombre').first().fill('Shure SM7B (nuevo)');
+  await page.getByRole('button', { name: 'Añadir equipo' }).click();
+  await expect.poll(() => altas.length).toBe(1);
+});
+
 // --- Ficha ---
 async function ficha(page, extra = {}) {
   await base(page, { equipos: json(200, extra.equipos ?? EQUIPOS) });
@@ -264,6 +278,20 @@ test('ficha: E1 guarda con PATCH y avisa; 422 va bajo el campo', async ({ page }
   expect(parches[0].cuerpo.monto_fijo).toBeUndefined();
   await page.getByRole('button', { name: 'Guardar equipo' }).click();
   await expect(page.getByText('Elige dónde está.').first()).toBeVisible();
+});
+
+test('ficha: nombre con " (3)" se rechaza en el cliente y el 422 del servidor va bajo el nombre', async ({ page }) => {
+  await base(page);
+  const parches = await simular(page, 'PATCH', `/equipos/${Q1}`, json(422, { error: { codigo: 'datos_invalidos', mensaje: 'x', detalles: { campo: 'nombre' } } }));
+  await page.goto(`/app/tarifas/equipo?id=${Q1}`);
+  await page.getByLabel('Nombre').fill('Shure SM7B (3)');
+  await page.getByRole('button', { name: 'Guardar equipo' }).click();
+  await expect(page.getByText('El nombre no puede terminar en un número entre paréntesis.').first()).toBeVisible();
+  expect(parches).toHaveLength(0);
+  await page.getByLabel('Nombre').fill('Shure SM7B nuevo');
+  await page.getByRole('button', { name: 'Guardar equipo' }).click();
+  await expect(page.getByText('El nombre no puede terminar en un número entre paréntesis.').first()).toBeVisible();
+  expect(parches).toHaveLength(1);
 });
 
 test('ficha: desmarcar Reservable explica que las reservas lo conservan', async ({ page }) => {
