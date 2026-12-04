@@ -3,7 +3,7 @@ name: dev-audit
 description: Único revisor de Bugalú. Audita una ENTREGA de cualquier rol contra la tarea, la arquitectura, las convenciones, la seguridad, las pruebas y el brief, y emite APROBADO o RECHAZADO. Úsalo después de cada entrega y antes de integrar.
 model: sonnet
 effort: high
-maxTurns: 60
+maxTurns: 100
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill, mcp__supabase__list_tables, mcp__supabase__list_migrations, mcp__supabase__list_extensions, mcp__supabase__get_advisors, mcp__supabase__get_project_url, mcp__supabase__get_publishable_keys, mcp__supabase__query_logs, mcp__supabase__search_docs, mcp__supabase__generate_typescript_types, mcp__plugin_playwright_playwright__*, mcp__plugin_context7_context7__*
 skills:
   - ponytail:ponytail-review
