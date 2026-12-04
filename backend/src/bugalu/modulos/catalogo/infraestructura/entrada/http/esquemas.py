@@ -272,6 +272,7 @@ Recurso = Literal[
     "profesional",
     "tecnico",
     "equipo",
+    "proyecto",
 ]
 PorcentajeIgv = Annotated[
     Decimal, Field(ge=0, le=Decimal("99.99"), max_digits=4, decimal_places=2, allow_inf_nan=False)
@@ -322,6 +323,34 @@ class PreciosTexto(BaseModel):
 
 class SensiblesProfesional(_Cuerpo):
     precios: PreciosProfesional
+
+
+Ronda = Annotated[int, Field(ge=0, le=10, strict=True)]
+
+
+class RondasProyecto(_Cuerpo):
+    """`cambios.rondas` de un proyecto (RF-08 CA-06): de 0 a 10 por tipo; lo omitido no cambia."""
+
+    mezcla: Ronda | None = None
+    master: Ronda | None = None
+
+    def a_texto(self) -> dict[str, str]:
+        return {
+            f"rondas_{tipo}": str(valor)
+            for tipo, valor in (("mezcla", self.mezcla), ("master", self.master))
+            if valor is not None
+        }
+
+
+class SensiblesProyecto(_Cuerpo):
+    rondas: RondasProyecto
+
+
+class RondasTexto(BaseModel):
+    """Valor de un proyecto tras confirmar: las rondas pactadas."""
+
+    rondas_mezcla: str
+    rondas_master: str
 
 
 class AdicionalTecnico(_Cuerpo):

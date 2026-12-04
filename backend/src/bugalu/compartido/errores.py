@@ -510,3 +510,42 @@ class EstadoRequiereConfirmacion(ErrorDeNegocio):
             "El equipo esta en reservas futuras: confirma el cambio de estado.",
             {"reservas": reservas},
         )
+
+
+# --- RF-08: proyectos ----------------------------------------------------------------------------
+
+
+class EstadoNoValido(Conflicto):
+    codigo = "estado_no_valido"
+
+
+class FaseConAvance(Conflicto):
+    codigo = "fase_con_avance"
+
+
+class TemaConAvance(Conflicto):
+    codigo = "tema_con_avance"
+
+
+class ReservaNoVinculable(Conflicto):
+    codigo = "reserva_no_vinculable"
+
+
+class FechaFueraDeEntrega(DatosInvalidos):
+    codigo = "fecha_fuera_de_entrega"
+
+
+class FechaInvalida(DatosInvalidos):
+    codigo = "fecha_invalida"
+
+
+class IngenieroNoValido(DatosInvalidos):
+    codigo = "ingeniero_no_valido"
+
+
+class RondasInsuficientes(DatosInvalidos):
+    codigo = "rondas_insuficientes"
+
+
+class ProyectoNoValido(DatosInvalidos):
+    codigo = "proyecto_no_valido"

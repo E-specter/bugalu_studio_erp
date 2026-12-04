@@ -59,6 +59,7 @@ _MODELOS: dict[str, type[BaseModel]] = {
     "profesional": e.SensiblesProfesional,
     "tecnico": e.AdicionalTecnico,
     "equipo": e.AdicionalTecnico,  # mismo cuerpo: monto inicial y por 30 min
+    "proyecto": e.SensiblesProyecto,
 }
 
 
@@ -90,7 +91,9 @@ def _texto_de_cambios(cuerpo: e.NuevaPrevisualizacion) -> dict[str, str]:
     """Valida `cambios` como el endpoint del recurso y lo pasa a {campo: texto canonico}."""
     if cuerpo.recurso == "equipo" and cuerpo.id_recurso is None:  # alta de un equipo (RF-07 C1)
         return _texto_de_alta_de_equipo(cuerpo.cambios)
-    con_id = cuerpo.recurso in ("servicio", "especialista", "profesional", "tecnico", "equipo")
+    con_id = cuerpo.recurso in (
+        "servicio", "especialista", "profesional", "tecnico", "equipo", "proyecto"
+    )  # fmt: skip
     alta = cuerpo.recurso == "especialista" and cuerpo.id_recurso is None  # funcion nueva (RF-07)
     if (cuerpo.id_recurso is not None) != con_id and not alta:
         raise DatosInvalidos(
@@ -105,6 +108,8 @@ def _texto_de_cambios(cuerpo: e.NuevaPrevisualizacion) -> dict[str, str]:
         return modelo.a_texto()
     if isinstance(modelo, e.SensiblesProfesional):
         return modelo.precios.a_texto()
+    if isinstance(modelo, e.SensiblesProyecto):
+        return modelo.rondas.a_texto()
     propuesto = {c: sensibles.texto(v) for c, v in modelo.model_dump(exclude_unset=True).items()}
     permitidos = (*sensibles.SENSIBLES[cuerpo.recurso], *(("nombre",) if alta else ()))
     if extra := [c for c in propuesto if c not in permitidos]:
@@ -150,6 +155,7 @@ def _valor(recurso: str, objeto: Any) -> dict[str, Any]:
         "profesional": lambda precios: e.PreciosTexto(**precios),
         "tecnico": lambda adicional: e.AdicionalTexto(**adicional),
         "equipo": lambda alquiler: e.AdicionalTexto(**alquiler),
+        "proyecto": lambda rondas: e.RondasTexto(**rondas),
     }
     valor: dict[str, Any] = construir[recurso](objeto).model_dump(mode="json")
     return valor

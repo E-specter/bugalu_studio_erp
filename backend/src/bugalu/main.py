@@ -37,6 +37,7 @@ from bugalu.modulos.personal.infraestructura.entrada.http.router import router a
 from bugalu.modulos.personal.infraestructura.entrada.http.router_equipos import (
     router as router_equipos,
 )
+from bugalu.modulos.proyectos.infraestructura.entrada.http.router import router as router_proyectos
 from bugalu.modulos.reclamaciones.infraestructura.entrada.ejecucion import limpiar_una_vez
 from bugalu.modulos.reclamaciones.infraestructura.entrada.http.limite import LimiteReclamaciones
 from bugalu.modulos.reclamaciones.infraestructura.entrada.http.router import (
@@ -99,4 +100,5 @@ def crear_app() -> FastAPI:
     app.include_router(router_politica, prefix="/api/v1")
     app.include_router(router_personal, prefix="/api/v1")
     app.include_router(router_equipos, prefix="/api/v1")
+    app.include_router(router_proyectos, prefix="/api/v1")
     return app

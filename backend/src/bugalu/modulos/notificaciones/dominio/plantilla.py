@@ -110,6 +110,18 @@ AVISOS: dict[str, Aviso] = {
         _LIBRO, "Ver hojas pendientes", "/app/reclamos/?estado=pendiente", True
     ),
 }
+_FICHA_PROYECTO = "/app/proyectos/detalle?id={id_proyecto}"
+AVISOS.update(
+    {
+        "proyecto_propuesto": _aviso("PROYECTO", "Revisar la propuesta", _FICHA_PROYECTO, True),
+        "proyecto_abierto": _aviso("PROYECTO", "Ver mi proyecto", _FICHA_PROYECTO),
+        "proyecto_aceptado": _aviso("PROYECTO", "Ver mi proyecto", _FICHA_PROYECTO),
+        "proyecto_rechazado": _aviso("PROYECTO", "Ver mi propuesta", _FICHA_PROYECTO),
+        "proyecto_asignado": _aviso("PROYECTO", "Ver el proyecto", _FICHA_PROYECTO),
+    }
+)
+# El ingeniero que sale ya no ve la ficha (404): su boton lleva a la lista.
+_PROYECTOS_DEL_INGENIERO = _aviso("PROYECTO", "Ver mis proyectos", "/app/proyectos/")
 _SIN_CUENTA_SI_FALTA = frozenset({"reclamacion_registrada", "reclamacion_respondida"})
 
 
@@ -117,6 +129,8 @@ def _aviso_de(tipo: str, datos: dict[str, Any]) -> Aviso:
     """Quien reclama puede no tener cuenta: la copia y la respuesta lo mandan a WhatsApp."""
     if tipo in _SIN_CUENTA_SI_FALTA and not datos.get("con_cuenta"):
         return _SIN_CUENTA
+    if tipo == "proyecto_asignado" and datos.get("quitado"):
+        return _PROYECTOS_DEL_INGENIERO
     if str(datos.get("folio", "")).startswith("A-"):
         if tipo == "reserva_creada" and datos.get("id_cuota"):
             return _PAGAR_ASESORIA

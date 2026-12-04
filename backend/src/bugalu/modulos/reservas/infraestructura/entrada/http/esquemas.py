@@ -226,6 +226,7 @@ class NuevaReserva(BaseModel):
     equipos: Annotated[list[UUID], Field(max_length=20)] = []
     detalle: TextoLargo | None = None
     version_condiciones: Annotated[str, StringConstraints(pattern=r"^[0-9]+\.[0-9]+\.[0-9]+$")]
+    id_proyecto: UUID | None = None  # uno de sus proyectos `activo` (RF-08 CA-07)
 
 
 class Referencia(BaseModel):
@@ -466,6 +467,12 @@ class Sustitucion(BaseModel):
     id_equipo_nuevo: UUID
 
 
+class ProyectoDeReserva(BaseModel):
+    id: UUID
+    folio: str
+    nombre: str
+
+
 class Reserva(BaseModel):
     id: UUID
     folio: str
@@ -493,6 +500,7 @@ class Reserva(BaseModel):
     devolucion: Devolucion | None = None
     equipos: list[EquipoReserva] = []
     equipos_editable_hasta: datetime | None = None  # inicio - 24 h (RF-07 CA-12)
+    proyecto: ProyectoDeReserva | None = None  # no es un importe: lo ven todos (RF-08)
 
     @classmethod
     def desde_dominio(cls, r: modelos.Reserva, con_importes: bool = True) -> Reserva:
@@ -503,6 +511,7 @@ class Reserva(BaseModel):
             id=r.id,
             folio=r.folio,
             estado=r.estado,
+            proyecto=ProyectoDeReserva(**vars(r.proyecto)) if r.proyecto else None,
             motivo_cancelacion=r.motivo_cancelacion,
             inicio=r.inicio.astimezone(LIMA),
             fin=r.fin.astimezone(LIMA),
@@ -510,7 +519,7 @@ class Reserva(BaseModel):
             sala=Referencia(id=r.sala.id, nombre=r.sala.nombre),
             servicio=ServicioReserva(**vars(r.servicio)),
             especialistas=[Referencia(id=e.id, nombre=e.nombre) for e in r.especialistas],
-            precio=Simulacion.model_validate(r.precio),
+            precio=Simulacion.model_validate(r.precio) if r.precio else None,
             cuotas=[
                 Cuota(
                     **{

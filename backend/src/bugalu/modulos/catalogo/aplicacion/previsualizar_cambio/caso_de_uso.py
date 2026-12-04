@@ -72,6 +72,11 @@ class PrevisualizarCambio:
         nuevo = sensibles.aplicar(recurso, actual, {c: d for c, (_, d) in diferencias.items()})
         if recurso == "parametros":
             sensibles.validar_plazos(nuevo)
+        if recurso == "proyecto" and id_recurso:
+            sensibles.validar_rondas(
+                {c: d for c, (_, d) in diferencias.items()},
+                await self._catalogo.rondas_consumidas_proyecto(id_recurso),
+            )
         if recurso == "recargos" and nuevo.desde_noche == nuevo.hasta_noche:
             raise DatosInvalidos(
                 "La noche no puede empezar y terminar a la misma hora.", {"campo": "noche"}
@@ -133,7 +138,7 @@ class PrevisualizarCambio:
     async def _operaciones_vigentes(
         self, recurso: str, id_recurso: UUID | None, diferencias: Mapping[str, tuple[str, str]]
     ) -> int:
-        if recurso in ("tecnico", "equipo"):
+        if recurso in ("tecnico", "equipo", "proyecto"):  # no tocan reservas ya hechas
             return 0
         if recurso == "profesional" and id_recurso:  # sus asesorias conservan el precio agendado
             return await self._catalogo.contar_asesorias_vigentes(id_recurso)
@@ -149,7 +154,11 @@ class PrevisualizarCambio:
         diferencias: Mapping[str, tuple[str, str]],
         ahora: datetime,
     ) -> list[Ejemplo]:
-        if recurso in ("tecnico", "equipo"):  # las reservas ya hechas conservan lo que pagaron
+        if recurso in (
+            "tecnico",
+            "equipo",
+            "proyecto",
+        ):  # las reservas ya hechas conservan lo pagado
             return []
         if recurso == "profesional":
             return impacto.ejemplos_profesional(diferencias)

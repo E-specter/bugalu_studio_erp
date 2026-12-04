@@ -7,7 +7,13 @@ from psycopg import AsyncConnection, Error
 from psycopg.errors import CheckViolation, UniqueViolation
 from psycopg.types.json import Jsonb
 
-from bugalu.compartido.errores import DatosInvalidos, EspecialistaDuplicado, FuncionPorDefecto
+from bugalu.compartido.errores import (
+    CambioDesactualizado,
+    DatosInvalidos,
+    EspecialistaDuplicado,
+    FuncionPorDefecto,
+)
+from bugalu.compartido.errores_sql import traducir_error_sql
 from bugalu.modulos.catalogo.dominio.cambios_sensibles import CambioRegistrado, Confirmacion
 
 _COLUMNAS = (
@@ -79,9 +85,13 @@ class RepositorioCambiosPostgres:
                 raise
             raise FuncionPorDefecto("Un servicio trae esta funcion por defecto.") from error
         except Error as error:
-            if error.sqlstate != "BG010":  # incoherencia que la base rechaza (barrera final)
-                raise
-            raise DatosInvalidos("El cambio deja valores incoherentes.") from error
+            if error.sqlstate == "BG010":  # incoherencia que la base rechaza (barrera final)
+                raise DatosInvalidos("El cambio deja valores incoherentes.") from error
+            if error.sqlstate == "40001":  # el valor cambio desde la vista previa
+                raise CambioDesactualizado("Otro administrador cambió este recurso.") from error
+            if traducido := traducir_error_sql(error):  # RF-08: rondas_insuficientes, estado
+                raise traducido from error
+            raise
         # Las filas de esta transaccion comparten `cambiado_en` (now()).
         filas = await self._filas(
             f"select {_COLUMNAS} from public.registro_cambio "

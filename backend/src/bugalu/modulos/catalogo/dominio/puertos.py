@@ -114,6 +114,14 @@ class RepositorioCatalogo(Protocol):
         """(nombre, {monto_fijo, monto_30} en texto canonico) de un equipo."""
         ...
 
+    async def obtener_rondas_proyecto(self, id_proyecto: UUID) -> tuple[str, dict[str, str]] | None:
+        """(nombre, {rondas_mezcla, rondas_master} en texto canonico) de un proyecto (RF-08)."""
+        ...
+
+    async def rondas_consumidas_proyecto(self, id_proyecto: UUID) -> dict[str, int]:
+        """{rondas_mezcla, rondas_master}: las que ya consumio RF-10."""
+        ...
+
     async def contar_asesorias_vigentes(self, id_profesional: UUID) -> int:
         """Asesorias `pre_reservada` o `confirmada` del profesional que aun no empiezan."""
         ...

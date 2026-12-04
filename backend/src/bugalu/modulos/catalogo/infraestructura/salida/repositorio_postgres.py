@@ -261,6 +261,27 @@ class RepositorioCatalogoPostgres:
         nombre, fijo, monto_30 = filas[0]
         return nombre, {"monto_fijo": fijo, "monto_30": monto_30}
 
+    async def obtener_rondas_proyecto(self, id_proyecto: UUID) -> tuple[str, dict[str, str]] | None:
+        filas = await self._filas(
+            "select nombre, rondas_mezcla::text, rondas_master::text "
+            "from public.proyecto_musical where id = %s",
+            (id_proyecto,),
+        )
+        if not filas:
+            return None
+        nombre, mezcla, master = filas[0]
+        return nombre, {"rondas_mezcla": mezcla, "rondas_master": master}
+
+    async def rondas_consumidas_proyecto(self, id_proyecto: UUID) -> dict[str, int]:
+        mezcla, master = (
+            await self._filas(
+                "select rondas_mezcla_consumidas, rondas_master_consumidas "
+                "from public.proyecto_musical where id = %s",
+                (id_proyecto,),
+            )
+        )[0]
+        return {"rondas_mezcla": mezcla, "rondas_master": master}
+
     async def contar_operaciones_vigentes(self) -> int:
         filas = await self._filas(
             "select count(*) from public.reserva "

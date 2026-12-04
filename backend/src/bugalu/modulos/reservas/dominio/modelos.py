@@ -252,6 +252,15 @@ class EquipoReservado:
 
 
 @dataclass(frozen=True)
+class ProyectoReservado:
+    """El proyecto musical al que pertenece una reserva (RF-08); nulo si no es visible."""
+
+    id: UUID
+    folio: str
+    nombre: str
+
+
+@dataclass(frozen=True)
 class Reserva:
     """Reserva con sus datos de lectura; `precio` es la simulacion guardada al reservarla."""
 
@@ -281,6 +290,7 @@ class Reserva:
     devolucion: Devolucion | None = None  # la del estudio, si existe
     equipos: tuple[EquipoReservado, ...] = ()  # el stack de una reserva de sala (RF-07 C1)
     tipo: str = "sala"  # sala | asesoria
+    proyecto: ProyectoReservado | None = None
 
     @property
     def pago_por_validar(self) -> bool:
@@ -337,6 +347,7 @@ class NuevaReserva:
     vence_pago: datetime
     cotizacion: Cotizacion
     cuotas: tuple[tuple[str, Decimal], ...]
+    id_proyecto: UUID | None = None  # proyecto activo del cliente (RF-08 CA-07)
 
 
 PARAMETROS = (

@@ -12,6 +12,7 @@ from bugalu.modulos.notificaciones.dominio.formato import (
     formatear_soles,
 )
 from bugalu.modulos.notificaciones.dominio.redaccion_rf07 import REDACTORES_RF07
+from bugalu.modulos.notificaciones.dominio.redaccion_rf08 import REDACTORES_RF08
 from bugalu.modulos.notificaciones.dominio.redaccion_rf15 import (
     ASESORIA_DE_RESERVA,
     REDACTORES_RF15,
@@ -200,6 +201,8 @@ def redactar(
         return ASESORIA_DE_RESERVA[tipo](datos)
     if tipo in REDACTORES_RF07:
         return REDACTORES_RF07[tipo](datos)
+    if tipo in REDACTORES_RF08:
+        return REDACTORES_RF08[tipo](datos)
     if tipo in REDACTORES_RF15:
         return REDACTORES_RF15[tipo](datos)
     if tipo in REDACTORES_RF18:

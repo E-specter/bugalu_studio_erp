@@ -30,6 +30,7 @@ class RegistrarReserva:
         ahora: datetime,
         tecnicos: Sequence[PedidoTecnico] = (),
         equipos: Sequence[UUID] = (),
+        id_proyecto: UUID | None = None,
     ) -> Reserva:
         reglas.exigir_requisitos(
             await self._reservas.requisitos_para_reservar(), version_condiciones
@@ -60,6 +61,7 @@ class RegistrarReserva:
                 calcular_vence_pago(ahora, inicio, dias, horas),
                 cotizacion,
                 tuple(reglas.cuotas_de(cotizacion.total, cotizacion.anticipo)),
+                id_proyecto,
             )
         )
         if cotizacion.tecnicos:  # el elegido queda apartado desde la pre-reserva (RF-07 CA-09)

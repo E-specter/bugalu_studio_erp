@@ -180,7 +180,15 @@ class RepositorioReservas(Protocol):
 
     async def listar_mias(self) -> list[Reserva]: ...
 
-    async def listar_en_rango(self, desde: datetime, hasta: datetime) -> list[Reserva]: ...
+    async def listar_filtradas(
+        self,
+        desde: datetime | None,
+        hasta: datetime | None,
+        id_cliente: UUID | None,
+        sin_proyecto: bool,
+    ) -> list[Reserva]:
+        """Sin `desde` y `hasta`, todas las que cumplen el resto de filtros (RF-08 CA-07)."""
+        ...
 
     async def cancelar_reserva(
         self,

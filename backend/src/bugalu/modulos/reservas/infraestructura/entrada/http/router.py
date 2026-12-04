@@ -288,6 +288,7 @@ async def registrar_reserva(request: Request, claims: Claims, cuerpo: NuevaReser
             ahora,
             [PedidoTecnico(t.id_especialista, t.id_personal) for t in cuerpo.tecnicos],
             cuerpo.equipos,
+            cuerpo.id_proyecto,
         )
     return Reserva.desde_dominio(reserva)
 
@@ -310,18 +311,21 @@ async def listar_mis_reservas(request: Request, claims: Claims) -> list[Reserva]
     "/reservas",
     response_model=list[Reserva],
     response_model_exclude_unset=True,
-    summary="Reservas de un rango de hasta 42 dias con su cliente (personal o administrador)",
+    summary="Reservas de un rango de hasta 42 dias con su cliente (personal o administrador); "
+    "con `id_cliente` o `sin_proyecto` el administrador no necesita rango",
     responses=_respuestas(401, 403, 422),
 )
 async def listar_reservas(
     request: Request,
     claims: Claims,
-    desde: Annotated[Instante, Query()],
-    hasta: Annotated[Instante, Query()],
+    desde: Annotated[Instante | None, Query()] = None,
+    hasta: Annotated[Instante | None, Query()] = None,
+    id_cliente: Annotated[UUID | None, Query()] = None,
+    sin_proyecto: Annotated[bool, Query()] = False,
 ) -> list[Reserva]:
     async with transaccion_con_identidad(_pool(request), claims) as conexion:
         reservas = await ListarReservas(RepositorioReservasPostgres(conexion)).ejecutar(
-            desde, hasta
+            desde, hasta, id_cliente, sin_proyecto
         )
         return await _vistas(conexion, claims, reservas)
 

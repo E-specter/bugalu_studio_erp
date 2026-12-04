@@ -12,7 +12,11 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from uuid import UUID
 
-from bugalu.compartido.errores import ConfirmacionRequerida, PlazosIncoherentes
+from bugalu.compartido.errores import (
+    ConfirmacionRequerida,
+    PlazosIncoherentes,
+    RondasInsuficientes,
+)
 from bugalu.modulos.catalogo.dominio.precio import (
     ConfiguracionImpuestos,
     Especialista,
@@ -53,6 +57,7 @@ SENSIBLES: dict[str, tuple[str, ...]] = {
     "profesional": ("precio_30", "precio_60"),  # RF-15 CA-04; `no_ofrece` = sin precio
     "tecnico": ("monto_fijo", "monto_30"),  # adicional por excelencia de un tecnico (RF-07 B)
     "equipo": ("monto_fijo", "monto_30"),  # alquiler de un equipo (RF-07 C1)
+    "proyecto": ("rondas_mezcla", "rondas_master"),  # rondas de correccion (RF-08 CA-06)
 }
 _BOOLEANOS = frozenset({"precios_incluyen_igv", "activo", "cobrable"})
 _HORAS = frozenset({"noche.desde", "noche.hasta"})
@@ -152,7 +157,7 @@ def tipados(cambios: Mapping[str, str]) -> dict[str, Any]:
 
 def aplicar(recurso: str, actual: Any, cambios: Mapping[str, str]) -> Any:
     """El recurso (objeto de dominio, o {clave: valor} en parametros) con los cambios puestos."""
-    if recurso in ("profesional", "tecnico", "equipo"):  # ya van en texto canonico
+    if recurso in ("profesional", "tecnico", "equipo", "proyecto"):  # ya van en texto canonico
         return {**actual, **cambios}
     nuevos = tipados(cambios)
     if recurso == "parametros":
@@ -184,6 +189,15 @@ def validar_plazos(parametros: Mapping[str, Any]) -> None:
             "Las horas del nivel 1 deben ser mayores que las del nivel 2.",
             {"campo": "horas_nivel_1"},
         )
+
+
+def validar_rondas(propuesto: Mapping[str, str], consumidas: Mapping[str, int]) -> None:
+    """Las rondas pactadas nunca bajan de las consumidas (RF-08 CA-06)."""
+    for campo, nuevo in propuesto.items():
+        if int(nuevo) < consumidas[campo]:
+            raise RondasInsuficientes(
+                "Las rondas no pueden bajar de las ya consumidas.", {"campo": campo}
+            )
 
 
 @dataclass(frozen=True)

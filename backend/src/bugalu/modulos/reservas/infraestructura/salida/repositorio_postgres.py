@@ -42,6 +42,7 @@ from bugalu.compartido.errores import (
     ToleranciaNoCumplida,
     TramoNoDisponible,
 )
+from bugalu.compartido.errores_sql import traducir_error_sql
 from bugalu.compartido.zona import a_lima
 from bugalu.modulos.catalogo.dominio.precio import desglosar_igv_incluido
 from bugalu.modulos.reservas.dominio.disponibilidad import Tramo
@@ -61,6 +62,7 @@ from bugalu.modulos.reservas.dominio.modelos import (
     PagoCuota,
     ParametrosDanos,
     Politica,
+    ProyectoReservado,
     Referencia,
     Reprogramacion,
     RequisitosReserva,
@@ -88,9 +90,10 @@ _RESERVA = (
     "where a.contexto = 'reserva' and a.id_operacion = r.id), "
     "r.eleccion_estudio, r.aviso_en, r.nivel_cancelacion, r.cancelacion_por, "
     "r.pagado_cancelacion, r.retenido, r.credito_generado, r.id_cancelador, "
-    "r.excepcion_motivo, r.excepcion_por, r.excepcion_en, r.tipo "
+    "r.excepcion_motivo, r.excepcion_por, r.excepcion_en, r.tipo, py.id, py.folio, py.nombre "
     "from public.reserva r join public.sala_tecnica sa on sa.id = r.id_sala "
     "join public.servicio se on se.id = r.id_servicio "
+    "left join public.proyecto_musical py on py.id = r.id_proyecto "  # la RLS del proyecto decide
 )
 
 
@@ -307,7 +310,7 @@ def _con_concepto(
 
 def _con_impuesto(precio: dict[str, Any], aplicados: dict[str, Any]) -> dict[str, Any]:
     """Las reservas anteriores a RF-20 no guardaron el desglose: sale del total con IGV incluido."""
-    if "impuesto" in precio:
+    if "impuesto" in precio or "total" not in precio:  # sin simulacion guardada: nada que desglosar
         return precio
     porcentaje = Decimal(aplicados["porcentaje_igv"])
     base, monto = desglosar_igv_incluido(Decimal(precio["total"]), porcentaje)
@@ -537,8 +540,8 @@ class RepositorioReservasPostgres:
         try:
             filas = await self._filas(
                 "insert into public.reserva (id_cliente, id_sala, id_servicio, id_franja, inicio, "
-                "fin, precio, total, vence_pago, detalle, parametros_aplicados) "
-                "values ((select auth.uid()), %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+                "fin, precio, total, vence_pago, detalle, parametros_aplicados, id_proyecto) "
+                "values ((select auth.uid()), %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
                 "returning id",
                 (
                     nueva.id_sala,
@@ -551,10 +554,15 @@ class RepositorioReservasPostgres:
                     nueva.vence_pago,
                     nueva.detalle,
                     Jsonb(nueva.cotizacion.parametros_aplicados),
+                    nueva.id_proyecto,
                 ),
             )
         except errors.ExclusionViolation:  # RN-01: la base es quien decide el solape
             raise TramoNoDisponible("Ese horario ya no está disponible.") from None
+        except errors.RaiseException as error:  # el disparador rechaza un proyecto no elegible
+            if traducido := traducir_error_sql(error):
+                raise traducido from None
+            raise
         id_reserva: UUID = filas[0][0]
         for e in nueva.cotizacion.especialistas:
             await self._conexion.execute(
@@ -788,6 +796,7 @@ class RepositorioReservasPostgres:
                 devolucion=devoluciones.get(f[0]),
                 equipos=tuple(equipos.get(f[0], [])),
                 tipo=f[30],
+                proyecto=ProyectoReservado(f[31], f[32], f[33]) if f[31] else None,
             )
             for f in filas
         ]
@@ -883,8 +892,24 @@ class RepositorioReservasPostgres:
     async def listar_mias(self) -> list[Reserva]:
         return await self._reservas("r.id_cliente = (select auth.uid())", ())
 
-    async def listar_en_rango(self, desde: datetime, hasta: datetime) -> list[Reserva]:
-        return await self._reservas("r.inicio < %s and r.fin_buffer > %s", (hasta, desde))
+    async def listar_filtradas(
+        self,
+        desde: datetime | None,
+        hasta: datetime | None,
+        id_cliente: UUID | None,
+        sin_proyecto: bool,
+    ) -> list[Reserva]:
+        condiciones = ["true"]
+        parametros: list[Any] = []
+        if desde is not None and hasta is not None:
+            condiciones.append("r.inicio < %s and r.fin_buffer > %s")
+            parametros += [hasta, desde]
+        if id_cliente is not None:
+            condiciones.append("r.id_cliente = %s")
+            parametros.append(id_cliente)
+        if sin_proyecto:
+            condiciones.append("r.id_proyecto is null")
+        return await self._reservas(" and ".join(condiciones), parametros)
 
     async def cancelar_reserva(
         self,
