@@ -61,3 +61,13 @@ test('desglose de IGV: incluido y no incluido salen del backend; el adelanto usa
   expect(filasPrecio(neto)[1]).toEqual(['Más IGV (18 %)', 'S/ 22,88']);
   expect(porcentaje('12.50')).toBe('12,5 %');
 });
+
+test('equipos disponibles: con idReserva va con token (no se repite anonimo); sin el, es publica', async () => {
+  const { consultaEquiposDisponibles } = await import('../src/servicios/equipos-consulta.js');
+  const [ruta, opciones] = consultaEquiposDisponibles('s1', 'a', 'b', { idReserva: 'r1', tipo: 'microfono' });
+  expect(new URL(ruta, 'http://x').searchParams.get('id_reserva')).toBe('r1');
+  expect(opciones).toEqual({ sinToken: false });
+  const [publica, opcionesPublica] = consultaEquiposDisponibles('s1', 'a', 'b');
+  expect(publica).not.toContain('id_reserva');
+  expect(opcionesPublica).toEqual({ sinToken: true });
+});

@@ -1,4 +1,5 @@
 import { pedir } from './api.js';
+import { consultaEquiposDisponibles } from './equipos-consulta.js';
 import { soles } from './formatos.js';
 
 // Contrato de RF-07 etapa C1 (inventario y equipos al reservar). `id` se codifica aqui; `inicio` y `fin` van en ISO con zona.
@@ -8,8 +9,7 @@ export const TIPOS_EQUIPO = { instrumento: 'Instrumento', microfono: 'Micrófono
 
 // Publica. [EquipoDisponible]: {id, nombre, tipo, marca, modelo, precio: {base, impuesto?, total} | null}; `precio` null = incluido.
 // `idReserva` (no cuenta como ocupados los de esa reserva) y `tipo` son de C2; aqui solo se pasan si llegan.
-export const listarEquiposDisponibles = (sala, inicio, fin, { idReserva, tipo } = {}) =>
-  pedir(`/api/v1/equipos/disponibles?${new URLSearchParams({ id_sala: sala, inicio, fin, ...(idReserva && { id_reserva: idReserva }), ...(tipo && { tipo }) })}`, { sinToken: true });
+export const listarEquiposDisponibles = (...consulta) => pedir(...consultaEquiposDisponibles(...consulta));
 
 // "{Tipo} · {marca} {modelo}"; sin marca ni modelo, solo el tipo.
 export const detalleEquipo = (e) => [TIPOS_EQUIPO[e.tipo] ?? 'Otro', [e.marca, e.modelo].filter(Boolean).join(' ')].filter(Boolean).join(' · ');

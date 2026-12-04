@@ -184,6 +184,14 @@ test.describe('04 Confirmar con equipos', () => {
     expect(envios.crear[0].equipos).toEqual(['q1', 'q3']);
   });
 
+  test('lineas de alquiler con nombre repetido ("Alquiler de X (2)") se ven completas', async ({ page }) => {
+    const sim = { ...SIM_EQ, lineas: [...SIM.lineas, { concepto: 'Alquiler de Shure SM7B', cantidad: '1', unidad: 'fijo', monto: '45.00' }, { concepto: 'Alquiler de Shure SM7B (2)', cantidad: '1', unidad: 'fijo', monto: '45.00' }] };
+    await montar(page, { sesion: true, sim: (r) => r.fulfill(json(200, sim)) });
+    await page.goto(`${PASO4}&eq=q1`);
+    await expect(page.getByRole('row', { name: /Alquiler de Shure SM7B \(2\)/ })).toBeVisible();
+    await expect(page.getByRole('row', { name: /^Alquiler de Shure SM7B 1/ })).toBeVisible();
+  });
+
   test('sin equipos: fila Ninguno y sin ayuda de stack', async ({ page }) => {
     await montar(page, { sesion: true });
     await page.goto(PASO4);
