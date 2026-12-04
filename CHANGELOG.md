@@ -2,7 +2,7 @@
 
 ## 2026-12-04
 
-- **RF-08 Ficha de proyecto musical (implementada; auditoría pendiente, RF en `aprobado`):** proyectos con folio `P-AAAA-NNNNN` y estado `propuesto`/`activo`/`rechazado`; el cliente propone el suyo y el Administrador lo acepta o lo rechaza con motivo; fases configurables con plantilla, temas con avance por fase, rondas de corrección por RF-20 (cambio sensible) y reservas vinculadas al proyecto. Migraciones `20270106100000` a `20270106140000`. Migración 1263c73, pruebas pgTAP 2dbc83e, backend c061e53, avisos 2b95128, frontend 2319e3e. Contrato y precisiones en `docs/03-requerimientos/RF-08.md`; modelo en `docs/01-arquitectura/modelo-datos-proyectos.md`.
+- **RF-08 Ficha de proyecto musical (implementada; auditoría aprobada en ronda 2, `9c97dbb`):** proyectos con folio `P-AAAA-NNNNN` y estado `propuesto`/`activo`/`rechazado`; el cliente propone el suyo y el Administrador lo acepta o lo rechaza con motivo; fases configurables con plantilla, temas con avance por fase, rondas de corrección por RF-20 (cambio sensible) y reservas vinculadas al proyecto. Migraciones `20270106100000` a `20270106140000`. Migración 1263c73, pruebas pgTAP 2dbc83e, backend c061e53, avisos 2b95128, frontend 2319e3e. Contrato y precisiones en `docs/03-requerimientos/RF-08.md`; modelo en `docs/01-arquitectura/modelo-datos-proyectos.md`.
 
 - **RF-15 F5 Requisitos de publicación (implementado: 39396b2, 79fde7d; auditoría aprobada 289ac45):** `Profesional` suma `requisitos: {activo, rol, especialidad_activa, precio}`, y F5 PUBLICACIÓN muestra cada requisito cumplido o pendiente, por texto, con el camino para resolverlo. Precisión 10 en `docs/03-requerimientos/RF-15.md`.
 
