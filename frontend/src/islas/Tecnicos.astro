@@ -187,6 +187,7 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
   const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
   const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, 'es');
   // "S/ 50,00 + S/ 10,00 por media hora"; sin monto inicial, solo el variable; sin ninguno, "—".
+  const tieneAdicional = (a) => Number(a?.monto_fijo) > 0 || Number(a?.monto_30) > 0;
   const adicionalTexto = (a) => {
     const fijo = Number(a?.monto_fijo) > 0 ? soles(a.monto_fijo) : '';
     const variable = Number(a?.monto_30) > 0 ? `${soles(a.monto_30)} por media hora` : '';
@@ -464,7 +465,7 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
       lateral.append(this.querySelector('template[data-adicional-panel]').content.cloneNode(true));
       const formulario = lateral.querySelector('[data-formulario="adicional"]');
       formulario.querySelector('[data-ayuda-adicional]').textContent = `Lo paga el cliente que elige a ${persona.nombre} al reservar, además del precio de la función.`;
-      const a = persona.adicional;
+      const a = tieneAdicional(persona.adicional) ? persona.adicional : null; // el servidor manda 0,00 y 0,00 cuando no hay
       formulario.querySelector(`[name="adicional"][value="${a ? 'si' : 'no'}"]`).checked = true;
       formulario.elements.monto_fijo.value = a?.monto_fijo ?? '';
       formulario.elements.monto_30.value = a?.monto_30 ?? '';
@@ -482,6 +483,7 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
       const campos = [formulario.elements.monto_fijo, formulario.elements.monto_30];
       campos.forEach(quitarError);
       let adicional = null;
+      if (!con) adicional = { monto_fijo: '0.00', monto_30: '0.00' }; // el contrato no tiene null: quitarlo es dejar los dos montos en cero
       if (con) {
         const [fijo, variable] = campos;
         const aviso = (c) => (c.value.trim() === '' ? (c === fijo ? 'Escribe el monto inicial.' : 'Escribe el monto por cada 30 min.') : !/^\d{1,4}(\.\d{1,2})?$/.test(c.value.trim()) ? 'Escribe un importe de 0 a 9 999,99, con hasta dos decimales.' : '');
@@ -495,11 +497,11 @@ const principal = { lista: { titulo: 'Técnicos' }, funciones: { codigo: 'F1', t
         adicional = { monto_fijo: Number(fijo.value).toFixed(2), monto_30: Number(variable.value).toFixed(2) };
       }
       const actual = this.persona.adicional;
-      const igual = adicional ? actual && Number(actual.monto_fijo) === Number(adicional.monto_fijo) && Number(actual.monto_30) === Number(adicional.monto_30) : !actual;
+      const igual = Number(actual?.monto_fijo ?? 0) === Number(adicional.monto_fijo) && Number(actual?.monto_30 ?? 0) === Number(adicional.monto_30);
       if (igual) return enfocarAviso(mostrarAviso(this, 'informacion', 'Ya tiene ese adicional. No hay nada que cambiar.'));
       const nombre = this.persona.nombre;
       this.revisar({
-        formulario, peticion: { recurso: 'tecnico', id_recurso: this.persona.id, cambios: { adicional } },
+        formulario, peticion: { recurso: 'tecnico', id_recurso: this.persona.id, cambios: adicional },
         exito: async () => {
           await this.cargar();
           enfocarAviso(mostrarAviso(this, 'exito', `Adicional de ${nombre} guardado`, 'Rige para las reservas nuevas; las ya hechas conservan su precio.', { enlace: { texto: 'Ver en el registro de cambios', href: '/app/cambios?recurso=tecnico' } }));

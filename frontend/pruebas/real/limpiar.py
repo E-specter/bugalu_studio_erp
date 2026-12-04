@@ -37,6 +37,11 @@ with psycopg.connect(Configuracion().url_base_datos_admin) as conexion:
     conexion.execute("delete from public.registro_cambio where recurso = 'profesional' and id_recurso = any(%s)", (ids,))
     conexion.execute("alter table public.registro_cambio enable trigger registro_cambio_sin_edicion")
     conexion.execute("delete from public.confirmacion_cambio where recurso = 'profesional' and id_recurso = any(%s)", (ids,))
+    # RF-07 B: el adicional de un tecnico es el recurso `tecnico` (id_recurso = id de la cuenta); mismo criterio que `profesional`.
+    conexion.execute("alter table public.registro_cambio disable trigger registro_cambio_sin_edicion")
+    conexion.execute("delete from public.registro_cambio where recurso = 'tecnico' and id_recurso = any(%s)", (ids,))
+    conexion.execute("alter table public.registro_cambio enable trigger registro_cambio_sin_edicion")
+    conexion.execute("delete from public.confirmacion_cambio where recurso = 'tecnico' and id_recurso = any(%s)", (ids,))
     trigger = "alter table public.usuario {} trigger usuario_conserva_administrador"
     conexion.execute(trigger.format("disable"))
     conexion.execute("delete from public.solicitud_acceso where id_usuario = any(%s) or id_revisor = any(%s)", (ids, ids))

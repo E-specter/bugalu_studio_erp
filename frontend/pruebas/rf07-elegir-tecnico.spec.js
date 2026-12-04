@@ -76,6 +76,14 @@ test.describe('02 Quién te acompaña', () => {
     await expect.poll(() => envios.sim.at(-1)?.tecnicos).toEqual([{ id_especialista: 'e1', id_personal: 'p2' }]);
   });
 
+  test('tec con __proto__ en la URL se ignora', async ({ page }) => {
+    const envios = await montar(page);
+    await page.goto(`${PASO2}&tec=__proto__:p1`);
+    await expect(grupo(page).getByRole('radio', { name: 'CUALQUIERA' })).toBeChecked();
+    await expect.poll(() => envios.sim.length).toBeGreaterThan(0);
+    expect(envios.sim.every((c) => !c.tecnicos)).toBe(true);
+  });
+
   test('elegido que ya no esta libre vuelve a Cualquiera con aviso', async ({ page }) => {
     await montar(page);
     await page.goto(`${PASO2}&tec=e1:p9`);

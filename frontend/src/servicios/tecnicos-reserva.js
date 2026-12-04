@@ -193,9 +193,9 @@ export class PanelTecnicos {
     const caja = Object.assign(document.createElement('div'), { id: `${select.id}-reemplazo` });
     caja.dataset.d6ReemplazoAviso = '';
     fila.append(caja);
-    mostrarAviso(this.isla, 'informacion', `Reemplazas a ${nombre}, a quien eligió el cliente. Al guardar, el cliente recibe como crédito la diferencia de adicional y le avisamos por correo. Si prefiere conservar a ${nombre}, reprograma la reserva sin costo en lugar de reemplazarlo.`, undefined, { destino: caja });
+    mostrarAviso(this.isla, 'informacion', `Reemplazas a ${nombre}, a quien eligió el cliente. Al guardar, la diferencia de adicional rebaja primero lo que el cliente aún debe y solo lo pagado en exceso queda como crédito; el total no sube. Le avisamos por correo. Si prefiere conservar a ${nombre}, reprograma la reserva sin costo en lugar de reemplazarlo.`, undefined, { destino: caja });
     select.setAttribute('aria-describedby', caja.id);
-    this.isla.querySelector('[data-anuncio]').textContent = `Reemplazo de ${nombre}: el cliente recibirá un crédito`;
+    this.isla.querySelector('[data-anuncio]').textContent = `Reemplazo de ${nombre}: la diferencia rebaja el saldo o queda como crédito`;
   }
 
   huella(pares) {
@@ -356,16 +356,19 @@ export class PanelTecnicos {
     await this.enviar(cuerpo, filas, false);
   }
 
-  async enviar(cuerpo, filas, confirmar, creditos = []) {
+  async enviar(cuerpo, filas, confirmar, cifras = []) {
     try {
       const resultado = await guardarAsignaciones(this.r.id, cuerpo, confirmar);
       this.ocupar(false);
       if (!Array.isArray(resultado)) throw new Error('respuesta_inesperada');
       this.asignaciones = resultado;
       this.pintar();
-      const pagados = creditos.filter((c) => Number(c) > 0);
-      if (!creditos.length) this.aviso('exito', 'Técnicos guardados', 'Avisamos por correo a quienes entran, cambian o salen.');
-      else this.aviso('exito', 'Técnicos guardados', pagados.length ? `El cliente recibió un crédito de ${pagados.map(soles).join(' y ')} y le avisamos por correo.` : 'Avisamos al cliente del cambio; su precio no cambia.');
+      if (!cifras.length) this.aviso('exito', 'Técnicos guardados', 'Avisamos por correo a quienes entran, cambian o salen.');
+      else {
+        const suma = (k) => cifras.reduce((t, c) => t + Math.round(Number(c[k] ?? 0) * 100), 0) / 100;
+        const partes = [['Se rebaja del saldo pendiente', suma('rebaja_saldo')], ['Recibe como crédito', suma('credito')]].filter(([, n]) => n > 0).map(([t, n]) => `${t}: ${soles(n)}.`);
+        this.aviso('exito', 'Técnicos guardados', `${partes.length ? `${partes.join(' ')} ` : 'Su precio no cambia. '}Avisamos al cliente por correo.`);
+      }
       this.actualizarContador();
     } catch (error) {
       this.ocupar(false);
@@ -393,10 +396,15 @@ export class PanelTecnicos {
       dl.querySelector('[data-r-funcion]').textContent = this.asignaciones.find((a) => a.persona.id === r.id_personal_anterior)?.funcion.nombre ?? '—';
       dl.querySelector('[data-r-elegido]').textContent = nombre(r.id_personal_anterior);
       dl.querySelector('[data-r-nuevo]').textContent = r.id_personal_nuevo ? nombre(r.id_personal_nuevo) : 'Sin asignar';
-      dl.querySelector('[data-r-credito]').textContent = r.credito != null ? soles(r.credito) : 'La diferencia de adicional; te diremos el importe al guardar.';
+      const cifras = [['rebaja', r.rebaja_saldo], ['credito', r.credito]].filter(([, n]) => Number(n) > 0);
+      for (const [k, n] of cifras) {
+        dl.querySelector(`[data-r-fila-${k}]`).hidden = false;
+        dl.querySelector(`[data-r-${k}]`).textContent = soles(n);
+      }
+      dl.querySelector('[data-r-fila-igual]').hidden = cifras.length > 0;
       return dl;
     }));
-    nodo.querySelector('[data-d6-consecuencias]').textContent = 'Al confirmar: avisamos por correo al cliente del cambio y de su crédito, y a cada técnico que entra o sale. El crédito no se puede deshacer quitando el reemplazo.';
+    nodo.querySelector('[data-d6-consecuencias]').textContent = 'Al confirmar: avisamos por correo al cliente del cambio y a cada técnico que entra o sale. El total de la reserva no sube. La rebaja y el crédito no se deshacen quitando el reemplazo.';
     caja.replaceChildren(nodo);
     caja.hidden = false;
     this.panel.querySelector('[data-d6-pie]').hidden = true;
@@ -411,7 +419,7 @@ export class PanelTecnicos {
       caja.querySelector('[data-d6-volver]').disabled = true;
       this.ocupado = true;
       this.panel.querySelectorAll('[data-d6-anadir], [data-d6-quitar]').forEach((b) => (b.disabled = true));
-      await this.enviar(cuerpo, filas, true, lista.map((r) => r.credito ?? '0'));
+      await this.enviar(cuerpo, filas, true, lista);
     });
   }
 
@@ -439,6 +447,7 @@ export class PanelTecnicos {
       const actual = this.isla.reserva?.estado;
       return enfocarAviso(mostrarAviso(this.isla, 'informacion', `Esta reserva ya no está confirmada${actual ? ` (está ${ESTADOS[actual] ?? actual})` : ''}`, 'Sus técnicos no se pueden cambiar.'));
     }
+    if (estado === 409 && codigo === 'funcion_con_linea') return this.funcionConLinea(error, filas);
     if (estado === 409 && codigo === 'personal_ocupado') return this.choques(error.detalles?.choques, filas);
     if (estado === 422 && codigo === 'funcion_no_admitida') return this.funcionNoAdmitida(error, filas);
     if (estado === 422 && codigo === 'datos_invalidos') return enfocarAviso(this.aviso('error', 'Revisa las filas', 'Falta la función o la persona en alguna.'));
@@ -461,6 +470,17 @@ export class PanelTecnicos {
     }
     const n = personas.size || new Set(lista.map((c) => c.id_personal ?? c.persona ?? c.folio)).size || 1;
     enfocarAviso(this.aviso('error', `No se guardó ningún cambio: ${n === 1 ? '1 persona tiene otra sesión' : `${n} personas tienen otra sesión`} a esa hora.`));
+  }
+
+  // 409 funcion_con_linea: esa persona tiene un adicional cobrado; el mensaje va bajo su selector y se enfoca.
+  funcionConLinea(error, filas) {
+    const id = error.detalles?.id_personal;
+    const afectada = filas.find((f) => f.persona && f.persona === id);
+    const select = afectada?.fila.querySelector('[name="tecnico"]');
+    if (!select) return enfocarAviso(this.aviso('error', 'Una persona tiene un adicional cobrado', 'Quítala y vuelve a añadirla para cambiar su función.'));
+    const nombre = (select.selectedOptions[0]?.textContent || 'la persona').replace(/ \(sin esta función\)$/, '');
+    ponerError(this.isla, select, `Quita a ${nombre} y vuelve a añadirlo para cambiar su función: tiene un adicional cobrado.`);
+    select.focus();
   }
 
   // 422 funcion_no_admitida: la lista de candidatos se recarga y el error cae bajo el selector de la persona.

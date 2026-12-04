@@ -5,7 +5,7 @@ import { simular, comoAdministrador, json, errorApi } from './ayudas-admin.js';
 
 const T1 = '11111111-1111-4111-8111-111111111111';
 const F = (id, nombre) => ({ id, nombre });
-const T = (extra = {}) => ({ id: T1, nombre: 'Luis Mora', rol: 'personal', funciones: [F('e1', 'Ingeniería de grabación')], adicional: null, ...extra });
+const T = (extra = {}) => ({ id: T1, nombre: 'Luis Mora', rol: 'personal', funciones: [F('e1', 'Ingeniería de grabación')], adicional: { monto_fijo: '0.00', monto_30: '0.00' }, ...extra });
 const FUNCIONES = [{ id: 'e1', nombre: 'Ingeniería de grabación', cobrable: true, monto_fijo: '0.00', monto_variable: '25.00', unidad: 'hora', activo: true }];
 const previa = (cambios) => ({ token: 't9', expira_en: '2026-11-15T15:10:00Z', palabra: 'CONFIRMAR', recurso: 'tecnico', id_recurso: T1, nombre_recurso: 'Luis Mora', cambios, impacto: { ejemplos: [], operaciones_vigentes: 0 } });
 const pagina = (page) => page.goto(`/app/usuarios/funciones?id=${T1}`);
@@ -35,7 +35,7 @@ for (const t of tamanos) {
   test(`F3: con adicional pide los montos, revisa y aplica a ${t.nombre}`, async ({ page }) => {
     await page.setViewportSize({ width: t.ancho, height: t.alto });
     await base(page);
-    const previas = await simular(page, 'POST', '/cambios-sensibles/previsualizar', json(200, previa([{ campo: 'adicional.monto_fijo', anterior: null, nuevo: '50.00' }, { campo: 'adicional.monto_30', anterior: null, nuevo: '10.00' }])));
+    const previas = await simular(page, 'POST', '/cambios-sensibles/previsualizar', json(200, previa([{ campo: 'monto_fijo', anterior: null, nuevo: '50.00' }, { campo: 'monto_30', anterior: null, nuevo: '10.00' }])));
     const confirmaciones = await simular(page, 'POST', '/cambios-sensibles/confirmar', json(200, { recurso: 'tecnico', id_recurso: T1, valor: T({ adicional: { monto_fijo: '50.00', monto_30: '10.00' } }), cambios: [] }));
     await pagina(page);
     await expect(page.getByText('Lo paga el cliente que elige a Luis Mora al reservar, además del precio de la función.')).toBeVisible();
@@ -55,9 +55,9 @@ for (const t of tamanos) {
     await page.getByLabel('Por cada 30 min (S/)').fill('10');
     await page.getByRole('button', { name: 'Revisar adicional' }).click();
     await expect(page.getByRole('heading', { name: /Qué cambia/i })).toBeFocused();
-    expect(previas[0].cuerpo).toEqual({ recurso: 'tecnico', id_recurso: T1, cambios: { adicional: { monto_fijo: '50.00', monto_30: '10.00' } } });
+    expect(previas[0].cuerpo).toEqual({ recurso: 'tecnico', id_recurso: T1, cambios: { monto_fijo: '50.00', monto_30: '10.00' } });
     const c1 = page.getByRole('table', { name: 'Qué cambia' });
-    await expect(c1).toContainText('ADICIONAL · MONTO INICIAL');
+    await expect(c1).toContainText('MONTO FIJO');
     await expect(c1).toContainText('S/ 50,00');
     await sinViolaciones(page);
     await page.getByLabel('Escribe CONFIRMAR').fill('CONFIRMAR');
@@ -68,9 +68,9 @@ for (const t of tamanos) {
   });
 }
 
-test('F3: sin cambios no abre la revision; quitar el adicional envia null', async ({ page }) => {
+test('F3: sin cambios no abre la revision; quitar el adicional envia los dos montos en cero', async ({ page }) => {
   await base(page, [T({ adicional: { monto_fijo: '50.00', monto_30: '10.00' } })]);
-  const previas = await simular(page, 'POST', '/cambios-sensibles/previsualizar', json(200, previa([{ campo: 'adicional', anterior: '50.00', nuevo: null }])));
+  const previas = await simular(page, 'POST', '/cambios-sensibles/previsualizar', json(200, previa([{ campo: 'monto_fijo', anterior: '50.00', nuevo: '0.00' }, { campo: 'monto_30', anterior: '10.00', nuevo: '0.00' }])));
   await pagina(page);
   await expect(page.getByLabel('Con adicional')).toBeChecked();
   await expect(page.getByLabel('Monto inicial (S/)')).toHaveValue('50.00');
@@ -80,8 +80,8 @@ test('F3: sin cambios no abre la revision; quitar el adicional envia null', asyn
   await page.getByLabel('Sin adicional').check();
   await page.getByRole('button', { name: 'Revisar adicional' }).click();
   await expect(page.getByRole('heading', { name: /Qué cambia/i })).toBeFocused();
-  expect(previas[0].cuerpo.cambios).toEqual({ adicional: null });
-  await expect(page.getByRole('table', { name: 'Qué cambia' })).toContainText('Sin adicional');
+  expect(previas[0].cuerpo.cambios).toEqual({ monto_fijo: '0.00', monto_30: '0.00' });
+  await expect(page.getByRole('table', { name: 'Qué cambia' })).toContainText('S/ 0,00');
 });
 
 test('F3: 503 al previsualizar conserva el formulario', async ({ page }) => {

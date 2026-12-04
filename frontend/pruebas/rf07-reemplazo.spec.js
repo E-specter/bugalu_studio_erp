@@ -13,7 +13,8 @@ const TECNICOS = [
   { id: P2, nombre: 'Eva Soto', rol: 'personal', libre: true, funciones: [F('e1', 'Ingeniería de grabación')] },
 ];
 const A1 = { id: 'a1', id_reserva: ID, persona: { id: P1, nombre: 'Luis Mora' }, funcion: F('e1', 'Ingeniería de grabación'), elegida_por_cliente: true };
-const REEMPLAZOS = { reemplazos: [{ id_personal_anterior: P1, id_personal_nuevo: P2, credito: '20.00' }] };
+const REEMPLAZOS = { reemplazos: [{ id_personal_anterior: P1, id_personal_nuevo: P2, credito: '20.00', rebaja_saldo: '0.00' }] };
+const MIXTO = { reemplazos: [{ id_personal_anterior: P1, id_personal_nuevo: P2, credito: '5.00', rebaja_saldo: '15.00' }] };
 
 async function montar(page, { rol = 'administrador', put, estado, asignaciones = [A1] } = {}) {
   await page.clock.setFixedTime(AHORA);
@@ -57,7 +58,9 @@ test('428: panel CONFIRMAR REEMPLAZO con el credito del servidor y reenvio con c
   const panel = page.locator('[data-d6-confirmacion]');
   await expect(panel).toContainText('Luis Mora');
   await expect(panel).toContainText('Eva Soto');
+  await expect(panel).toContainText('Recibe como crédito');
   await expect(panel).toContainText('S/ 20,00');
+  await expect(panel.getByText('Se rebaja del saldo pendiente')).toBeHidden();
   await expect(panel).toContainText('Al confirmar: avisamos por correo al cliente');
   await page.screenshot({ path: 'pruebas/capturas/rf07-reemplazo-confirmar-1440.png', fullPage: true });
   await sinViolaciones(page);
@@ -65,7 +68,7 @@ test('428: panel CONFIRMAR REEMPLAZO con el credito del servidor y reenvio con c
   await expect(page.getByRole('button', { name: 'Guardar técnicos' })).toBeFocused();
   await page.getByRole('button', { name: 'Guardar técnicos' }).click();
   await page.getByRole('button', { name: 'Confirmar reemplazo' }).click();
-  await expect(page.locator('[data-d6-avisos] .aviso')).toContainText('El cliente recibió un crédito de S/ 20,00');
+  await expect(page.locator('[data-d6-avisos] .aviso')).toContainText('Recibe como crédito: S/ 20,00.');
   expect(puts.map((p) => p.cuerpo.confirmar_reemplazo ?? false)).toEqual([false, false, true]);
 });
 
@@ -128,4 +131,31 @@ test('Confirmada: el cliente enlaza solo a los elegidos; el personal no recibe e
   await montar(page, { rol: 'personal' });
   await ver(page);
   await expect(page.getByRole('link', { name: /Luis Mora/ })).toHaveCount(0);
+});
+
+test('428 con rebaja y credito: las dos cifras por separado en el panel y en el aviso; el texto no promete cobro extra', async ({ page }) => {
+  await montar(page, { put: (r) => (r.request().postDataJSON().confirmar_reemplazo ? r.fulfill(json(200, [{ ...A1, persona: { id: P2, nombre: 'Eva Soto' }, elegida_por_cliente: false }])) : r.fulfill(json(428, { error: { codigo: 'confirmacion_requerida', mensaje: 'x', detalles: MIXTO } }))) });
+  await ver(page);
+  await fila(page).getByRole('combobox', { name: 'Técnico' }).selectOption(P2);
+  await expect(fila(page).locator('.aviso')).toContainText('rebaja primero lo que el cliente aún debe');
+  await page.getByRole('button', { name: 'Guardar técnicos' }).click();
+  const panel = page.locator('[data-d6-confirmacion]');
+  await expect(panel).toContainText('Se rebaja del saldo pendiente');
+  await expect(panel).toContainText('S/ 15,00');
+  await expect(panel).toContainText('Recibe como crédito');
+  await expect(panel).toContainText('S/ 5,00');
+  await expect(panel).toContainText('El total de la reserva no sube');
+  await page.getByRole('button', { name: 'Confirmar reemplazo' }).click();
+  await expect(page.locator('[data-d6-avisos] .aviso')).toContainText('Se rebaja del saldo pendiente: S/ 15,00. Recibe como crédito: S/ 5,00.');
+});
+
+test('409 funcion_con_linea: el mensaje va en la fila de esa persona y el foco cae en su selector', async ({ page }) => {
+  await montar(page, { put: (r) => r.fulfill(json(409, { error: { codigo: 'funcion_con_linea', mensaje: 'x', detalles: { id_personal: P2 } } })) });
+  await ver(page);
+  const select = fila(page).getByRole('combobox', { name: 'Técnico' });
+  await select.selectOption(P2);
+  await page.getByRole('button', { name: 'Guardar técnicos' }).click();
+  await expect(fila(page)).toContainText('Quita a Eva Soto y vuelve a añadirlo para cambiar su función: tiene un adicional cobrado.');
+  await expect(select).toBeFocused();
+  await sinViolaciones(page);
 });

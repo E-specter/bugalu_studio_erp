@@ -415,7 +415,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
         servicio: id(p.get('servicio')),
         esp: (p.get('esp') ?? '').split(',').filter((x) => id(x)),
         // `tec` = pares id_especialista:id_personal; solo pares con forma valida (un especialista, una persona).
-        tec: Object.fromEntries((p.get('tec') ?? '').split(',').map((par) => par.split(':')).filter(([a, b, c]) => id(a ?? null) && id(b ?? null) && c === undefined)),
+        tec: Object.fromEntries((p.get('tec') ?? '').split(',').map((par) => par.split(':')).filter(([a, b, c]) => id(a ?? null) && id(b ?? null) && c === undefined && a !== '__proto__')),
         fecha: fecha && esFecha(fecha) ? fecha : null,
         vista: ['semana', 'mes'].includes(vista ?? '') ? vista : null,
         id: id(p.get('id')),
@@ -516,7 +516,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       const sala = this.salas.find((s) => s.id === e.sala) ?? (e.sala ? null : this.salas[0]);
       const servicio = this.servicios.find((s) => s.id === e.servicio);
       const lineas = this.especialistasMarcados().map((x) => {
-        const persona = e.tec[x.id];
+        const persona = Object.hasOwn(e.tec, x.id) ? e.tec[x.id] : null;
         return { texto: `${x.nombre}: ${persona ? (this.nombres[persona] ?? 'técnico elegido') : 'cualquiera'}`, elegido: Boolean(persona) };
       });
       const filas: [string, any, string?][] = [
@@ -794,7 +794,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
         mio.estado = error instanceof ErrorApi && error.estado === 404 ? 'no-ofrecida' : 'error';
       }
       if (this.tec[id] !== mio) return;
-      const elegido = this.e.tec[id];
+      const elegido = Object.hasOwn(this.e.tec, id) ? this.e.tec[id] : null;
       if (elegido && (mio.estado === 'no-ofrecida' || ((mio.estado === 'ok' || mio.estado === 'vacio') && !mio.lista.some((t: any) => t.id === elegido)))) {
         delete this.e.tec[id];
         this.guardarUrl();
@@ -847,7 +847,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       const rejilla = document.createElement('div');
       rejilla.className = 'res-tecnicos';
       const esp = this.especialistas.find((x) => x.id === id);
-      const elegido = this.e.tec[id];
+      const elegido = Object.hasOwn(this.e.tec, id) ? this.e.tec[id] : null;
       const tarjeta = (valor: string, titulo: string, descripcion: string, metadato: string, detalle: string, t?: any) => {
         const nodo = this.plantilla('tecnico');
         const radio = nodo.querySelector<HTMLInputElement>('input')!;

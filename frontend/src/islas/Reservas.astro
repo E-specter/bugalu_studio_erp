@@ -511,7 +511,9 @@ const filtros = [
               <div><dt>Función</dt><dd data-r-funcion></dd></div>
               <div><dt>Elegido</dt><dd data-r-elegido></dd></div>
               <div><dt>Lo reemplaza</dt><dd data-r-nuevo></dd></div>
-              <div><dt>Crédito para el cliente</dt><dd data-r-credito></dd></div>
+              <div data-r-fila-rebaja hidden><dt>Se rebaja del saldo pendiente</dt><dd data-r-rebaja></dd></div>
+              <div data-r-fila-credito hidden><dt>Recibe como crédito</dt><dd data-r-credito></dd></div>
+              <div data-r-fila-igual hidden><dt>Precio del cliente</dt><dd>No cambia: el total no sube.</dd></div>
             </dl>
           </template>
           <template data-d6-fila-lectura>
@@ -2147,6 +2149,7 @@ const filtros = [
   .reservas-d6-confirmar-acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-3); }
   .reservas-d6-reemplazo { display: grid; gap: var(--espacio-2); margin: 0; }
   .reservas-d6-reemplazo > div + div { display: grid; }
+  .reservas-d6-reemplazo > [hidden] { display: none; }
   .reservas-d6-reemplazo dt { font-family: var(--fuente-familia-tecnica); font-size: var(--fuente-tamano-micro); text-transform: uppercase; color: var(--color-texto-secundario); }
   .reservas-d6-reemplazo dd { margin: 0; color: var(--color-texto-principal); }
   .reservas-d6-fila legend {
