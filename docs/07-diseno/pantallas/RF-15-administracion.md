@@ -52,10 +52,20 @@ La [ficha](RF-15-ficha.md) con `?id=`, con estos cambios:
 
 - Ruta Inicio / Asesorías / {nombre}; título FICHA DE {NOMBRE}; descripción "Activa a {nombre}, fija sus precios y revisa lo que muestra en el directorio." `acciones`: "Horarios de {nombre}".
 - Antes de F1, panel `A1 ESTADO Y PRECIOS` (en el mismo `<form>`): ACTIVO ([casilla](../componentes/casilla.md), detalle "Se publica cuando además tiene una especialidad y un precio.") → PRECIO 30 MIN (S/) y PRECIO 1 H (S/) ([campo](../componentes/campo.md) importe, en fila, opcionales; vacío = no ofrece esa duración). Ayuda según `GET /impuestos`: "Lo que paga el cliente, con IGV ({p} %) incluido." o "Sin IGV: el IGV ({p} %) se suma al total."
-- F5 PUBLICACIÓN no repite ACTIVO ni PRECIOS (ya son campos); NOMBRE remite a "Cámbialo en Usuarios".
+- NOMBRE remite a "Cámbialo en Usuarios".
+- **F5 PUBLICACIÓN:** la [lista de requisitos](RF-15-ficha.md#f5-publicación-requisitos) de la ficha (misma anatomía, accesibilidad y repintado) sin `<dl>` PRECIOS (ya son campos de A1). Resumen: "**Publicado:** el perfil de {nombre} está en el directorio." + enlace "Ver perfil público de {nombre}" (`/asesorias/profesional/?id={id}`, pestaña nueva) · o "**Sin publicar:** falta 1 de 4." / "faltan {n} de 4." Caminos de cada pendiente:
+
+| # | Requisito | Camino si está pendiente |
+|---|---|---|
+| 1 | Perfil activo | Enlace "Activar en Estado y precios" (ancla a la casilla ACTIVO de A1) |
+| 2 | Rol de profesional en la cuenta | "Su cuenta no tiene el rol Profesional artístico." + enlace "Asignar en Usuarios" (`/app/usuarios`, misma pestaña) |
+| 3 | Al menos una especialidad activa | Enlace "Elegir especialidades" (ancla a F2). Si tiene elegidas pero todas inactivas, o no hay activas: "Sus especialidades están inactivas." / "Aún no hay especialidades activas." + enlace "Gestionar especialidades" (`/app/asesorias/especialidades`) |
+| 4 | Al menos un precio (30 min o 1 h) | Enlace "Fijar precios en Estado y precios" (ancla a PRECIO 30 MIN de A1) |
+
+Las anclas mueven el foco al control y lo desplazan a la vista. Orden de foco en F5: "Ver perfil público de {nombre}" → enlaces de los pendientes, por orden. Como F5 pinta lo guardado, marcar ACTIVO o escribir un precio no cambia la lista hasta "Guardar ficha" (ayuda "Se actualiza al guardar la ficha."); tras el `PATCH` o la confirmación de la revisión de precios, se repinta con la respuesta.
 - **Guardar:** sin precios cambiados, un `PATCH` como el del profesional más `activo`. Con precios cambiados, el [flujo con barreras](RF-20-cambios-sensibles.md#flujo-con-barreras): "Calculando impacto…", revisión C1 QUÉ CAMBIA (PRECIO 30 MIN · PRECIO 1 H, importe o "No ofrece"), C2 IMPACTO y C3 CONFIRMAR; al confirmar, el resto va por el `PATCH`. Red de seguridad: un 428 `confirmacion_requerida` abre la misma revisión con `detalles.campos`.
-- Avisos fijos en A1: "Los precios valen para las asesorías nuevas; las ya agendadas guardan el suyo." Éxito: "Ficha de {nombre} guardada." y, con precios, "Ver en el registro de cambios".
-- Validación: "Escribe un importe mayor que 0, con hasta dos decimales, como 80,00." Activar sin especialidad o sin precio no es error: queda SIN PUBLICAR y el aviso de la ficha dice qué falta.
+- Avisos fijos en A1: "Los precios valen para las asesorías nuevas; las ya agendadas guardan el suyo." Éxito: "Ficha de {nombre} guardada." + la frase de publicación de la [ficha](RF-15-ficha.md#estados) ("Ya está en el directorio." · "Ya no está en el directorio." · "Sin publicar: falta {n} de 4.") y, con precios, "Ver en el registro de cambios".
+- Validación: "Escribe un importe mayor que 0, con hasta dos decimales, como 80,00." Activar sin especialidad o sin precio no es error: queda SIN PUBLICAR y F5 dice qué falta.
 
 ## Especialidades
 
