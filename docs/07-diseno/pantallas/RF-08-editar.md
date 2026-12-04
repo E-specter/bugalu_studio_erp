@@ -39,16 +39,16 @@ Desde el lateral de la ficha: "Editar datos", "Editar fases", "Editar temas". Al
 | Campo | Envío | Reglas y formato |
 |---|---|---|
 | CLIENTE (alta) | `id_cliente` ← `GET /usuarios?rol=cliente` | [Campo](../componentes/campo.md) Selector "{nombre_artistico} ({nombre})" o "{nombre}"; obligatorio. No se cambia después (no está en el `PATCH`) |
-| NOMBRE DEL PROYECTO | `nombre` | Texto, obligatorio |
-| GÉNERO | `genero` | Texto, obligatorio |
-| FECHA DE ENTREGA (cliente: FECHA DE ENTREGA DESEADA) | `fecha_entrega?` | `type="date"`, opcional; se envía como fecha ISO |
+| NOMBRE DEL PROYECTO | `nombre` | Texto libre, obligatorio, 1-120, `maxlength="120"` ([RF-08](../../03-requerimientos/RF-08.md) precisión 1) |
+| GÉNERO | `genero` | Texto libre, obligatorio, 1-60, `maxlength="60"` |
+| FECHA DE ENTREGA (cliente: FECHA DE ENTREGA DESEADA) | `fecha_entrega?` | `type="date"`, opcional, `min` = hoy (no puede ser pasada al guardarla); se envía como fecha ISO. En edición solo se envía si cambió |
 | INGENIERO (Administrador) | `id_ingeniero?` ← `GET /usuarios?rol=personal` + `?rol=administrador` | Selector por `nombre`, primera opción "Sin asignar" (no envía el campo en el alta; en edición, `null`) |
-| NOTA (cliente; el Administrador la ve y la edita en `parte=datos`) | `nota?` | Área, opcional |
-| FASES (alta y `parte=fases`) | `fases: [{id?, nombre, fecha_limite?}]`; orden = posición | 1 a 12 filas. NOMBRE 1-60, único en el proyecto; FECHA LÍMITE `type="date"`, opcional, `max` = fecha de entrega. Las filas existentes conservan su `id` aunque se renombren o muevan |
-| TEMAS (alta, propuesta y `parte=temas`) | `temas: [{id?, nombre, duracion?}]` | 1 a 50 filas. NOMBRE 1-120, único; DURACIÓN Texto `inputmode="numeric"`, opcional, `m:ss` → segundos (`3:45` → 225) |
+| NOTA (cliente; el Administrador la ve y la edita en `parte=datos`) | `nota?` | Área, opcional, 0-1000, `maxlength="1000"` |
+| FASES (alta y `parte=fases`) | `fases: [{id?, nombre, fecha_limite?}]`; orden = posición | 1 a 12 filas. NOMBRE 1-60, único en el proyecto sin distinguir mayúsculas; FECHA LÍMITE `type="date"`, opcional, `min` = hoy, `max` = fecha de entrega. Las filas existentes conservan su `id` aunque se renombren o muevan |
+| TEMAS (alta, propuesta y `parte=temas`) | `temas: [{id?, nombre, duracion?}]` | 1 a 50 filas. NOMBRE 1-120, único sin distinguir mayúsculas; DURACIÓN Texto `inputmode="numeric"`, opcional, `m:ss` → segundos (`3:45` → 225), de 0:01 a 60:00 (1-3600 s) |
 | Avance por fila (edición) | `Proyecto.temas[].avance` | Una fase o tema con alguna celda `en_curso` o `hecha` tiene avance: no se ofrece quitarlo |
 
-Antes de enviar, la isla quita espacios a los extremos de los nombres. En el alta, si FASES sigue idéntica a la plantilla, se omite `fases` y el servidor pone la plantilla.
+Antes de enviar, la isla quita espacios a los extremos de los nombres y compara repetidos sin distinguir mayúsculas. La plantilla es la de la API (precisión 2): FASES llega cargada con esos seis nombres y, si sigue idéntica, el alta omite `fases`. Un 422 trae `detalles: {campo, indice?}`; con `indice`, el error va bajo esa fila de FASES o TEMAS.
 
 ## Composición
 
@@ -73,17 +73,19 @@ Adaptabilidad: una columna < `punto-quiebre-tableta`; en cada fila, NOMBRE y FEC
 | Listas no cargan (clientes o personal) | Aviso Error en E1 "No pudimos cargar {los clientes \| el personal}." + "Reintentar"; "Crear proyecto" deshabilitado con el motivo si falta CLIENTE |
 | Sin clientes | En E1: "Aún no hay clientes registrados. El cliente necesita una cuenta para tener proyectos." |
 | CLIENTE vacío | "Elige el cliente del proyecto." |
-| NOMBRE vacío | "Escribe el nombre del proyecto." |
-| GÉNERO vacío | "Escribe el género, por ejemplo «Salsa» o «Rock alternativo»." |
-| Fase sin nombre · > 60 · repetida | "Escribe el nombre de la fase." · "El nombre admite hasta 60 caracteres." · "Ya hay una fase llamada «{nombre}». Usa otro nombre." |
+| NOMBRE vacío · > 120 | "Escribe el nombre del proyecto." · "El nombre admite hasta 120 caracteres." |
+| GÉNERO vacío · > 60 | "Escribe el género, por ejemplo «Salsa» o «Rock alternativo»." · "El género admite hasta 60 caracteres." |
+| NOTA > 1000 | "La nota admite hasta 1000 caracteres." |
+| Fecha pasada (local o 422 `fecha_invalida`) | Bajo FECHA DE ENTREGA o la FECHA LÍMITE de su fila: "Elige una fecha de hoy en adelante." |
+| Fase sin nombre · > 60 · repetida | "Escribe el nombre de la fase." · "El nombre admite hasta 60 caracteres." · "Ya hay una fase llamada «{nombre}». Usa otro nombre." (también si solo cambian mayúsculas) |
 | Tema sin nombre · > 120 · repetido | "Escribe el nombre del tema." · "El nombre admite hasta 120 caracteres." · "Ya hay un tema llamado «{nombre}». Usa otro nombre." |
-| DURACIÓN mal escrita | "Escribe la duración en minutos y segundos, por ejemplo 3:45." |
+| DURACIÓN mal escrita · fuera de rango | "Escribe la duración en minutos y segundos, por ejemplo 3:45." · "La duración va de 0:01 a 60:00." |
 | 422 `fecha_fuera_de_entrega` | Bajo la fila: "La fecha límite no puede ser posterior a la entrega ({fecha_entrega})." En `parte=datos`, bajo FECHA DE ENTREGA: "Hay fases con fecha límite posterior a esta entrega. Cambia primero esas fechas o elige una entrega más tardía." |
 | 422 `ingeniero_no_valido` | Bajo INGENIERO: "Esa persona ya no puede ser ingeniero: elige a alguien del personal o un administrador, o deja el proyecto sin asignar." Lista recargada |
 | 404 del cliente (alta) | Bajo CLIENTE: "No encontramos a ese cliente. Elige otro de la lista." Lista recargada |
 | 409 `fase_con_avance` · `tema_con_avance` | Aviso Error "{fase \| tema} ya tiene avance: no se puede quitar. Lo volvimos a poner en la lista." La fila vuelve a su sitio con "Quitar" deshabilitado |
 | 409 `estado_no_valido` (cliente) | Formulario en lectura; aviso Información "Tu propuesta ya no se puede editar: el estudio la {aceptó \| rechazó}." + "Ver mi proyecto" |
-| 422 sin código propio | Aviso resumen "Revisa los datos marcados." con un enlace por campo de `detalles` ([formularios](../patrones/formularios.md#validación)); sin campo: "Algo en el proyecto no es válido. Revisa los datos." |
+| 422 sin código propio | Aviso resumen "Revisa los datos marcados." con un enlace al campo de `detalles.campo` (y su fila si trae `indice`) ([formularios](../patrones/formularios.md#validación)); sin campo: "Algo en el proyecto no es válido. Revisa los datos." |
 | Enviando | Primario en Carga ("Creando…", "Enviando…", "Guardando…"); "Cancelar" deshabilitado |
 | 403 | `[403] SIN PERMISO`: ingeniero "Solo el Administrador edita los datos, las fases y los temas." · cliente "Esta propuesta ya no se puede editar." + "Volver a proyectos" |
 | 404 (`id` ajeno o inexistente) | `[404] PROYECTO NO ENCONTRADO` "No encontramos este proyecto." + "Volver a proyectos" |
@@ -118,8 +120,4 @@ Los errores al enviar van en el aviso resumen arriba, con el foco en él; los de
 
 ## Preguntas para leader
 
-1. **dev-backend:** largos de `nombre`, `genero` y `nota`; ¿`genero` es texto libre o una lista cerrada (sería Selector)? ¿`fecha_entrega` puede ser pasada? ¿Tope de `duracion`?
-2. **dev-backend:** ¿unicidad de nombres de fase y tema distingue mayúsculas y tildes? La UI compara tras quitar espacios, sin distinguir mayúsculas.
-3. **dev-backend:** la plantilla de fases, ¿la expone la API (`GET /proyectos/plantilla-fases`) o la UI copia los seis nombres de RF-08?
-4. **dev-backend:** ¿el 422 trae `detalles.campo` con el índice de la fila (`fases[2].nombre`)? Sin él, el error de servidor no se puede poner bajo su fila.
-5. **documentador:** sumar "Subir / Bajar" a las filas repetibles de [formularios](../patrones/formularios.md#composición) y `arrow-up` / `arrow-down` como "Mover fila" en [iconos](../fundamentos/iconografia-imagen.md#iconos).
+1. **documentador:** sumar "Subir / Bajar" a las filas repetibles de [formularios](../patrones/formularios.md#composición) y `arrow-up` / `arrow-down` como "Mover fila" en [iconos](../fundamentos/iconografia-imagen.md#iconos).

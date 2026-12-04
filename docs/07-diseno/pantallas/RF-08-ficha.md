@@ -13,7 +13,7 @@ depende_de: [RF-08, RF-20, ADR-015, pantalla-rf-08-proyectos, pantalla-rf-08-edi
 | Actores | Administrador (todo); ingeniero asignado (avance y notas); Artista/Cliente dueño (lectura, sin notas técnicas) |
 | Estructura | App, vista de detalle: principal + lateral ([estructura de app](../patrones/estructura-app.md#app)) |
 | Ruta | `/app/proyectos/detalle?id=` (URL: `id`, `fase`, `aviso`) |
-| Isla | `<bugalu-proyectos vista="detalle">`; la revisión de rondas reutiliza la composición de [cambios sensibles](RF-20-cambios-sensibles.md) (qué isla envía: Preguntas 2) |
+| Isla | `<bugalu-proyectos vista="detalle">`; la revisión de rondas la hace `<bugalu-cambio-sensible>` de [cambios sensibles](RF-20-cambios-sensibles.md) con `recurso: "proyecto"` |
 
 **Decisiones del brief:**
 1. **Matriz sin tabla ancha.** En escritorio, [tabla](../componentes/tabla.md) con un tema por fila y una fase por columna. Por debajo de `punto-quiebre-escritorio` usa la adaptación de la ficha de tabla: cada tema es una tarjeta con sus fases en filas `<dl>` (FASE: estado), legible a 320 px sin desplazamiento lateral. Con más fases de las que caben en escritorio, contenedor `overflow-x: auto`, `tabindex="0"` y `aria-label` ([tabla](../componentes/tabla.md#adaptabilidad)).
@@ -46,7 +46,8 @@ depende_de: [RF-08, RF-20, ADR-015, pantalla-rf-08-proyectos, pantalla-rf-08-edi
 | Notas técnicas | `notas` (solo administrador e ingeniero) | Tal cual, `pre-line` |
 | Cambiar avance | `PUT /proyectos/{id}/temas/{id_tema}/avance {id_fase, estado}` → 200 `Proyecto` | `estado`: `pendiente` · `en_curso` · `hecha` |
 | Aceptar · rechazar | `POST /proyectos/{id}/aceptar` · `POST /proyectos/{id}/rechazar {motivo}` (1-300) | — |
-| Rondas | `PATCH /proyectos/{id} {rondas: {mezcla, master}}` → 428 `confirmacion_requerida` → mismo `PATCH` con `confirmar` | Ver Preguntas |
+| Rondas | `PATCH /proyectos/{id} {rondas: {mezcla, master}}` → 428 `confirmacion_requerida` → `POST /cambios-sensibles/previsualizar {recurso: "proyecto", id_recurso, cambios: {rondas}}` → `POST /cambios-sensibles/confirmar {token, palabra}`, como los precios de `PATCH /profesionales/{id}` ([RF-08](../../03-requerimientos/RF-08.md) precisión 3) | Enteros de 0 a 10 por tipo, nunca menos que las consumidas. Queda en el [registro de cambios](RF-20-registro-cambios.md) |
+| Reservas vinculables | `GET /reservas?id_cliente={cliente.id}&sin_proyecto=true` (precisión 4) → `[Reserva]` | Opción "{folio} · {D MMM AAAA}, {HH:mm}–{HH:mm} · {estado}" por `inicio` |
 | Reservas | `POST /proyectos/{id}/reservas {id_reserva}` · `DELETE /proyectos/{id}/reservas/{id_reserva}` | — |
 | Notas | `PUT /proyectos/{id}/notas {texto}` (0-5000) | — |
 
@@ -61,8 +62,8 @@ depende_de: [RF-08, RF-20, ADR-015, pantalla-rf-08-proyectos, pantalla-rf-08-edi
 | Principal | [aviso](../componentes/aviso.md) (cliente) | `propuesto`: Información "Tu propuesta está en revisión. Puedes editarla hasta que el estudio la acepte." · `rechazado`, todos: Información "El estudio no aceptó esta propuesta." + "Motivo: {motivo_rechazo}" |
 | Principal | Panel `F2 AVANCE POR TEMA` | Filtros de fase → [indicador](../componentes/indicador-estado.md) En línea del guardado (Administrador e ingeniero) → tabla (personal: Compacta; cliente: Directorio). TEMA (`<th scope="row">`: nombre y duración) · una columna por fase. Celda de lectura: etiqueta de estado. Celda editable (Administrador e ingeniero, `activo`): [campo](../componentes/campo.md) Selector con Pendiente · En curso · Hecha |
 | Principal | Panel `F3 FASES` | Tabla (misma variante): N.º · FASE · FECHA LÍMITE · TEMAS HECHOS · ESTADO. Ayuda: "El estado de cada fase sale de sus temas: hecha si todos la terminaron, en curso si alguno empezó." |
-| Principal | Panel `F4 RONDAS DE CORRECCIÓN` | Dos barras (MEZCLA, MÁSTER) + ayuda. Administrador: Secundario "Cambiar rondas" → panel `CAMBIAR RONDAS`: RONDAS DE MEZCLA y RONDAS DE MÁSTER (Texto `type="number"`, `step="1"`, `min` = consumidas, obligatorios) → barra Móvil "Volver a la ficha" + Primario "Revisar cambio". Con el 428: los paneles se ocultan y aparece la revisión de [cambios sensibles](RF-20-cambios-sensibles.md#composición-de-la-revisión): `C1 QUÉ CAMBIA` (CAMPO · ANTES · DESPUÉS) y `C3 CONFIRMAR` ("Cancelar" + Primario "Aplicar cambio"), sin C2 |
-| Principal | Panel `F5 RESERVAS DE SALA` | Tabla: RESERVA · FECHA · ESTADO · (Administrador) Secundario "Desvincular {folio}". Administrador: Secundario "Vincular reserva" → panel `VINCULAR RESERVA`: RESERVA (Selector, ver Preguntas) → "Vincular no cambia el precio, las cuotas ni los pagos de la reserva." → barra Móvil "Volver a la ficha" + Primario "Vincular reserva". Cliente con `activo`: Secundario "Reservar sala para este proyecto" → `/reservar?proy={id}` |
+| Principal | Panel `F4 RONDAS DE CORRECCIÓN` | Dos barras (MEZCLA, MÁSTER) + ayuda. Administrador: Secundario "Cambiar rondas" → panel `CAMBIAR RONDAS`: RONDAS DE MEZCLA y RONDAS DE MÁSTER (Texto `type="number"`, `step="1"`, `min` = consumidas, `max="10"`, obligatorios) → barra Móvil "Volver a la ficha" + Primario "Revisar cambio". Con el 428: los paneles se ocultan y aparece la revisión de [cambios sensibles](RF-20-cambios-sensibles.md#composición-de-la-revisión): `C1 QUÉ CAMBIA` (CAMPO · ANTES · DESPUÉS), `C2 IMPACTO` solo si la vista previa trae `impacto`, y `C3 CONFIRMAR` ("Cancelar" + Primario "Aplicar cambio") |
+| Principal | Panel `F5 RESERVAS DE SALA` | Tabla: RESERVA · FECHA · ESTADO · (Administrador) Secundario "Desvincular {folio}". Administrador: Secundario "Vincular reserva" → panel `VINCULAR RESERVA`: RESERVA (Selector con las reservas vinculables; sin ninguna, en lugar del campo: "Este cliente no tiene reservas sin proyecto para vincular." y sin Primario) → "Vincular no cambia el precio, las cuotas ni los pagos de la reserva." → barra Móvil "Volver a la ficha" + Primario "Vincular reserva". Cliente con `activo`: Secundario "Reservar sala para este proyecto" → `/reservar?proy={id}` |
 | Principal | Panel `N1 NOTAS TÉCNICAS` (Administrador e ingeniero) | NOTAS (Área, `maxlength="5000"`) → Secundario "Guardar notas" |
 
 Orden del principal: F0 o aviso · F2 · F3 · F4 · F5 · N1. Adaptabilidad: < `punto-quiebre-escritorio`, F1 va primero, antes de F0 (es la cabecera del proyecto); matriz en tarjetas (decisión 1), filtros de fase en varias líneas con hueco `espacio-2`, selectores a ancho completo con `medida-control-tactil`; tablas F3 y F5 en tarjetas. `propuesto` no tiene fases: F2 lista solo los temas (TEMA · DURACIÓN) y F3 dice "Las fases se definen cuando el estudio acepte el proyecto."
@@ -82,17 +83,17 @@ Orden del principal: F0 o aviso · F2 · F3 · F4 · F5 · N1. Adaptabilidad: < 
 | F0 | 409 `estado_no_valido` | Aviso Información "Esta propuesta ya no está pendiente: está {estado}. Quizá la revisó otro administrador." Ficha recargada |
 | F0 | MOTIVO vacío o > 300 (local o 422) | "Escribe el motivo, hasta 300 caracteres. Lo leerá el cliente." |
 | F4 | Sin cambios (local) | Aviso Información "Ya tiene esas rondas. No hay nada que cambiar." |
-| F4 | Menos que las consumidas (local o 422 `rondas_insuficientes`) | Bajo el campo: "No puede ser menor que las ya consumidas ({consumidas})." |
-| F4 | Revisión | Estados de [la revisión](RF-20-cambios-sensibles.md#estados-de-la-revisión): palabra distinta, enviando "Aplicando…", "Cancelar" ("No se aplicó ningún cambio."). Éxito: aviso Éxito en F4 "Rondas actualizadas: {mezcla} de mezcla y {master} de máster." |
+| F4 | Menos que las consumidas (local o 422 `rondas_insuficientes`) · más de 10 · vacío (local o 422) | Bajo el campo: "No puede ser menor que las ya consumidas ({consumidas})." · "El máximo es 10 rondas." · "Escribe un número de 0 a 10." |
+| F4 | Revisión | Estados de [la revisión](RF-20-cambios-sensibles.md#estados-de-la-revisión): palabra distinta, enviando "Aplicando…", "Cancelar" ("No se aplicó ningún cambio."). Éxito: aviso Éxito en F4 "Rondas actualizadas: {mezcla} de mezcla y {master} de máster." + "Ver en el registro de cambios" (`/app/cambios?recurso=proyecto`) |
 | F5 | 409 `reserva_no_vinculable` | En el panel: "Esa reserva no se puede vincular: es de otro cliente, está cancelada o ya pertenece a otro proyecto. Elige otra." |
 | F5 | Desvinculando | "Desvinculando…" en su fila; éxito, aviso Éxito "Reserva {folio} desvinculada. Su precio y sus pagos no cambian." |
 | N1 | Enviando · éxito · > 5000 | "Guardando…" · Éxito bajo el botón "Notas guardadas." · "Las notas admiten hasta 5000 caracteres." |
 | Ficha | 403 al actuar | Aviso Error "Esto solo lo cambia el Administrador." La acción desaparece (el perfil cambió) |
 | Ficha | 404 (ajena, inexistente o técnico no asignado) | `[404] PROYECTO NO ENCONTRADO` "No encontramos este proyecto." + "Volver a proyectos" |
 | Ficha | 401 · 503 · red · no JSON | Los de la [lista](RF-08-proyectos.md#estados) ("…para ver este proyecto"); al cargar con "Reintentar", al enviar sin él y con lo escrito conservado |
-| Ficha | Sin JS | `<noscript>`: "Esta ficha necesita JavaScript. Actívalo en tu navegador y recarga la página." (Preguntas) |
+| Ficha | Sin JS | `<noscript>`: "Esta ficha necesita JavaScript. Actívalo en tu navegador y recarga la página." (CA-10) |
 
-Claves `aviso` (lista cerrada): `proyecto-propuesto` "Propuesta enviada. El estudio la revisará y te avisaremos por correo." · `proyecto-creado` "Proyecto {folio} creado." (+ "Avisamos a {ingeniero} por correo." si tiene) · `proyecto-aceptado` "Proyecto aceptado: ya está activo con las fases de la plantilla. Avisamos a {cliente} por correo." (+ "Asignar ingeniero", Secundario a editar datos, si no tiene) · `proyecto-rechazado` "Propuesta rechazada. Enviamos el motivo a {cliente} por correo." · `datos-guardados` · `fases-guardadas` · `temas-guardados` "Cambios guardados." · `reserva-vinculada` "Reserva {folio} vinculada al proyecto." Permisos: el cliente nunca ve N1 ni acciones de edición salvo "Editar propuesta"; el ingeniero ve F4 y F5 en lectura; los selectores de F2 solo existen en `activo`.
+Claves `aviso` (lista cerrada): `proyecto-propuesto` "Propuesta enviada. El estudio la revisará y te avisaremos por correo." · `proyecto-creado` "Proyecto {folio} creado. Avisamos a {cliente} por correo." (con ingeniero: "Avisamos a {cliente} y a {ingeniero} por correo.") · `proyecto-aceptado` "Proyecto aceptado: ya está activo con las fases de la plantilla. Avisamos a {cliente} por correo." (+ "Asignar ingeniero", Secundario a editar datos, si no tiene) · `proyecto-rechazado` "Propuesta rechazada. Enviamos el motivo a {cliente} por correo." · `datos-guardados` · `fases-guardadas` · `temas-guardados` "Cambios guardados." · `reserva-vinculada` "Reserva {folio} vinculada al proyecto." Permisos: el cliente nunca ve N1 ni acciones de edición salvo "Editar propuesta"; el ingeniero ve F4 y F5 en lectura; los selectores de F2 solo existen en `activo`.
 
 ## Copy
 
@@ -101,7 +102,7 @@ Claves `aviso` (lista cerrada): `proyecto-propuesto` "Propuesta enviada. El estu
 | Ruta · índice | Inicio / Proyectos / {folio} · `[A19] PRODUCCIÓN / PROYECTOS` (ingeniero `[R4]`, cliente `[P6]`, con MIS PROYECTOS) |
 | Título · descripción | PROYECTO {folio} · "{nombre} · {cliente} · {género}" (cliente: "{nombre} · {género}") |
 | Consecuencias de rechazar | "El proyecto queda rechazado y en solo lectura. Enviamos este motivo a {cliente} por correo." |
-| Ayuda de F4 | "Por defecto, 3 de mezcla y 3 de máster. Se consumen con las observaciones a las versiones. Cambiarlas pide confirmación escrita." |
+| Ayuda de F4 | "Por defecto, 3 de mezcla y 3 de máster. Se consumen con las observaciones a las versiones. Cambiarlas pide confirmación escrita y queda en el registro de cambios." |
 | Ayuda de N1 | "Solo las ven el estudio y el ingeniero. El cliente no las ve." |
 | C1 de rondas | Campos RONDAS DE MEZCLA y RONDAS DE MÁSTER; ayuda "{folio} · {nombre}" |
 | Opciones de celda | Pendiente · En curso · Hecha |
@@ -115,8 +116,4 @@ Claves `aviso` (lista cerrada): `proyecto-propuesto` "Propuesta enviada. El estu
 
 ## Preguntas para leader
 
-1. **CA-10 "sin JS la ficha se lee":** la app es salida estática y la sesión vive en el navegador ([estados del sistema](../patrones/estados-sistema.md#éxito)): sin JS no hay token ni datos. La spec sigue la convención (`<noscript>`). ¿Se acepta o se quiere un render del servidor solo para esta ficha?
-2. **dev-backend, rondas:** ¿`confirmar` es `true` tras el 428 o sigue el flujo de RF-20 (`POST /cambios-sensibles/previsualizar` con `recurso: "proyecto"` + `confirmar {token, palabra}`)? La UI es la misma; cambia qué isla envía. ¿Se registra en el [registro de cambios](RF-20-registro-cambios.md)? ¿Hay tope máximo de rondas?
-3. **dev-backend, vincular:** no hay endpoint que liste las reservas de un cliente para el Administrador (`GET /reservas` pide rango de ≤ 42 días). Propuesta: `GET /reservas?id_cliente=&vinculable=true` (no canceladas y sin proyecto). Sin él, el selector de F5 no se puede llenar.
-4. ¿Qué pasa al agotar las rondas (RF-10)? La spec solo dice "Quedan 0" hasta que RF-10 fije la regla.
-5. **documentador:** el detalle de [mis reservas](RF-04-mis-reservas.md) podría mostrar `Reserva.proyecto` (fila PROYECTO con enlace a la ficha); no se tocó por alcance.
+1. **documentador:** el detalle de [mis reservas](RF-04-mis-reservas.md) podría mostrar `Reserva.proyecto` (fila PROYECTO con enlace a la ficha); no se tocó por alcance.

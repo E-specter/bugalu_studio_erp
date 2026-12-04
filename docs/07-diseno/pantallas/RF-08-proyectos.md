@@ -36,9 +36,9 @@ depende_de: [RF-08, RF-01, diseno-brief, patron-estructura-app, patron-tablas-y-
 | Entrega | `fecha_entrega` \| `null` | `D MMM AAAA`; `null`: "Sin fecha". Pasada y `activo`: debajo "Atrasado" en `color-texto-alerta` (como en [tarjeta de proyecto](../componentes/tarjeta-proyecto.md#estados)) |
 | Avance | `avance.hechas`, `avance.total` (pares tema-fase) | [Barra de progreso](../componentes/barra-progreso.md) Avance + texto "{hechas} de {total} tareas hechas" (una tarea es un tema en una fase) |
 | Filtro CLIENTE | `GET /usuarios?rol=cliente` → `[Perfil]` | `<select>`: "{nombre_artistico} ({nombre})" o "{nombre}"; primera opción "Todos los clientes" |
-| Filtro INGENIERO | `GET /usuarios?rol=personal` + `GET /usuarios?rol=administrador` | `<select>` por `nombre`; opciones "Todos" y "Sin asignar" (ver Preguntas) |
+| Filtro INGENIERO | `GET /usuarios?rol=personal` + `GET /usuarios?rol=administrador` | `<select>` por `nombre`; opciones "Todos" y "Sin ingeniero" (valor `ninguno`, precisión 4) |
 
-URL → API: `cliente` → `id_cliente`, `ingeniero` → `id_ingeniero`. Un valor de la URL que no está en la lista se descarta (`replaceState`).
+URL → API: `cliente` → `id_cliente`, `ingeniero` → `id_ingeniero` (`ninguno` pasa tal cual: proyectos sin ingeniero). Un valor de la URL que no está en la lista se descarta (`replaceState`).
 
 ## Composición
 
@@ -60,12 +60,12 @@ Patrones: [tablas y tableros](../patrones/tablas-y-tableros.md), [estados del si
 | Vacío, Administrador | "Aún no hay proyectos" + "Abre el primero para un cliente o espera sus propuestas: te avisaremos por correo." + Primario "Nuevo proyecto" (sin controles ni acción en el encabezado) |
 | Vacío, ingeniero | "No tienes proyectos asignados" + "Cuando el Administrador te asigne uno, aparecerá aquí y te avisaremos por correo." Sin acción |
 | Vacío, cliente | "Aún no tienes proyectos" + "Propón tu proyecto con sus temas y el estudio lo revisará. También puede abrirlo el estudio por ti." + Primario "Proponer proyecto" (sin acción en el encabezado) |
-| Sin resultados | "No hay proyectos {propuestos \| activos \| rechazados} {de {cliente}} {con {ingeniero}}." + "Quitar filtros" (Secundario). Los controles se conservan |
+| Sin resultados | "No hay proyectos {propuestos \| activos \| rechazados} {de {cliente}} {con {ingeniero} \| sin ingeniero}." + "Quitar filtros" (Secundario). Los controles se conservan |
 | Filtros no cargan | Aviso Error en los controles "No pudimos cargar los clientes y el personal para filtrar. La lista sigue disponible." + "Reintentar"; los selectores quedan deshabilitados |
 | 422 (filtro no válido) | Aviso Error "Ese filtro no es válido. Lo quitamos para mostrarte todos los proyectos." y se recarga sin él |
 | 401 | Aviso "Tu sesión no es válida. Inicia sesión para ver tus proyectos." + "Ir al acceso" (`?volver=` con la URL actual) |
 | 503 · red · no JSON | "El servicio no responde. Inténtalo de nuevo en unos minutos." · "Sin conexión. Revisa tu red y vuelve a intentarlo." · "Algo salió mal. Inténtalo de nuevo." Todos con "Reintentar" |
-| Sin JS | `<noscript>`: aviso Información "Esta sección necesita JavaScript. Actívalo en tu navegador y recarga la página." (CA-10: ver [preguntas de la ficha](RF-08-ficha.md#preguntas-para-leader)) |
+| Sin JS | `<noscript>`: aviso Información "Esta sección necesita JavaScript. Actívalo en tu navegador y recarga la página." (CA-10) |
 
 Sin claves `aviso` propias: los resultados se muestran en la [ficha](RF-08-ficha.md#estados). Permisos: el destino PROYECTOS lo ven cliente, `personal` y `administrador`; nunca el rol `profesional`, que no puede ser ingeniero (CA-01). El ingeniero no ve los selectores ni "Nuevo proyecto". El cliente nunca ve proyectos ajenos (la API los filtra).
 
@@ -88,6 +88,4 @@ Sin claves `aviso` propias: los resultados se muestran en la [ficha](RF-08-ficha
 
 ## Preguntas para leader
 
-1. **dev-backend:** ¿`id_ingeniero` admite un valor para "sin asignar"? Si no, se quita esa opción del filtro.
-2. **documentador:** destino PROYECTOS en la [navegación](../componentes/navegacion-lateral.md) para cliente (tras RESERVAS), `personal` (tras SESIONES) y `administrador` (tras AGENDA), sin contador (el correo `proyecto_propuesto` ya avisa); icono propuesto `music` en [iconos](../fundamentos/iconografia-imagen.md#iconos); isla `<bugalu-proyectos>` en [frontend-islas](../../01-arquitectura/frontend-islas.md). En móvil, ¿entra en la barra o va al menú de la cabecera para el Administrador?
-3. ¿Hay más estados que `propuesto`, `activo` y `rechazado` (cierre de RF-13)? Los filtros los pintan de una lista cerrada.
+1. **documentador:** destino PROYECTOS en la [navegación](../componentes/navegacion-lateral.md) para cliente (tras RESERVAS), `personal` (tras SESIONES) y `administrador` (tras AGENDA), sin contador (el correo `proyecto_propuesto` ya avisa); icono propuesto `music` en [iconos](../fundamentos/iconografia-imagen.md#iconos); isla `<bugalu-proyectos>` en [frontend-islas](../../01-arquitectura/frontend-islas.md). En móvil, ¿entra en la barra o va al menú de la cabecera para el Administrador?
