@@ -1,0 +1,533 @@
+---
+// <bugalu-proyectos vista="lista|detalle|nuevo|proponer|editar">: proyectos musicales (RF-08; specs RF-08-proyectos, RF-08-ficha y RF-08-editar).
+// Una sola isla para el Administrador, el ingeniero y el cliente: el rol sale de /perfil y decide lo que se pinta.
+// La logica de cada vista vive en servicios/proyectos-*.js (se suma al prototipo); aqui, el marcado y los <template> con los componentes del catalogo.
+import Panel from '../componentes/Panel.astro';
+import Aviso from '../componentes/Aviso.astro';
+import Boton from '../componentes/Boton.astro';
+import Campo from '../componentes/Campo.astro';
+import Tabla from '../componentes/Tabla.astro';
+import EtiquetaTecnica from '../componentes/EtiquetaTecnica.astro';
+import BarraProgreso from '../componentes/BarraProgreso.astro';
+import TarjetaProyecto from '../componentes/TarjetaProyecto.astro';
+import BarraAcciones from '../componentes/BarraAcciones.astro';
+import IndicadorEstado from '../componentes/IndicadorEstado.astro';
+import CambioSensible from './CambioSensible.astro';
+import PlantillasFormulario from '../componentes/internos/PlantillasFormulario.astro';
+import EstilosGestion from '../componentes/internos/EstilosGestion.astro';
+
+interface Props {
+  vista: 'lista' | 'detalle' | 'nuevo' | 'proponer' | 'editar';
+}
+const { vista } = Astro.props;
+const principal = { lista: 'PROYECTOS', detalle: 'Proyecto', nuevo: 'Nuevo proyecto', proponer: 'Propón tu proyecto', editar: 'Editar proyecto' }[vista];
+const carga = { lista: 'Cargando proyectos…', detalle: 'Cargando proyecto…', nuevo: 'Cargando…', proponer: 'Cargando…', editar: 'Cargando…' }[vista];
+const sinJs = vista === 'detalle' ? 'Esta ficha necesita JavaScript. Actívalo en tu navegador y recarga la página.' : 'Esta sección necesita JavaScript. Actívalo en tu navegador y recarga la página.';
+---
+
+<EstilosGestion />
+
+<bugalu-proyectos class="proyectos" data-gestion vista={vista}>
+  <div data-avisos></div>
+  <!-- Region viva estable: anuncia cada carga y resultado una sola vez. -->
+  <p class="visualmente-oculto" role="status" data-anuncio></p>
+  <div data-salida><div aria-busy="true"><Panel titulo={principal}><p class="panel-cargando">{carga}</p></Panel></div></div>
+
+  <!-- Estados del sistema: el texto de cada uno lo pone la isla segun la vista. -->
+  <template data-estado="cargando"><div aria-busy="true"><Panel titulo={principal}><p class="panel-cargando">{carga}</p></Panel></div></template>
+  <template data-estado="no-autenticado">
+    <Panel titulo={principal}><Aviso variante="aviso" titulo=" " texto=" " accion={{ etiqueta: 'Ir al acceso', href: '/acceso/interno' }} /></Panel>
+  </template>
+  <template data-estado="sin-permiso">
+    <Panel codigo="[403]" titulo="Sin permiso"><Aviso variante="error" titulo=" " texto=" " accion={{ etiqueta: 'Volver al inicio', href: '/app/' }} /></Panel>
+  </template>
+  <template data-estado="error">
+    <Panel titulo={principal}>
+      <Aviso variante="error" titulo=" " texto=" "><div class="proy-accion"><Boton variante="secundario" data-reintentar>Reintentar</Boton></div></Aviso>
+    </Panel>
+  </template>
+  <template data-estado="no-encontrada">
+    <Panel codigo="[404]" titulo="Proyecto no encontrado"><Aviso variante="informacion" titulo=" " accion={{ etiqueta: 'Volver a proyectos', href: '/app/proyectos/' }} /></Panel>
+  </template>
+  <PlantillasFormulario />
+  <!-- Playwright no lee el texto de un <noscript>: el aviso vive fuera, oculto, y sin JS un <noscript> con estilo lo muestra. -->
+  <div data-sin-js style="display: none"><Panel titulo={principal}><Aviso variante="informacion" titulo={sinJs} /></Panel></div>
+  <noscript><style is:inline>[data-salida] { display: none; } [data-sin-js] { display: block !important; }</style></noscript>
+
+  <!-- Piezas sueltas: etiquetas, botones y barra que la isla clona y rellena. -->
+  <template data-pieza="filtro-no"><EtiquetaTecnica variante="filtro" texto=" " href="#" /></template>
+  <template data-pieza="filtro-si"><EtiquetaTecnica variante="filtro" texto=" " href="#" aplicado /></template>
+  <template data-pieza="quitar"><Boton variante="secundario" href="#">Quitar filtros</Boton></template>
+  <template data-pieza="vacio"><div class="proy-vacio"><Aviso variante="informacion" titulo=" " texto=" "><div class="proy-accion"><Boton href="#">Acción</Boton></div></Aviso></div></template>
+
+  {vista === 'lista' && (
+    <>
+      <template data-estado="datos">
+        <div class="proy-controles" data-controles>
+          <nav class="proy-filtros" aria-label="Estado" data-filtros></nav>
+          <form class="proy-selectores" method="get" data-formulario="filtros">
+            <Campo tipo="selector" nombre="cliente" etiqueta="Cliente"><option value="">Todos los clientes</option></Campo>
+            <Campo tipo="selector" nombre="ingeniero" etiqueta="Ingeniero"><option value="">Todos</option><option value="ninguno">Sin ingeniero</option></Campo>
+            <Boton tipo="submit" variante="secundario">Filtrar</Boton>
+          </form>
+          <div data-aviso-filtros></div>
+        </div>
+        <div data-resultado></div>
+      </template>
+      <template data-pieza="panel-tabla-admin"><Panel titulo="PROYECTOS"><Tabla titulo="Proyectos" columnas={['Proyecto', 'Cliente', 'Ingeniero', 'Entrega', 'Avance', 'Estado', '']} /></Panel></template>
+      <template data-pieza="panel-tabla-personal"><Panel titulo="PROYECTOS"><Tabla titulo="Proyectos" columnas={['Proyecto', 'Cliente', 'Entrega', 'Avance', 'Estado', '']} /></Panel></template>
+      <template data-pieza="fila">
+        <tr>
+          <th scope="row">
+            <span class="proy-proyecto">
+              <span class="proy-folio" data-folio><EtiquetaTecnica variante="invertida" texto=" " /></span>
+              <span class="proy-nombre" data-nombre></span>
+              <span class="proy-secundario" data-genero></span>
+            </span>
+          </th>
+          <td data-etiqueta="Cliente"><span class="proy-proyecto"><span data-cliente></span><span class="proy-secundario" data-cliente-nombre></span></span></td>
+          <td data-etiqueta="Ingeniero" data-ingeniero></td>
+          <td data-etiqueta="Entrega"><span class="proy-proyecto"><span data-entrega></span><span class="proy-atraso" data-atraso>Atrasado</span></span></td>
+          <td data-etiqueta="Avance"><BarraProgreso /></td>
+          <td data-etiqueta="Estado"><EtiquetaTecnica texto=" " /></td>
+          <td><Boton variante="secundario" href="#" data-revisar>Revisar<span class="visualmente-oculto"></span></Boton></td>
+        </tr>
+      </template>
+      <template data-pieza="panel-tarjetas"><Panel titulo="MIS PROYECTOS"><ul class="proy-tarjetas"></ul></Panel></template>
+      <template data-pieza="tarjeta"><li><TarjetaProyecto codigo=" " titulo=" " estado=" " href="#" /></li></template>
+    </>
+  )}
+
+  {vista === 'detalle' && (
+    <>
+      <CambioSensible />
+      <template data-estado="datos">
+        <div class="gestion-rejilla proy-rejilla">
+          <div class="gestion-principal" data-principal></div>
+          <div class="gestion-lateral" data-lateral></div>
+        </div>
+      </template>
+      <template data-pieza="enlace-sec"><Boton variante="secundario" href="#">Enlace</Boton></template>
+      <template data-pieza="boton-sec"><Boton variante="secundario">Acción</Boton></template>
+      <template data-pieza="etiqueta"><EtiquetaTecnica texto=" " /></template>
+      <template data-pieza="barra"><BarraProgreso /></template>
+      <template data-pieza="celda">
+        <Campo class="proy-celda" tipo="selector" nombre="celda" etiqueta="Estado">
+          <option value="pendiente">Pendiente</option>
+          <option value="en_curso">En curso</option>
+          <option value="hecha">Hecha</option>
+        </Campo>
+      </template>
+      <template data-pieza="campo-reserva"><Campo tipo="selector" nombre="reserva" etiqueta="Reserva" /></template>
+      <template data-pieza="f1">
+        <Panel codigo="F1" titulo="Proyecto" variante="lateral">
+          <dl class="gestion-datos">
+            <div><dt>Estado</dt><dd data-estado-proy><EtiquetaTecnica texto=" " /></dd></div>
+            <div data-fila-cliente><dt>Cliente</dt><dd data-cliente></dd></div>
+            <div><dt>Ingeniero</dt><dd data-ingeniero></dd></div>
+            <div><dt>Entrega</dt><dd><span data-entrega></span> <span class="proy-atraso" data-atraso>Atrasado</span></dd></div>
+            <div><dt>Género</dt><dd data-genero></dd></div>
+            <div><dt>Avance</dt><dd><BarraProgreso /></dd></div>
+          </dl>
+          <div class="proy-enlaces" data-enlaces></div>
+        </Panel>
+      </template>
+      <template data-pieza="f0">
+        <Panel codigo="F0" titulo="Propuesta del cliente" variante="destacado">
+          <div class="gestion-formulario">
+            <div>
+              <p class="proy-rotulo">Nota del cliente</p>
+              <p class="proy-nota" data-nota></p>
+            </div>
+            <p class="gestion-ayuda">Al aceptarlo pasa a activo con la plantilla de fases y podrás asignarle un ingeniero.</p>
+            <BarraAcciones variante="decision">
+              <Boton slot="secundaria" variante="peligro" data-abrir="rechazar" data-envio>Rechazar propuesta</Boton>
+              <Boton slot="principal" data-aceptar data-envio>Aceptar proyecto</Boton>
+            </BarraAcciones>
+          </div>
+        </Panel>
+      </template>
+      <template data-pieza="rechazar">
+        <Panel titulo="Rechazar propuesta">
+          <form novalidate method="post" class="gestion-formulario" data-formulario="rechazar">
+            <Campo tipo="area" nombre="motivo" etiqueta="Motivo" obligatorio maxlength="300" rows="4" ayuda="Hasta 300 caracteres. Lo lee el cliente." />
+            <p class="gestion-ayuda" data-consecuencias></p>
+            <BarraAcciones variante="formulario">
+              <Boton slot="secundaria" variante="secundario" data-volver>Volver a la ficha</Boton>
+              <Boton slot="principal" tipo="submit" variante="peligro" data-envio>Rechazar propuesta</Boton>
+            </BarraAcciones>
+          </form>
+        </Panel>
+      </template>
+      <template data-pieza="f2">
+        <Panel codigo="F2" titulo="Avance por tema">
+          <div class="proy-controles-matriz">
+            <nav class="proy-filtros" aria-label="Fase" data-filtros-fase></nav>
+            <IndicadorEstado data-guardado hidden texto=" " tono="pendiente" />
+          </div>
+          <div class="proy-desplazable" role="group" tabindex="0" aria-label="Matriz de avance, se desplaza en horizontal">
+            <Tabla titulo="Avance de cada tema por fase" columnas={['Tema']} />
+          </div>
+        </Panel>
+      </template>
+      <template data-pieza="f3">
+        <Panel codigo="F3" titulo="Fases">
+          <p class="gestion-ayuda" data-ayuda-f3>El estado de cada fase sale de sus temas: hecha si todos la terminaron, en curso si alguno empezó.</p>
+          <Tabla titulo="Fases del proyecto" columnas={['N.º', 'Fase', 'Fecha límite', 'Temas hechos', 'Estado']} />
+        </Panel>
+      </template>
+      <template data-pieza="f4">
+        <Panel codigo="F4" titulo="Rondas de corrección">
+          <div class="gestion-formulario">
+            <div class="proy-barras" data-barras></div>
+            <p class="gestion-ayuda">Por defecto, 3 de mezcla y 3 de máster. Se consumen con las observaciones a las versiones. Cambiarlas pide confirmación escrita y queda en el registro de cambios.</p>
+            <div data-aviso-f4></div>
+            <div><Boton variante="secundario" data-abrir="rondas">Cambiar rondas</Boton></div>
+          </div>
+        </Panel>
+      </template>
+      <template data-pieza="rondas">
+        <Panel titulo="Cambiar rondas">
+          <form novalidate method="post" class="gestion-formulario" data-formulario="rondas">
+            <div class="gestion-fila-campos">
+              <Campo tipo="number" nombre="mezcla" etiqueta="Rondas de mezcla" obligatorio min="0" max="10" step="1" inputmode="numeric" />
+              <Campo tipo="number" nombre="master" etiqueta="Rondas de máster" obligatorio min="0" max="10" step="1" inputmode="numeric" />
+            </div>
+            <BarraAcciones variante="formulario">
+              <Boton slot="secundaria" variante="secundario" data-volver>Volver a la ficha</Boton>
+              <Boton slot="principal" tipo="submit" data-envio>Revisar cambio</Boton>
+            </BarraAcciones>
+          </form>
+        </Panel>
+      </template>
+      <template data-pieza="f5">
+        <Panel codigo="F5" titulo="Reservas de sala">
+          <div class="gestion-formulario">
+            <p data-sin-reservas hidden>Sin reservas vinculadas.</p>
+            <Tabla titulo="Reservas vinculadas" columnas={['Reserva', 'Fecha', 'Estado', '']} />
+            <div class="proy-enlaces" data-acciones-f5></div>
+          </div>
+        </Panel>
+      </template>
+      <template data-pieza="vincular">
+        <Panel titulo="Vincular reserva">
+          <form novalidate method="post" class="gestion-formulario" data-formulario="vincular">
+            <div data-campo-reserva><p class="gestion-ayuda">Cargando reservas…</p></div>
+            <p class="gestion-ayuda">Vincular no cambia el precio, las cuotas ni los pagos de la reserva.</p>
+            <div data-aviso-panel></div>
+            <BarraAcciones variante="formulario">
+              <Boton slot="secundaria" variante="secundario" data-volver>Volver a la ficha</Boton>
+              <Boton slot="principal" tipo="submit" data-envio disabled>Vincular reserva</Boton>
+            </BarraAcciones>
+          </form>
+        </Panel>
+      </template>
+      <template data-pieza="n1">
+        <Panel codigo="N1" titulo="Notas técnicas">
+          <form novalidate method="post" class="gestion-formulario" data-formulario="notas">
+            <Campo tipo="area" nombre="notas" etiqueta="Notas" maxlength="5000" rows="6" ayuda="Solo las ven el estudio y el ingeniero. El cliente no las ve." />
+            <div>
+              <Boton tipo="submit" variante="secundario" data-envio>Guardar notas</Boton>
+              <p class="proy-nota-estado" data-notas-estado></p>
+            </div>
+          </form>
+        </Panel>
+      </template>
+    </>
+  )}
+
+  {(vista === 'nuevo' || vista === 'proponer' || vista === 'editar') && (
+    <>
+      <template data-estado="datos">
+        <form novalidate method="post" class="gestion-formulario proy-formulario" data-formulario="proyecto">
+          <div data-panel-e="1">
+            <Panel codigo="E1" titulo="Datos">
+              <div class="gestion-formulario">
+                <div data-avisos-listas></div>
+                <div data-bloque="cliente"><Campo tipo="selector" nombre="cliente" etiqueta="Cliente" obligatorio><option value="">Elige un cliente</option></Campo></div>
+                <div data-bloque="nombre"><Campo nombre="nombre" etiqueta="Nombre del proyecto" obligatorio maxlength="120" autocomplete="off" /></div>
+                <div class="gestion-fila-campos">
+                  <div data-bloque="genero"><Campo nombre="genero" etiqueta="Género" obligatorio maxlength="60" autocomplete="off" /></div>
+                  <div data-bloque="entrega"><Campo tipo="date" nombre="fecha_entrega" etiqueta="Fecha de entrega" /></div>
+                </div>
+                <div data-bloque="ingeniero"><Campo tipo="selector" nombre="ingeniero" etiqueta="Ingeniero" ayuda="Le avisaremos por correo al asignarlo."><option value="">Sin asignar</option></Campo></div>
+                <div data-bloque="nota"><Campo tipo="area" nombre="nota" etiqueta="Nota" ayuda="Opcional. Referencias, formato o lo que el estudio deba saber." maxlength="1000" rows="4" /></div>
+              </div>
+            </Panel>
+          </div>
+          <div data-panel-e="2">
+            <Panel codigo="E2" titulo="Fases">
+              <fieldset class="gestion-grupo">
+                <legend>Fases</legend>
+                <p class="gestion-ayuda" data-ayuda-fases>Te proponemos la plantilla del estudio. Cámbiala como necesites: el orden de la lista es el orden de trabajo.</p>
+                <div class="proy-filas" data-filas="fase"></div>
+                <div><Boton variante="secundario" data-anadir="fase">Añadir fase</Boton></div>
+                <p class="gestion-ayuda" data-maximo="fase" hidden></p>
+              </fieldset>
+            </Panel>
+          </div>
+          <div data-panel-e="3">
+            <Panel codigo="E3" titulo="Temas">
+              <fieldset class="gestion-grupo">
+                <legend>Temas</legend>
+                <p class="gestion-ayuda">Los temas (canciones) del proyecto. El avance se marca por tema en cada fase.</p>
+                <div class="proy-filas" data-filas="tema"></div>
+                <div><Boton variante="secundario" data-anadir="tema">Añadir tema</Boton></div>
+                <p class="gestion-ayuda" data-maximo="tema" hidden></p>
+              </fieldset>
+            </Panel>
+          </div>
+          <BarraAcciones variante="formulario">
+            <Boton slot="secundaria" variante="secundario" href="/app/proyectos/" data-cancelar>Cancelar</Boton>
+            <Boton slot="principal" tipo="submit" data-envio>Guardar</Boton>
+          </BarraAcciones>
+        </form>
+      </template>
+      <template data-pieza="fila-fase">
+        <div class="proy-fila" role="group" aria-label="Fase" data-fila="fase">
+          <p class="proy-numero" data-numero>01</p>
+          <Campo nombre="fase_nombre" etiqueta="Nombre" data-f="nombre" autocomplete="off" />
+          <Campo tipo="date" nombre="fase_limite" etiqueta="Fecha límite" ayuda="Opcional. No puede pasar de la fecha de entrega." data-f="limite" />
+          <div class="proy-fila-botones">
+            <Boton variante="secundario" icono="arrow-up" data-subir><span class="visualmente-oculto">Subir</span></Boton>
+            <Boton variante="secundario" icono="arrow-down" data-bajar><span class="visualmente-oculto">Bajar</span></Boton>
+            <Boton variante="secundario" icono="x" data-quitar><span class="visualmente-oculto">Quitar</span></Boton>
+          </div>
+          <p class="gestion-ayuda proy-fila-ayuda" data-ayuda-fila hidden></p>
+        </div>
+      </template>
+      <template data-pieza="fila-tema">
+        <div class="proy-fila" role="group" aria-label="Tema" data-fila="tema">
+          <Campo nombre="tema_nombre" etiqueta="Nombre" data-f="nombre" autocomplete="off" />
+          <Campo nombre="tema_duracion" etiqueta="Duración" ayuda="Aproximada, opcional. Por ejemplo 3:45." data-f="duracion" inputmode="numeric" autocomplete="off" />
+          <div class="proy-fila-botones">
+            <Boton variante="secundario" icono="x" data-quitar><span class="visualmente-oculto">Quitar</span></Boton>
+          </div>
+          <p class="gestion-ayuda proy-fila-ayuda" data-ayuda-fila hidden></p>
+        </div>
+      </template>
+    </>
+  )}
+</bugalu-proyectos>
+
+<script>
+  // @ts-nocheck
+  import { IslaGestion } from '../servicios/isla-gestion.js';
+  import { metodosLista } from '../servicios/proyectos-lista.js';
+  import { metodosFicha } from '../servicios/proyectos-ficha.js';
+  import { metodosFormulario } from '../servicios/proyectos-formulario.js';
+
+  class BugaluProyectos extends IslaGestion {
+    iniciar() {
+      const para = { lista: 'tus proyectos', detalle: 'este proyecto' }[this.vista];
+      this.textosEstado = {
+        'no-autenticado': ['Tu sesión no es válida', para ? `Inicia sesión para ver ${para}.` : 'Inicia sesión para continuar.'],
+      };
+      this.noEncontrada = ['No encontramos este proyecto.'];
+      this.iniciarEventos();
+    }
+
+    // Una pieza suelta: el primer elemento de su <template>, ya clonado.
+    pieza(nombre) {
+      return this.querySelector(`template[data-pieza="${nombre}"]`).content.firstElementChild.cloneNode(true);
+    }
+
+    // Sin texto propio la region viva repetiria el aviso visible: se le da una frase corta distinta.
+    anunciar(texto) {
+      super.anunciar(texto ?? 'Revisa el aviso de esta pantalla.');
+    }
+
+    // Los clics y cambios de la ficha se despachan aqui (un solo oyente por tipo).
+    iniciarEventos() {
+      this.addEventListener('click', (e) => {
+        const boton = e.target.closest('button, a');
+        if (!boton || !this.contains(boton)) return;
+        if (boton.matches('[data-abrir]')) this.abrir(boton.dataset.abrir);
+        else if (boton.matches('[data-volver]')) this.volver();
+        else if (boton.matches('[data-aceptar]')) this.aceptar(boton);
+        else if (boton.matches('[data-desvincular]')) this.desvincular(boton);
+        else if (boton.matches('[data-subir]')) this.mover(boton, -1);
+        else if (boton.matches('[data-bajar]')) this.mover(boton, 1);
+        else if (boton.matches('[data-quitar]')) this.quitar(boton);
+        else if (boton.matches('[data-anadir]')) this.anadir(boton);
+        else if (boton.matches('[data-cancelar][aria-disabled="true"]')) e.preventDefault();
+      });
+      this.addEventListener('change', (e) => e.target.matches('[data-celda]') && this.cambiarCelda(e.target));
+      // El nombre de cada fila rotula sus botones; la entrega fija el maximo de las fechas limite.
+      this.addEventListener('input', (e) => {
+        const fila = e.target.closest('[data-fila]');
+        if (fila && e.target.matches('[data-f="nombre"]')) this.numerar(fila.dataset.fila);
+        else if (e.target.matches('[name="fecha_entrega"]')) this.sincronizarLimites();
+      });
+    }
+
+    alEnviar(formulario) {
+      const acciones = { proyecto: 'enviarFormulario', filtros: 'filtrar', rechazar: 'rechazar', rondas: 'rondas', vincular: 'vincular', notas: 'guardarNotas' };
+      const metodo = acciones[formulario.dataset.formulario];
+      if (metodo) this[metodo](formulario);
+    }
+
+    mostrar(estado) {
+      super.mostrar(estado);
+      // En las pantallas de un proyecto el 403 vuelve a la lista de proyectos.
+      const salida = estado === 'sin-permiso' && this.vista !== 'lista' && this.querySelector('[data-salida] .aviso-accion');
+      if (salida) Object.assign(salida, { textContent: 'Volver a proyectos', href: '/app/proyectos/' });
+    }
+
+    // 404 de la API (o sin id): el estado "no encontrada"; lo demas, como en el resto de islas de gestion.
+    fallo(error) {
+      if (error.estado === 404) this.mostrar('no-encontrada');
+      else super.fallo(error);
+    }
+  }
+  Object.defineProperties(BugaluProyectos.prototype, { ...Object.getOwnPropertyDescriptors(metodosLista), ...Object.getOwnPropertyDescriptors(metodosFicha), ...Object.getOwnPropertyDescriptors(metodosFormulario) }); // con descriptores: la ficha define getters
+  customElements.define('bugalu-proyectos', BugaluProyectos);
+</script>
+
+<style is:global>
+  /* Global bajo .proyectos: las piezas que la isla crea en JS no llevan el scope de Astro. */
+  .proyectos .proy-controles {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-4);
+    margin-block-end: var(--espacio-4);
+  }
+  .proyectos .proy-filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+  }
+  .proyectos .proy-selectores {
+    display: grid;
+    gap: var(--espacio-3);
+    align-items: end;
+  }
+  .proyectos .proy-selectores .boton {
+    justify-self: start;
+  }
+  .proyectos .proy-accion {
+    margin-block-start: var(--espacio-2);
+  }
+  .proyectos .proy-vacio {
+    margin-block-start: var(--espacio-4);
+  }
+  .proyectos .proy-proyecto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--espacio-1);
+  }
+  .proyectos .proy-folio {
+    white-space: nowrap;
+  }
+  .proyectos .proy-nombre {
+    font-weight: var(--fuente-peso-titulo);
+    overflow-wrap: anywhere;
+  }
+  .proyectos .proy-secundario {
+    color: var(--color-texto-secundario);
+    font-size: var(--fuente-tamano-pequeno);
+  }
+  .proyectos .proy-atraso {
+    color: var(--color-texto-alerta);
+  }
+  .proyectos .proy-tarjetas {
+    display: grid;
+    gap: var(--espacio-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .proyectos .proy-rotulo {
+    margin: 0;
+    color: var(--color-texto-secundario);
+    font-family: var(--fuente-familia-tecnica);
+    font-size: var(--fuente-tamano-micro);
+    text-transform: uppercase;
+  }
+  .proyectos .proy-nota {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .proyectos .proy-enlaces {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--espacio-2);
+    margin-block-start: var(--espacio-4);
+  }
+  .proyectos .proy-controles-matriz {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-3);
+    margin-block-end: var(--espacio-4);
+  }
+  .proyectos .proy-desplazable {
+    overflow-x: auto;
+  }
+  .proyectos .proy-celda {
+    inline-size: 100%;
+    justify-self: stretch;
+  }
+  .proyectos .proy-celda select {
+    min-block-size: var(--medida-control-tactil);
+  }
+  .proyectos .proy-celda-estado {
+    margin: 0;
+    color: var(--color-texto-secundario);
+    font-size: var(--fuente-tamano-pequeno);
+  }
+  .proyectos .proy-barras {
+    display: grid;
+    gap: var(--espacio-4);
+  }
+  .proyectos .proy-nota-estado {
+    margin: var(--espacio-2) 0 0;
+    color: var(--color-texto-secundario);
+  }
+  .proyectos .proy-enlace {
+    color: var(--color-texto-principal);
+  }
+  /* En pantallas estrechas la cabecera del proyecto (F1) va antes que el contenido. */
+  .proyectos .proy-rejilla > .gestion-lateral {
+    order: -1;
+  }
+  .proyectos .proy-filas {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-4);
+  }
+  .proyectos .proy-fila {
+    display: grid;
+    gap: var(--espacio-3);
+    padding-block-end: var(--espacio-4);
+    border-block-end: var(--borde-grosor-fino) solid var(--color-borde-tecnico);
+  }
+  .proyectos .proy-numero {
+    margin: 0;
+    font-family: var(--fuente-familia-tecnica);
+    color: var(--color-texto-secundario);
+  }
+  .proyectos .proy-fila-botones {
+    display: flex;
+    gap: var(--espacio-2);
+  }
+  .proyectos .proy-fila-botones .boton {
+    min-block-size: var(--medida-control-tactil);
+    min-inline-size: var(--medida-control-tactil);
+  }
+  .proyectos .proy-fila-ayuda {
+    margin: 0;
+  }
+  @media (min-width: 37.5em) { /* punto-quiebre-tableta */
+    .proyectos .proy-selectores {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    }
+  }
+  @media (min-width: 64em) { /* punto-quiebre-escritorio */
+    .proyectos .proy-rejilla > .gestion-lateral {
+      order: 0;
+    }
+  }
+</style>

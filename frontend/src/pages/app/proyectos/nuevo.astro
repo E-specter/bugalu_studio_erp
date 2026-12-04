@@ -1,0 +1,15 @@
+---
+import LayoutApp from '../../../layouts/LayoutApp.astro';
+import EncabezadoPantalla from '../../../componentes/EncabezadoPantalla.astro';
+import Proyectos from '../../../islas/Proyectos.astro';
+---
+
+<LayoutApp titulo="Nuevo proyecto">
+  <EncabezadoPantalla
+    titulo="NUEVO PROYECTO"
+    indice="[A19] PRODUCCIÓN / PROYECTOS"
+    ruta={[{ etiqueta: 'Inicio', href: '/app/' }, { etiqueta: 'Proyectos', href: '/app/proyectos/' }, { etiqueta: 'Nuevo' }]}
+    descripcion="Ábrelo para un cliente con sus fases y sus temas. Queda activo al crearlo."
+  />
+  <Proyectos vista="nuevo" />
+</LayoutApp>

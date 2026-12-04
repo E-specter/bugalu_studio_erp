@@ -1,0 +1,62 @@
+---
+// Variante Avance (ficha comp-barra-progreso): <progress> nativo con lectura superior opcional (canal y nivel) y texto de avance debajo.
+// Las islas la clonan de un <template> y rellenan valor, maximo y textos; las partes vacias nacen ocultas.
+interface Props {
+  valor?: number;
+  maximo?: number;
+  canal?: string;
+  nivel?: string;
+  texto?: string;
+  etiqueta?: string;
+}
+const { valor = 0, maximo = 1, canal = '', nivel = '', texto = '', etiqueta, class: clase } = Astro.props as Props & { class?: string };
+---
+
+<div class:list={['barra-progreso', clase]}>
+  <p class="barra-progreso-lectura" hidden={!canal && !nivel}><span data-canal>{canal}</span><span data-nivel>{nivel}</span></p>
+  <progress class="barra-progreso-pista" value={valor} max={maximo} aria-label={etiqueta ?? 'Avance'}></progress>
+  <p class="barra-progreso-texto" hidden={!texto}>{texto}</p>
+</div>
+
+<style>
+  .barra-progreso {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-1);
+    min-inline-size: 0;
+  }
+  .barra-progreso-lectura {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--espacio-3);
+    margin: 0;
+    color: var(--color-texto-principal);
+    font-family: var(--fuente-familia-tecnica);
+    font-size: var(--fuente-tamano-micro);
+    text-transform: uppercase;
+  }
+  .barra-progreso-pista {
+    appearance: none;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: var(--medida-progreso);
+    border: var(--borde-grosor-fino) solid var(--color-borde-fuerte);
+    border-radius: var(--borde-radio-ninguno);
+    background: var(--color-fondo-superficie);
+    color: var(--color-fondo-invertido);
+  }
+  .barra-progreso-pista::-webkit-progress-bar {
+    background: var(--color-fondo-superficie);
+  }
+  .barra-progreso-pista::-webkit-progress-value {
+    background: var(--color-fondo-invertido);
+  }
+  .barra-progreso-pista::-moz-progress-bar {
+    background: var(--color-fondo-invertido);
+  }
+  .barra-progreso-texto {
+    margin: 0;
+    color: var(--color-texto-secundario);
+    font-size: var(--fuente-tamano-pequeno);
+  }
+</style>

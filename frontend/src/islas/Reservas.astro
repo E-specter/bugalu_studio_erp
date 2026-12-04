@@ -141,6 +141,7 @@ const filtros = [
                 <div><dt>Folio</dt><dd data-actual="folio"></dd></div>
                 <div><dt>Fecha y horario</dt><dd data-actual="horario"></dd></div>
                 <div><dt>{asesoria ? 'Profesional' : 'Servicio'}</dt><dd data-actual="servicio"></dd></div>
+                <div data-fila="proyecto"><dt>Proyecto</dt><dd data-campo="proyecto"></dd></div>
                 <div data-fila="especialistas"><dt>Especialistas</dt><dd data-actual="especialistas"></dd></div>
                 {asesoria && <div><dt>Duración</dt><dd data-actual="duracion"></dd></div>}
                 {asesoria && <div><dt>Modalidad</dt><dd data-actual="modalidad"></dd></div>}
@@ -978,6 +979,11 @@ const filtros = [
       campo('horario', `${fecha(r)}, ${horario(r)}`);
       campo('duracion', duracion(r));
       campo('servicio', ASES ? nombreProf(r.profesional) : nombre(r.servicio));
+      campo('proyecto', r.proyecto && `${r.proyecto.folio} · ${r.proyecto.nombre}`);
+      if (r.proyecto) {
+        const dd = this.querySelector('[data-campo="proyecto"]');
+        dd.replaceChildren(Object.assign(document.createElement('a'), { textContent: dd.textContent, href: `/app/proyectos/detalle?${new URLSearchParams({ id: r.proyecto.id })}` }));
+      }
       campo('sala', !ASES && nombre(r.sala));
       campo('especialistas', !ASES && (r.especialistas ?? []).map(nombre).join(', '));
       campo('cliente', r.cliente && !ASES && nombre(r.cliente));

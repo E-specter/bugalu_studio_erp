@@ -1,0 +1,19 @@
+---
+import LayoutApp from '../../../layouts/LayoutApp.astro';
+import EncabezadoPantalla from '../../../componentes/EncabezadoPantalla.astro';
+import Boton from '../../../componentes/Boton.astro';
+import Proyectos from '../../../islas/Proyectos.astro';
+---
+
+<LayoutApp titulo="Proyectos">
+  <!-- Título, índice y descripción dependen del rol: la isla los ajusta al conocerlo. La acción nace oculta. -->
+  <EncabezadoPantalla
+    titulo="PROYECTOS"
+    indice="PRODUCCIÓN / PROYECTOS"
+    ruta={[{ etiqueta: 'Inicio', href: '/app/' }, { etiqueta: 'Proyectos' }]}
+    descripcion="Los proyectos musicales del estudio, sus temas y su avance."
+  >
+    <Boton slot="acciones" href="/app/proyectos/nuevo" data-accion hidden>Nuevo proyecto</Boton>
+  </EncabezadoPantalla>
+  <Proyectos vista="lista" />
+</LayoutApp>

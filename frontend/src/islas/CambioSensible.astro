@@ -86,7 +86,8 @@ import BarraAcciones from '../componentes/BarraAcciones.astro';
       this.hidden = false;
       this.enfocarRevision();
       const aviso = this.avisoImpacto(previa);
-      this.anunciar(`Revisión lista: ${plural(previa.cambios.length, 'cambio', 'cambios')}${aviso === AVISO_DANOS ? `. ${aviso}` : `, ${this.vigentes(previa.impacto.operaciones_vigentes)} sus condiciones.`}`);
+      const cierre = !previa.impacto ? '.' : aviso === AVISO_DANOS ? `. ${aviso}` : `, ${this.vigentes(previa.impacto.operaciones_vigentes)} sus condiciones.`;
+      this.anunciar(`Revisión lista: ${plural(previa.cambios.length, 'cambio', 'cambios')}${cierre}`);
       return new Promise((resolver) => (this.resolver = resolver));
     }
 
@@ -97,6 +98,7 @@ import BarraAcciones from '../componentes/BarraAcciones.astro';
 
     // Texto del aviso de C2. Solo danos: no hay reservas que conserven condiciones. Mezclado con otros campos: el de siempre y, a continuacion, el de danos.
     avisoImpacto(previa) {
+      if (!previa.impacto) return ''; // RF-08 (rondas de un proyecto): la vista previa puede no traer impacto; no hay C2
       const danos = previa.cambios.filter((c) => DANOS.includes(c.campo)).length;
       if (danos && danos === previa.cambios.length) return AVISO_DANOS;
       const n = previa.impacto.operaciones_vigentes;
@@ -138,9 +140,11 @@ import BarraAcciones from '../componentes/BarraAcciones.astro';
         const f = formatearCambio(c, this.peticion.recurso);
         return tr(th(f.etiqueta), td('Antes', f.anterior, 'tabla-num'), td('Después', f.nuevo, 'tabla-num cs-despues'));
       }));
-      // Sin ejemplos (danos) no se pinta la tabla y queda solo el aviso.
-      this.querySelector('[data-cs-impacto]').hidden = !previa.impacto.ejemplos.length;
-      c2.replaceChildren(...previa.impacto.ejemplos.map((e) => {
+      // Sin `impacto` no hay C2; sin ejemplos (danos) no se pinta la tabla y queda solo el aviso.
+      const ejemplos = previa.impacto?.ejemplos ?? [];
+      this.querySelector('[data-cs-impacto]').closest('section').hidden = !previa.impacto;
+      this.querySelector('[data-cs-impacto]').hidden = !ejemplos.length;
+      c2.replaceChildren(...ejemplos.map((e) => {
         const dar = IMPACTO[e.tipo] ?? sinFormato;
         return tr(th(e.concepto), td('Antes', dar(e.antes), 'tabla-num'), td('Después', dar(e.despues), 'tabla-num cs-despues'));
       }));

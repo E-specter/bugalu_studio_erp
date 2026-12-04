@@ -12,13 +12,16 @@ interface Props {
 }
 const { titulo } = Astro.props;
 // Los destinos con `solo` (roles separados por espacio) nacen ocultos y el script los muestra según el rol del perfil (la API es la barrera real: 403).
-// Etiquetas de 9 caracteres como máximo (navegación táctil). Orden de navegacion-lateral.md#variantes; la barra táctil admite cinco: del sexto en adelante del Administrador (Franjas, Asesorías, Tarifas, Cambios, Textos y Reclamos) van al menú de la cabecera.
+// Etiquetas de 9 caracteres como máximo (navegación táctil). Orden de navegacion-lateral.md#variantes; la barra táctil admite cinco: del sexto en adelante del Administrador (Usuarios, Franjas, Asesorías, Tarifas, Cambios, Textos y Reclamos) van al menú de la cabecera.
 const destinos = [
   { etiqueta: 'Inicio', href: '/app/', icono: 'house' as const },
   { etiqueta: 'Reservas', href: '/app/reservas/', icono: 'calendar-check' as const, solo: 'cliente' },
+  { etiqueta: 'Proyectos', href: '/app/proyectos/', icono: 'audio-waveform' as const, solo: 'cliente' }, // RF-08 (icono audio-waveform: el set no trae `music`)
   { etiqueta: 'Asesorías', href: '/app/asesorias/mias', icono: 'messages-square' as const, solo: 'cliente' },
   { etiqueta: 'Agenda', href: '/app/agenda/', icono: 'calendar' as const, solo: 'personal administrador', vivo: 'agenda' },
+  { etiqueta: 'Proyectos', href: '/app/proyectos/', icono: 'audio-waveform' as const, solo: 'administrador' },
   { etiqueta: 'Sesiones', href: '/app/agenda/mias', icono: 'headphones' as const, solo: 'personal' }, // RF-07: MIS SESIONES (9 caracteres como máximo en la barra táctil)
+  { etiqueta: 'Proyectos', href: '/app/proyectos/', icono: 'audio-waveform' as const, solo: 'personal' },
   { etiqueta: 'Ficha', href: '/app/ficha-tecnico/', icono: 'id-card' as const, solo: 'personal' }, // RF-07 B: FICHA del técnico
   { etiqueta: 'Ficha', href: '/app/ficha/', icono: 'id-card' as const, solo: 'profesional' },
   { etiqueta: 'Horarios', href: '/app/horarios/', icono: 'calendar-cog' as const, solo: 'profesional' },
@@ -44,7 +47,7 @@ const actual = destinos.map((d) => d.href).filter((href) => href === Astro.url.p
       <!-- RF-16: Mis reclamos solo para el cliente; el Administrador entra por RECLAMOS en la navegación. Nace oculto hasta conocer el rol. -->
       <a slot="menu" href="/app/reclamos/" data-solo="cliente" aria-current={Astro.url.pathname.startsWith('/app/reclamos') ? 'page' : undefined} hidden>Mis reclamos</a>
       <!-- El destino que no cabe en la barra táctil; solo < punto-quiebre-escritorio. Nace oculto hasta conocer el rol. -->
-      {destinos.slice(-6).map((d) => (
+      {destinos.slice(-7).map((d) => (
         <a slot="menu" class="menu-solo-movil" href={d.href} data-solo={d.solo} aria-current={d.href === actual ? 'page' : undefined} hidden>{d.etiqueta}</a>
       ))}
       <!-- Sin JS no sirve: nace oculto y lo muestra el script. -->
@@ -52,7 +55,7 @@ const actual = destinos.map((d) => d.href).filter((href) => href === Astro.url.p
     </CabeceraApp>
 
     <!-- < punto-quiebre-escritorio: fija bajo la fila 1 de la cabecera (estructura-app, "Lo fijo") -->
-    <div class="app-nav-tactil"><NavegacionTactil destinos={destinos.slice(0, -6)} {actual} /></div>
+    <div class="app-nav-tactil"><NavegacionTactil destinos={destinos.slice(0, -7)} {actual} /></div>
 
     <!-- >= punto-quiebre-escritorio -->
     <div class="app-nav-lateral"><NavegacionLateral {destinos} {actual} neutro /></div>

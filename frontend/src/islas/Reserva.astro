@@ -101,6 +101,12 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
             {paso === 'confirmar' && (
               <>
                 <Panel codigo="R3" titulo="Detalle">
+                  <div class="res-proyecto" data-bloque-proyecto>
+                    <p class="res-ayuda" data-proyecto-estado aria-busy="true">Cargando tus proyectos…</p>
+                    <div data-campo-proyecto hidden>
+                      <Campo tipo="selector" nombre="proyecto" etiqueta="Proyecto" ayuda="Opcional. Vincula esta sesión a uno de tus proyectos activos. No cambia el precio."><option value="">Sin proyecto</option></Campo>
+                    </div>
+                  </div>
                   <Campo tipo="area" nombre="detalle" etiqueta="Qué necesitas (opcional)" ayuda="Cuéntanos qué vas a grabar o qué equipo necesitas." maxlength="500" rows="4" />
                 </Panel>
                 <Panel codigo="R4" titulo="Condiciones">
@@ -317,6 +323,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
 <script>
   import { obtenerToken, obtenerCliente } from '../servicios/sesion.js';
   import { listarSalas, crearReserva, obtenerReserva } from '../servicios/reservas.js';
+  import { listarProyectosActivos } from '../servicios/proyectos.js';
   import { lineaAforo, personas, certificado } from '../servicios/aforo.js';
   import { listarTecnicosDisponibles } from '../servicios/tecnicos-publicos.js';
   import { listarEquiposDisponibles, detalleEquipoReserva } from '../servicios/equipos.js';
@@ -367,6 +374,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
     max: number | null = null;
     salas: any[] = [];
     salasFallo = false;
+    proyectos: any[] = [];
     servicios: any[] = [];
     especialistas: any[] = [];
     sim: any = null;
@@ -405,7 +413,44 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       else if (this.paso === 'cuenta') await this.iniciarCuenta();
       else if (this.paso !== 'horario') await this.cargarCatalogo();
       this.resumen();
+      if (this.paso === 'confirmar' || (this.paso === 'servicio' && this.e.proy)) void this.cargarProyectos();
       if (this.paso === 'listo' || this.paso === 'horario' || this.paso === 'cuenta') this.titulo().focus();
+    }
+
+    // Proyectos activos del cliente para vincular la sesion; un fallo no bloquea la reserva.
+    async cargarProyectos() {
+      const bloque = this.q('[data-bloque-proyecto]');
+      const estado = this.q('[data-proyecto-estado]');
+      try {
+        this.proyectos = await listarProyectosActivos();
+      } catch {
+        this.proyectos = [];
+        if (estado) {
+          estado.textContent = 'No pudimos cargar tus proyectos. Puedes confirmar sin proyecto; el estudio puede vincularla después.';
+          estado.removeAttribute('aria-busy');
+        }
+        return this.resumen();
+      }
+      const valido = this.proyectos.some((x: any) => x.id === this.e.proy);
+      const descartado = this.e.proy && !valido;
+      if (descartado) {
+        this.e.proy = null;
+        this.guardarUrl();
+      }
+      const campo = this.q('[data-campo-proyecto]');
+      if (campo && this.proyectos.length) {
+        this.pintarProyectos();
+        campo.hidden = false;
+        if (descartado) estado!.textContent = 'Ese proyecto ya no está activo. Elige otro o reserva sin proyecto.';
+        if (descartado) estado!.removeAttribute('aria-busy');
+        else bloque?.querySelector('[data-proyecto-estado]')?.remove();
+      } else if (campo) bloque?.remove();
+      this.resumen();
+    }
+    pintarProyectos() {
+      const sel = this.q<HTMLSelectElement>('select[name="proyecto"]')!;
+      sel.replaceChildren(new Option('Sin proyecto', ''), ...this.proyectos.map((x: any) => new Option(`${x.folio} · ${x.nombre}`, x.id)));
+      sel.value = this.e.proy ?? '';
     }
 
     disconnectedCallback() {
@@ -444,6 +489,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
         fecha: fecha && esFecha(fecha) ? fecha : null,
         vista: ['semana', 'mes'].includes(vista ?? '') ? vista : null,
         id: id(p.get('id')),
+        proy: id(p.get('proy')),
       };
     }
     url(paso: string, extra: Record<string, any> = {}, aviso?: string) {
@@ -457,6 +503,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       const tec = Object.entries(e.tec ?? {}).map(([a, b]) => `${a}:${b}`);
       if (tec.length) p.set('tec', tec.join(','));
       if (e.eq?.length) p.set('eq', e.eq.join(','));
+      if (e.proy) p.set('proy', e.proy);
       if (e.fecha) p.set('fecha', e.fecha);
       if (e.vista) p.set('vista', e.vista);
       if (aviso) p.set('aviso', aviso);
@@ -543,6 +590,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       if (ayudaStack) ayudaStack.hidden = !e.eq.length;
       const sala = this.salas.find((s) => s.id === e.sala) ?? (e.sala ? null : this.salas[0]);
       const servicio = this.servicios.find((s) => s.id === e.servicio);
+      const proyecto = (this.proyectos ?? []).find((x: any) => x.id === e.proy);
       const lineas = this.especialistasMarcados().map((x) => {
         const persona = Object.hasOwn(e.tec, x.id) ? e.tec[x.id] : null;
         return { texto: `${x.nombre}: ${persona ? (this.nombres[persona] ?? 'técnico elegido') : 'cualquiera'}`, elegido: Boolean(persona) };
@@ -555,6 +603,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
         ['Servicio', servicio?.nombre ?? '—', 'servicio'],
         ['Especialistas', lineas.length ? lineas : '—', 'servicio'],
         ['Equipos', { equipos: e.eq.map((id: string) => ({ texto: this.nombresEq[id] ?? 'Equipo elegido', alquiler: Boolean(this.eqs.lista.find((x) => x.id === id)?.precio) })) }, 'servicio'],
+        ...(proyecto ? [['Proyecto', `${proyecto.folio} · ${proyecto.nombre}`, 'servicio'] as [string, string, string]] : []),
       ];
       const precio = (this.sim && this.simEstado === 'ok' ? filasPrecio(this.sim) : this.paso === 'servicio' || this.paso === 'horario' ? [['Total', '—']] : []) as [string, string][];
       filas.push(...precio);
@@ -653,6 +702,10 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       if (o.name === 'duracion') {
         this.e.duracion = +o.value;
         this.duracionAlCalendario(o.value);
+        this.guardarUrl();
+        this.resumen();
+      } else if (o.name === 'proyecto') {
+        this.e.proy = o.value || null;
         this.guardarUrl();
         this.resumen();
       } else if (o.name === 'servicio') {
@@ -1149,6 +1202,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
           fin: sumar(inicio, duracion),
           especialistas: esp,
           ...this.cuerpoStack(),
+          ...(this.e.proy && { id_proyecto: this.e.proy }),
           ...(detalle && { detalle }),
           version_condiciones: this.condVersion,
         });
@@ -1218,6 +1272,16 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       if (estado === 422 && codigo === 'servicio_no_reservable') {
         this.revisar('servicio');
         return this.aviso('Ese servicio no se reserva en sala. Elige otro.', cambiarServicio);
+      }
+      if (estado === 422 && codigo === 'proyecto_no_valido') {
+        this.e.proy = null;
+        this.guardarUrl();
+        await this.cargarProyectos();
+        const estadoProy = this.q('[data-proyecto-estado]');
+        if (estadoProy) estadoProy.textContent = '';
+        const sel = this.q<HTMLSelectElement>('select[name="proyecto"]');
+        if (sel) sel.value = '';
+        return this.aviso('Ese proyecto ya no está activo. Elige otro o reserva sin proyecto; lo demás se conserva.');
       }
       if (estado === 422) {
         if ((error as ErrorApi).detalles?.campo === 'detalle') return this.aviso('El detalle no es válido. Máximo 500 caracteres.', undefined, this.q('textarea[name="detalle"]'));
@@ -1461,13 +1525,17 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
           ['Horario', `${horaDe(reserva.inicio)} – ${horaDe(reserva.fin)}`],
           ['Sala', reserva.sala],
           ['Servicio', reserva.servicio],
+          ...(reserva.proyecto ? [['Proyecto', reserva.proyecto]] : []),
           ...filasPrecio(reserva.precio, reserva.parametros_aplicados?.porcentaje_adelanto),
         ].map(([etiqueta, valor]) => {
           const fila = document.createElement('div');
           const dt = document.createElement('dt');
           dt.textContent = etiqueta;
           const dd = document.createElement('dd');
-          dd.textContent = valor;
+          if (etiqueta === 'Proyecto') {
+            const a = Object.assign(document.createElement('a'), { textContent: `${valor.folio} · ${valor.nombre}`, href: `/app/proyectos/detalle?${new URLSearchParams({ id: valor.id })}` });
+            dd.append(a);
+          } else dd.textContent = valor;
           fila.append(dt, dd);
           return fila;
         }),

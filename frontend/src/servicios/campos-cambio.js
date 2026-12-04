@@ -34,6 +34,8 @@ export const CAMPOS = {
   reprogramaciones_nivel_2: ['REPROGRAMACIONES DEL NIVEL 2', sinFormato],
   tarifa_hora_gestion: ['TARIFA POR HORA DE GESTIÓN', (v) => (Number(v) === 0 ? 'S/ 0,00 (por fijar)' : soles(v))], // RF-20 CA-11
   tope_horas_sesiones_perdidas: ['TOPE POR SESIONES PERDIDAS', (v) => `${v} h de sala`],
+  rondas_mezcla: ['RONDAS DE MEZCLA', unidad('ronda', 'rondas')], // RF-08: rondas de correccion del proyecto (recurso "proyecto")
+  rondas_master: ['RONDAS DE MÁSTER', unidad('ronda', 'rondas')],
 };
 
 // RF-07 C: el alquiler de un equipo (recurso "equipo") usa los mismos campos con otra etiqueta; sin alquiler es "Incluido" (no hay valor anterior en un equipo nuevo).
