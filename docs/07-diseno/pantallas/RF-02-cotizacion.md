@@ -18,7 +18,7 @@ depende_de: [RF-02, RF-08, RF-05, RF-18, diseno-brief, patron-estructura-app, pa
 **Decisiones del brief:**
 1. **Una ficha, tres lecturas.** Misma ruta y mismos paneles; el rol decide qué se pinta (tabla de abajo). El cliente nunca recibe `detalle` (la API lo omite, CA-13): la vista no lo oculta, simplemente no existe.
 2. **Un panel de acción a la vez**, como en la [ficha del proyecto](RF-08-ficha.md) (decisión 3): el botón se sustituye por su panel con consecuencias y [barra de acciones](../componentes/barra-acciones.md) Móvil "Volver a la cotización" + la acción; foco al `<h2>` del panel y, al volver, al botón que lo abrió. Con un panel abierto, las acciones del lateral y C0 se ocultan: el único Primario es el del panel.
-3. **Un Primario por estado:** profesional en `borrador` "Enviar a revisión"; Administrador en `en_revision` "Emitir cotización"; cliente en `emitida` "Aceptar cotización"; cliente en `aceptada` con la primera cuota pendiente, "Registrar pago" (ver Preguntas). Lo demás es Secundario o Peligro.
+3. **Un Primario por estado:** profesional en `borrador` "Enviar a revisión"; Administrador en `borrador` o `en_revision` "Emitir cotización"; cliente en `emitida` "Aceptar cotización"; cliente en `aceptada` con la primera cuota pendiente, "Registrar pago" → `/app/cotizaciones/pagar?id=&cuota=`, con la isla de [registrar pago](RF-05-registrar-pago.md) ([precisiones de leader](../../03-requerimientos/RF-02.md#precisiones-de-leader-para-la-cotización-2026-12-04-sobre-preguntas-de-las-specs), 1). Lo demás es Secundario o Peligro.
 
 ## Qué ve cada rol
 
@@ -28,7 +28,7 @@ depende_de: [RF-02, RF-08, RF-05, RF-18, diseno-brief, patron-estructura-app, pa
 | `C0 TU RESPUESTA` | En `emitida` | No | No |
 | `C2 LÍNEAS` | Sí | Sí | Sí |
 | `C3 DESGLOSE` | No | Sí | Sí |
-| `C4 PLAN DE PAGOS` | Con ESTADO desde `aceptada` | Sin ESTADO (no ve pagos, RF-15 CA-08; ver Preguntas) | Con ESTADO |
+| `C4 PLAN DE PAGOS` | Con ESTADO desde `aceptada` | Sin ESTADO (no ve pagos, RF-15 CA-08) | Con ESTADO |
 | `C5 HORAS DE SALA` | Desde `aceptada` | Desde `aceptada` | Desde `aceptada` |
 | `C6 NOTA` | Sí, si hay nota | Sí | Sí |
 | Acciones del lateral | — | `borrador` propia: "Editar cotización" + Primario "Enviar a revisión" | `borrador` y `en_revision`: "Editar cotización" + Primario "Emitir cotización" + Peligro "Anular cotización"; `emitida`: solo "Anular cotización" |
@@ -49,9 +49,9 @@ depende_de: [RF-02, RF-08, RF-05, RF-18, diseno-brief, patron-estructura-app, pa
 | Cliente · profesional · asesoría | `cliente.nombre`, `profesional` (o "Sin asesoría"), `id_asesoria` | Asesoría: enlace "Ver la asesoría" a `/app/asesorias/detalle?id=` |
 | Emitida · vigencia | `emitida_en`, `fecha_vigencia` | `D MMM AAAA`; en `emitida`, VIGENCIA como [plazo restante](../patrones/estructura-app.md#formato-de-datos) ("Hasta el 19 dic 2026 · faltan 12 d"); antes de emitir, "Al emitirla" |
 | Líneas | `lineas[]` | [Tabla](../componentes/tabla.md) Partidas: CONCEPTO · CANTIDAD · IMPORTE. CONCEPTO tal cual y, debajo en `fuente-tamano-pequeno` `color-texto-secundario`, "S/ 120,00 por hora" o "S/ 300,00 por unidad" (`precio_unitario`). CANTIDAD: `hora` como [duración de reserva](../patrones/estructura-app.md#formato-de-datos) ("12 h 30 min"), `unidad` entero ("3") |
-| Pie | `subtotal`, `impuesto`, `total` | Filas del pie con la regla del [desglose de IGV](RF-20-cambios-sensibles.md#desglose-de-igv) (ver Preguntas); TOTAL en `fuente-peso-titulo` |
+| Pie | `subtotal`, `impuesto`, `total` | Filas del pie con la regla del [desglose de IGV](RF-20-cambios-sensibles.md#desglose-de-igv) (misma forma que `Reserva.precio`); TOTAL en `fuente-peso-titulo` |
 | Desglose | `lineas[].detalle` (`Simulacion.lineas`, solo personal) | Por línea `catalogo`, un `<details>`: `<summary>` "Desglose de {concepto} · {monto}" y dentro una tabla Partidas CONCEPTO · CANTIDAD · IMPORTE con el formato de [reservar](RF-04-reservar.md#datos) |
-| Plan de pagos | `cuotas[]` `{orden, monto, hito \| vence, estado?}` | Tabla Partidas: CUOTA · IMPORTE · ESTADO. CUOTA "1.ª · Al aceptar" · "2.ª · Al aprobar la versión final" · "3.ª · El 15 ene 2027". ESTADO como en [mis reservas](RF-04-mis-reservas.md#datos) (PENDIENTE, EN VALIDACIÓN, PAGADA, ANULADA) |
+| Plan de pagos | `cuotas[]` `{id, orden, monto, hito \| vence, estado, pagado}` (tras aceptar, la `al_aceptar` trae su `vence`) | Tabla Partidas: CUOTA · IMPORTE · ESTADO. CUOTA "1.ª · Al aceptar" · "2.ª · Al aprobar la versión final" · "3.ª · El 15 ene 2027". ESTADO como en [mis reservas](RF-04-mis-reservas.md#datos) (PENDIENTE, EN VALIDACIÓN, PAGADA, ANULADA) |
 | Proyecto | `proyecto` `{id, folio, nombre}` \| `null` | "{folio} · {nombre}", enlace a `/app/proyectos/detalle?id=` |
 | Horas | Líneas `catalogo`: `cantidad`, `horas_usadas`, `horas_restantes`; `horas_habilitadas_en`, `horas_vencen` | Duración de reserva; vencimiento como plazo restante |
 | Motivos · nota | `motivo_rechazo`, `motivo_anulacion`, `nota` | Tal cual, `white-space: pre-line` |
@@ -70,7 +70,7 @@ depende_de: [RF-02, RF-08, RF-05, RF-18, diseno-brief, patron-estructura-app, pa
 | Principal | Paneles `ENVIAR A REVISIÓN` · `EMITIR COTIZACIÓN` · `ANULAR COTIZACIÓN` (al pulsar en el lateral, arriba del principal) | Consecuencias (Copy); ANULAR suma MOTIVO (Área, obligatorio, `maxlength="300"`) → barra Móvil "Volver a la cotización" + Primario "Enviar a revisión" · Primario "Emitir y enviar" · Peligro "Anular cotización" |
 | Principal | Panel `C2 LÍNEAS` | Tabla Partidas con pie |
 | Principal | Panel `C3 DESGLOSE` (personal) | Un `<details>` por línea `catalogo`, cerrados. Ayuda: "Lo ven el estudio y el profesional. El cliente ve solo el importe de cada línea." Sin líneas `catalogo`: el panel no se pinta |
-| Principal | Panel `C4 PLAN DE PAGOS` | Tabla Partidas sin pie. Cliente en `aceptada`: bajo la cuota `al_aceptar` pendiente, "Paga antes del {vence}: si no, la aceptación caduca." y el Primario "Registrar pago" |
+| Principal | Panel `C4 PLAN DE PAGOS` | Tabla Partidas sin pie. Cliente en `aceptada`: bajo la cuota `al_aceptar` pendiente, "Paga antes del {vence}: si no, la aceptación caduca." y el Primario "Registrar pago" (`/app/cotizaciones/pagar?id=&cuota=`) |
 | Principal | Panel `C5 HORAS DE SALA` (`aceptada`) | Línea de estado de las horas (Estados) → [tabla](../componentes/tabla.md) Directorio: LÍNEA (`<th scope="row">`, concepto) · COTIZADAS · USADAS · QUEDAN · (cliente, horas habilitadas y vigentes, `horas_restantes` > 0) Secundario "Reservar con {concepto}" → `/reservar?linea={id}&proy={proyecto.id}`. Ayuda (Copy) |
 | Principal | Panel Sin borde `C6 NOTA` | `nota` tal cual |
 
@@ -85,7 +85,7 @@ Orden del principal: aviso de estado · panel de acción abierto · C0 · C2 · 
 | C5 | Habilitadas · vencidas | "Habilitadas el {D MMM AAAA}. Vencen el {horas_vencen} · faltan {n} d." · "Tus horas vencieron el {fecha}. No se devuelven en dinero." Línea sin saldo: QUEDAN "0 h" y sin acción |
 | C4 | Sin cuotas guardadas | No ocurre: un `borrador` sin `cuotas` muestra la plantilla que guardó la API |
 | Paneles | Enviando | "Enviando…" · "Emitiendo…" · "Anulando…" · "Aceptando…" · "Rechazando…" en el botón; "Volver a la cotización" deshabilitado |
-| Paneles | Éxito | `?aviso=` (lista cerrada) `cotizacion-enviada` "Enviada a revisión. Avisamos al Administrador por correo." · `cotizacion-emitida` "Cotización emitida. Avisamos a {cliente} por correo; tiene hasta el {fecha_vigencia} para responder." · `cotizacion-anulada` "Cotización anulada." · `cotizacion-aceptada` "Aceptaste la cotización y nació tu proyecto {folio}. Paga la primera cuota para habilitar tus horas de sala." + Secundario "Ver proyecto" · `cotizacion-rechazada` "Rechazaste la cotización. Avisamos al estudio." · desde el [editor](RF-02-editar-cotizacion.md): `cotizacion-creada` "Borrador {folio} guardado." (profesional: + "Envíalo a revisión cuando esté listo.") y `cotizacion-guardada` "Cambios guardados." |
+| Paneles | Éxito | `?aviso=` (lista cerrada) `cotizacion-enviada` "Enviada a revisión. Avisamos al Administrador por correo." · `cotizacion-emitida` "Cotización emitida. Avisamos a {cliente} por correo; tiene hasta el {fecha_vigencia} para responder." · `cotizacion-anulada` "Cotización anulada." (si estaba `emitida`: + "Avisamos a {cliente} por correo.") · `cotizacion-aceptada` "Aceptaste la cotización y nació tu proyecto {folio}. Paga la primera cuota para habilitar tus horas de sala." + Secundario "Ver proyecto" · `cotizacion-rechazada` "Rechazaste la cotización. Avisamos al estudio." · desde el [editor](RF-02-editar-cotizacion.md): `cotizacion-creada` "Borrador {folio} guardado." (profesional: + "Envíalo a revisión cuando esté listo.") y `cotizacion-guardada` "Cambios guardados." |
 | Paneles | MOTIVO de anular vacío o > 300 · rechazo > 300 (local o 422) | "Escribe el motivo, hasta 300 caracteres." · "El motivo admite hasta 300 caracteres." |
 | Paneles | 409 `estado_no_valido` | Panel cerrado, ficha recargada; aviso Información "Esta cotización ya no está {borrador \| en revisión \| emitida}: ahora está {estado}. Quizá la cambió otra persona." |
 | Aceptar | 409 `cotizacion_vencida` | Aviso Información "Esta cotización venció el {fecha} y ya no se puede aceptar. Si aún te interesa, escríbele al estudio." Ficha recargada |
@@ -107,8 +107,8 @@ Permisos (CA-07, CA-13): solo lectura fuera de `borrador` (autor o Administrador
 | C0 y aceptar, consecuencias | "Al aceptar, nace tu proyecto con este plan de pagos. Paga la primera cuota en el plazo que te indicamos; si no, la aceptación caduca y el proyecto se borra. Tus horas de sala se habilitan cuando validemos ese pago y vencen 12 meses después; no se devuelven en dinero." |
 | Rechazar, consecuencias | "La cotización queda rechazada y ya no podrás aceptarla. Avisamos al estudio; tu motivo lo ayuda a mejorar su propuesta." Ayuda del MOTIVO: "Opcional." |
 | Enviar a revisión | "El Administrador la revisa, puede ajustarla y la envía a {cliente}. Desde ahora ya no podrás editarla." |
-| Emitir | "Enviamos la cotización a {cliente} por correo. Desde ahora no se edita y tiene {n} días para responder." |
-| Anular | "La cotización queda anulada y en solo lectura; el cliente ya no podrá aceptarla." Ayuda del MOTIVO: "Lo verá el cliente si ya la tenía." |
+| Emitir | "Enviamos la cotización a {cliente} por correo. Desde ahora no se edita y tiene {vigencia_dias} días para responder." |
+| Anular | "La cotización queda anulada y en solo lectura; el cliente ya no podrá aceptarla. Si ya estaba emitida, le avisamos por correo con este motivo." Ayuda del MOTIVO: "Lo verá el cliente si ya la tenía." |
 | Ayuda de C5 | "Reserva fechas con estas horas sin volver a pagarlas. Sirven para el mismo servicio en cualquier sala que lo admita; pagas aparte la diferencia de sala, los recargos de horario y los especialistas que no estaban en la línea." |
 
 ## Accesibilidad
@@ -118,11 +118,6 @@ Permisos (CA-07, CA-13): solo lectura fuera de `borrador` (autor o Administrador
 - Estado, vigencia y "faltan N d" son texto; el plazo no se cuenta en vivo con anuncios (WCAG 2.2.1).
 - Una región `role="status"` estable anuncia cada resultado; un error al enviar mueve el foco a su aviso. "Reservar con {concepto}" lleva la línea en el nombre accesible.
 
-## Preguntas para leader
+## Pendientes
 
-1. **Bloqueante:** ¿cómo paga el cliente una cuota de cotización? [Registrar pago](RF-05-registrar-pago.md) recibe `?id={reserva}&cuota=`. Propuesta: `/app/cotizaciones/pagar?id=&cuota=` con la misma isla, y `vence` (plazo) de la cuota `al_aceptar` en `Cotizacion.cuotas[]` tras aceptar.
-2. `impuesto` y `subtotal`: ¿mismo objeto que `Reserva.precio.impuesto` (`{nombre, porcentaje, incluido, base, monto}`)? Sin él, la fila del IGV no puede decir el porcentaje.
-3. ¿El profesional ve el ESTADO de las cuotas (pagos)? RF-15 CA-08 se lo niega en la asesoría; la spec lo oculta.
-4. ¿`nota` la lee el cliente? La spec la muestra en C6. ¿Y `motivo_anulacion`? También se muestra.
-5. ¿El Administrador emite desde `borrador` (la que creó él) sin pasar por `en_revision`? La spec ofrece "Emitir" en ambos estados.
-6. `Cotizacion` no trae `vigencia_dias`: el copy de Emitir ("{n} días") y el editor lo necesitan.
+Ninguno: las preguntas 1 a 6 quedaron resueltas en las [precisiones de leader](../../03-requerimientos/RF-02.md#precisiones-de-leader-para-la-cotización-2026-12-04-sobre-preguntas-de-las-specs) (1, 3, 9 y 10).

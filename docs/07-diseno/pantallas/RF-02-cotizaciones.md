@@ -68,7 +68,7 @@ Patrones: [tablas y tableros](../patrones/tablas-y-tableros.md), [estados del si
 | Clientes no cargan | Aviso Error en los controles "No pudimos cargar los clientes para filtrar. La lista sigue disponible." + "Reintentar"; CLIENTE deshabilitado |
 | 422 (filtro no válido) | Aviso Error "Ese filtro no es válido. Lo quitamos para mostrarte todas las cotizaciones." y se recarga sin él |
 | 401 | Aviso "Tu sesión no es válida. Inicia sesión para ver tus cotizaciones." + "Ir al acceso" (`?volver=` con la URL actual; el personal y el profesional, al acceso interno) |
-| 403 (rol `personal`) | En lugar de la vista: `[403] SIN PERMISO` "Las cotizaciones las ven el Administrador, los profesionales de asesoría y sus clientes." + "Volver al inicio". La API no da 403 en la lista: lo decide la página con el rol del perfil |
+| 403 (rol `personal`) | En lugar de la vista: `[403] SIN PERMISO` "Las cotizaciones las ven el Administrador, los profesionales de asesoría y sus clientes." + "Volver al inicio". Lo devuelve `GET /cotizaciones` ([precisión 9](../../03-requerimientos/RF-02.md#precisiones-de-leader-para-la-cotización-2026-12-04-sobre-preguntas-de-las-specs)) |
 | 503 · red · no JSON | "El servicio no responde. Inténtalo de nuevo en unos minutos." · "Sin conexión. Revisa tu red y vuelve a intentarlo." · "Algo salió mal. Inténtalo de nuevo." Todos con "Reintentar" |
 | Sin JS | `<noscript>`: aviso Información "Esta sección necesita JavaScript. Actívalo en tu navegador y recarga la página." |
 
@@ -93,4 +93,3 @@ Permisos (CA-13): el cliente nunca recibe `borrador` ni `en_revision` (la API lo
 ## Preguntas para leader
 
 1. **documentador:** isla `<bugalu-cotizaciones vista="lista|detalle|nueva|editar">` en [frontend-islas](../../01-arquitectura/frontend-islas.md); las acciones "Cotizaciones" / "Mis cotizaciones" en los encabezados de [proyectos](RF-08-proyectos.md) y de la [agenda](RF-15-agenda.md) (ya anotadas allí como ampliación).
-2. ¿`GET /cotizaciones` responde 403 al rol `personal` o lista vacía? La spec pinta el 403 desde la página en ambos casos.
