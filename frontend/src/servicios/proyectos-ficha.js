@@ -606,7 +606,7 @@ export const metodosFicha = {
     estado.textContent = '';
     this.accionar(formulario.querySelector('[data-envio]'), 'Guardando…', () => guardarNotas(this.id, notas.value), () => {
       estado.textContent = 'Notas guardadas.';
-    });
+    }, (e) => e.estado === 422 && !this.validar([{ entrada: notas, mensaje: 'Las notas admiten hasta 5000 caracteres.', texto: 'Notas' }]));
   },
 
   // --- Acciones: envio con carga y errores sin sustituir la ficha (lo escrito se conserva) ---

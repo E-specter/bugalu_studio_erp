@@ -47,7 +47,7 @@ const sinJs = vista === 'detalle' ? 'Esta ficha necesita JavaScript. Actívalo e
     </Panel>
   </template>
   <template data-estado="no-encontrada">
-    <Panel codigo="[404]" titulo="Proyecto no encontrado"><Aviso variante="informacion" titulo=" " accion={{ etiqueta: 'Volver a proyectos', href: '/app/proyectos/' }} /></Panel>
+    <Panel codigo="[404]" titulo="Proyecto no encontrado"><Aviso variante="informacion" titulo=" " texto=" " accion={{ etiqueta: 'Volver a proyectos', href: '/app/proyectos/' }} /></Panel>
   </template>
   <PlantillasFormulario />
   <!-- Playwright no lee el texto de un <noscript>: el aviso vive fuera, oculto, y sin JS un <noscript> con estilo lo muestra. -->
