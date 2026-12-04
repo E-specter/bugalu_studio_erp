@@ -4,7 +4,7 @@ Cada componente (el servicio y cada especialista) tiene una parte variable por t
 por horario sobre cada bloque de 30 min, y una parte fija que se cobra una vez por reserva.
 """
 
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
@@ -79,6 +79,17 @@ class Alquiler:
 
     def monto(self, bloques: int) -> Decimal:
         return _centimos(self.monto_fijo + self.monto_30 * bloques)
+
+
+@dataclass(frozen=True)
+class LineasConservadas:
+    """Lo ya cobrado de una reserva que se reprograma (RF-07 C2): no se recotiza.
+
+    `alquileres`: por equipo, (concepto de su linea, monto de la linea; 0 si es incluido).
+    `retenciones`: las lineas "Retencion por quitar X" (concepto, monto)."""
+
+    alquileres: Mapping[UUID, tuple[str, Decimal]]
+    retenciones: Sequence[tuple[str, Decimal]]
 
 
 @dataclass(frozen=True)
@@ -241,6 +252,7 @@ def calcular_simulacion(
     porcentaje_adelanto: int,
     adicionales: Sequence[Adicional] = (),
     alquileres: Sequence[Alquiler] = (),
+    retenciones: Sequence[tuple[str, Decimal]] = (),
 ) -> Simulacion:
     if not (servicio.ocupa_sala and servicio.activo):
         raise ServicioNoReservable("El servicio no se reserva en el calendario.")
@@ -272,6 +284,9 @@ def calcular_simulacion(
     for q in alquileres:  # como el adicional: un monto aparte, sin recargos
         if monto := q.monto(n):
             lineas.append(Linea(f"Alquiler de {q.nombre}", Decimal(1), "fijo", monto))
+
+    for concepto, monto in retenciones:  # lo retenido por quitar un alquiler pagado ya se cobro
+        lineas.append(Linea(concepto, Decimal(1), "fijo", monto))
 
     acumulado: dict[TipoRecargo, tuple[int, Decimal]] = {}
     for bloque in bloques:

@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import (
@@ -15,6 +15,7 @@ from pydantic import (
     Field,
     StringConstraints,
     field_validator,
+    model_serializer,
     model_validator,
 )
 
@@ -257,6 +258,14 @@ class Cuota(BaseModel):
     pagos: list[PagoDeCuota]
     pagado: Decimal
     vence: datetime | None = None  # solo la cuota `adicional` (RF-07 C2)
+    concepto: str | None = None  # el nombre del equipo (o los equipos) de la cuota `adicional`
+
+    @model_serializer(mode="wrap")
+    def _sin_concepto_vacio(self, siguiente: Any) -> dict[str, Any]:
+        datos: dict[str, Any] = siguiente(self)
+        if datos.get("concepto") is None:  # solo lo lleva la cuota `adicional`
+            datos.pop("concepto", None)
+        return datos
 
 
 class Excepcion(BaseModel):

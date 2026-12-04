@@ -1,5 +1,6 @@
 import json
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
@@ -289,6 +290,18 @@ def _detalle_vista(texto: str) -> list[Any]:
         datetime.fromisoformat(d["credito_vence"]) if d["credito_vence"] else None,
         d["puede_reprogramar"],
         d["reprogramaciones_restantes"],
+    ]
+
+
+def _con_concepto(
+    cuotas: Sequence[CuotaReserva], equipos: Sequence[EquipoReservado]
+) -> list[CuotaReserva]:
+    """Una cuota `adicional` se nombra por los equipos que cobra."""
+    return [
+        replace(c, concepto=", ".join(x.nombre for x in equipos if x.id_cuota == c.id) or None)
+        if c.hito == "adicional"
+        else c
+        for c in cuotas
     ]
 
 
@@ -766,7 +779,7 @@ class RepositorioReservasPostgres:
                 en_validacion=f[16],
                 version_condiciones=f[18],
                 especialistas=tuple(especialistas.get(f[0], [])),
-                cuotas=tuple(cuotas.get(f[0], [])),
+                cuotas=tuple(_con_concepto(cuotas.get(f[0], []), equipos.get(f[0], []))),
                 pagado=sum((c.pagado for c in cuotas.get(f[0], [])), Decimal("0.00")),
                 politica=Politica.desde_parametros(f[17]),
                 cancelacion=_cancelacion(f, nombres),
@@ -786,18 +799,19 @@ class RepositorioReservasPostgres:
         resultado: dict[UUID, list[EquipoReservado]] = {}
         if not ids:
             return resultado
-        for r, id_, nombre, tipo, estado, cobrado, pagado, de_alquiler in await self._filas(
-            "select id_reserva, id, nombre, tipo, estado, alquiler_cobrado, pagado, de_alquiler "
-            "from public.equipos_de_reservas(%s)",
+        filas = await self._filas(
+            "select id_reserva, id, nombre, tipo, estado, alquiler_cobrado, pagado, de_alquiler, "
+            "id_cuota from public.equipos_de_reservas(%s)",
             (ids,),
-        ):
+        )
+        for r, id_, nombre, tipo, estado, cobrado, pagado, de_alquiler, id_cuota in filas:
             alquiler = (
                 AlquilerReservado(cobrado, pagado, "pagado" if pagado >= cobrado else "pendiente")
                 if cobrado is not None and cobrado > 0
                 else None
             )
             resultado.setdefault(r, []).append(
-                EquipoReservado(id_, nombre, tipo, estado, alquiler, de_alquiler)
+                EquipoReservado(id_, nombre, tipo, estado, alquiler, de_alquiler, id_cuota)
             )
         return resultado
 

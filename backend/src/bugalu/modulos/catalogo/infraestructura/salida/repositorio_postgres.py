@@ -12,6 +12,7 @@ from bugalu.modulos.catalogo.dominio.precio import (
     EquipoParaPrecio,
     Especialista,
     Feriado,
+    LineasConservadas,
     Recargos,
     Servicio,
     TecnicoParaPrecio,
@@ -229,6 +230,25 @@ class RepositorioCatalogoPostgres:
             (list(ids), inicio, fin, excepto),
         )
         return {f[0] for f in filas}
+
+    async def lineas_conservadas(self, id_reserva: UUID) -> LineasConservadas:
+        retenciones = await self._filas(
+            "select l ->> 'concepto', (l ->> 'monto')::numeric "
+            "from public.reserva r, jsonb_array_elements(r.precio -> 'lineas') l "
+            "where r.id = %s and l ->> 'concepto' like 'Retención por quitar %%'",
+            (id_reserva,),
+        )
+        equipos = await self._filas(
+            "select x.id_equipo, x.concepto_precio, coalesce((select (l ->> 'monto')::numeric "
+            "from jsonb_array_elements(r.precio -> 'lineas') l "
+            "where l ->> 'concepto' = x.concepto_precio limit 1), 0) "
+            "from public.reserva_equipo x join public.reserva r on r.id = x.id_reserva "
+            "where x.id_reserva = %s and x.concepto_precio is not null",
+            (id_reserva,),
+        )
+        return LineasConservadas(
+            {f[0]: (f[1], f[2]) for f in equipos}, [(f[0], f[1]) for f in retenciones]
+        )
 
     async def obtener_alquiler_equipo(self, id_equipo: UUID) -> tuple[str, dict[str, str]] | None:
         filas = await self._filas(

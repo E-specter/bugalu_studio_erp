@@ -10,6 +10,7 @@ from bugalu.modulos.catalogo.dominio.precio import (
     EquipoParaPrecio,
     Especialista,
     Feriado,
+    LineasConservadas,
     Recargos,
     Servicio,
     TecnicoParaPrecio,
@@ -103,6 +104,10 @@ class RepositorioCatalogo(Protocol):
         self, ids: Collection[UUID], inicio: datetime, fin: datetime, excepto: UUID | None
     ) -> set[UUID]:
         """Los de `ids` apartados en [inicio, fin) (`fin` ya con margen); solo ids."""
+        ...
+
+    async def lineas_conservadas(self, id_reserva: UUID) -> LineasConservadas:
+        """Las lineas de equipo y de retencion que guarda el precio de la reserva."""
         ...
 
     async def obtener_alquiler_equipo(self, id_equipo: UUID) -> tuple[str, dict[str, str]] | None:

@@ -18,6 +18,7 @@ from bugalu.modulos.catalogo.dominio.precio import (
     Alquiler,
     ConfiguracionImpuestos,
     Especialista,
+    LineasConservadas,
     PedidoTecnico,
     Servicio,
     Simulacion,
@@ -103,7 +104,8 @@ class SimularPrecio:
         extra = [conocidos[i] for i in elegidos]
         cobrados = combinar_especialistas(por_defecto, extra)
         adicionales = await self._adicionales(tecnicos, cobrados, inicio, fin, excepto)
-        alquileres = await self._alquileres(equipos, id_sala, inicio, fin, excepto)
+        conservadas = await self._catalogo.lineas_conservadas(excepto) if excepto else None
+        alquileres = await self._alquileres(equipos, id_sala, inicio, fin, excepto, conservadas)
         vigentes = (
             parametros or await self._catalogo.parametros_vigentes()
         )  # una lectura: precio y reserva coinciden
@@ -121,6 +123,7 @@ class SimularPrecio:
             vigentes["porcentaje_adelanto"],
             adicionales,
             alquileres,
+            conservadas.retenciones if conservadas else (),
         )
         return Cotizacion(servicio, tuple(cobrados), simulacion, vigentes, adicionales, alquileres)
 
@@ -131,9 +134,11 @@ class SimularPrecio:
         inicio: datetime,
         fin: datetime,
         excepto: UUID | None,
+        conservadas: LineasConservadas | None = None,
     ) -> tuple[Alquiler, ...]:
         """Cada equipo del stack: 422 si no se puede reservar, 409 si esta apartado (solo ids).
-        Al reprogramar (`excepto`) ya es del stack: solo importa que siga libre."""
+        Al reprogramar (`excepto`) ya es del stack: solo importa que siga libre, y su linea no se
+        recotiza (`conservadas`): conserva el concepto y el monto que ya se cobraron."""
         if not equipos:
             return ()
         ids = list(equipos)
@@ -168,7 +173,18 @@ class SimularPrecio:
             base = datos[i].nombre or "equipo"
             veces[base] = veces.get(base, 0) + 1
             nombres[i] = base if veces[base] == 1 else f"{base} ({veces[base]})"
-        return tuple(Alquiler(i, nombres[i], datos[i].monto_fijo, datos[i].monto_30) for i in ids)
+        previo = "Alquiler de "
+        fijas = {
+            i: (c[len(previo) :], m)
+            for i, (c, m) in (conservadas.alquileres if conservadas else {}).items()
+            if c.startswith(previo)
+        }
+        return tuple(
+            Alquiler(i, *fijas[i], Decimal(0))
+            if i in fijas
+            else Alquiler(i, nombres[i], datos[i].monto_fijo, datos[i].monto_30)
+            for i in ids
+        )
 
     async def _adicionales(
         self,

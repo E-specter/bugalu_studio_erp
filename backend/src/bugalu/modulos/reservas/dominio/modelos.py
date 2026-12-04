@@ -95,6 +95,7 @@ class CuotaReserva:
     pagos: tuple[PagoCuota, ...] = ()
     pagado: Decimal = Decimal("0.00")  # lo aplicado de captura y credito
     vence: datetime | None = None  # solo la cuota `adicional` (RF-07 C2)
+    concepto: str | None = None  # los equipos de una cuota `adicional`
 
 
 @dataclass(frozen=True)
@@ -247,6 +248,7 @@ class EquipoReservado:
     estado: str  # el del inventario
     alquiler: AlquilerReservado | None  # nulo = incluido en la tarifa (o importe oculto al tecnico)
     de_alquiler: bool = False  # lleva alquiler: el tecnico asignado sabe cuales no toca
+    id_cuota: UUID | None = None  # la cuota `adicional` que lo cobra (solo dueno y Administrador)
 
 
 @dataclass(frozen=True)

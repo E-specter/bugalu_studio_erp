@@ -68,8 +68,7 @@ class RepositorioEquiposPostgres:
                 "inicio": a_lima(f[2]),
                 "fin": a_lima(f[3]),
                 "cliente": f[4],
-                "alquiler": str(f[5]),
-                "pagado": str(f[6]),
+                "alquiler": {"monto": str(f[5]), "pagado": str(f[6])} if f[5] > 0 else None,
             }
             for f in filas
         ]
