@@ -30,7 +30,7 @@ depende_de: [RF-18, ADR-015, pantalla-rf-04-mis-reservas, pantalla-rf-05-registr
 | Créditos | `GET /creditos` → `[Credito]` | VIGENTES: `vigente`, por `vence` ascendente. HISTORIAL: `agotado` y `vencido`, descendente |
 | Disponible | Suma de `saldo` de los `vigente` sin `devolucion.estado = pendiente` | Importe; la isla suma en céntimos enteros, solo para mostrar (la API valida al aplicar) |
 | Origen | `origen.{id_reserva, folio}` | Folio en `fuente-familia-tecnica`, enlace a `/app/reservas/detalle?id=` |
-| Tipo | `tipo` | `nivel_1` "Cancelación (nivel 1)" · `nivel_2` "Cancelación (nivel 2)" · `reprogramacion` "Diferencia al reprogramar" · `excepcion` "Caso excepcional" |
+| Tipo | `tipo` | `nivel_1` "Cancelación (nivel 1)" · `nivel_2` "Cancelación (nivel 2)" · `reprogramacion` "Diferencia al reprogramar" · `excepcion` "Caso excepcional" · `equipo` "Alquiler de equipo" |
 | Saldo | `saldo`, `monto` | "S/ 60,00" y, si difiere, debajo "de S/ 100,00" |
 | Vence | `vence` | [Plazo restante](../patrones/estructura-app.md#formato-de-datos) en VIGENTES ("17 dic 2026 · faltan 12 d"); fecha sola en HISTORIAL |
 | Estado | `estado`, `devolucion?` | VIGENTE (Éxito) · AGOTADO (Neutra) · VENCIDO (Alerta); faltan ≤ 7 días: además VENCE PRONTO (Aviso). Devolución, en texto bajo el estado (Estados) |

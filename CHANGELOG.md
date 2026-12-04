@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-04
+
+- **RF-07 Asignar personal técnico a sala, etapa C (en curso; C1 aprobada, C2 en auditoría ronda 2):** inventario de equipos del Administrador con alquiler opcional, stack al reservar con exclusión por equipo y margen de 30 min, cambios del stack hasta 24 h antes con cuota adicional que vence, sustitución de equipos dañados, cambio de estado con confirmación y retención a pedido del cliente. Migraciones `20270103100000` a `20270103140000` (C1) y `20270104100000` a `20270104150000` (C2). Backend 64909ef, bf68131, c9cdb28, 3dfc388, 16d361b; frontend aa67b34, 03d5d23, c278078, 2017bba, 575e476, 1a8ac83, 601342e. Especificaciones y precisiones en `docs/03-requerimientos/RF-07.md`; auditoría en `docs/superpowers/auditorias/2026-12-03-rf07.md`. El RF queda `aprobado` hasta aprobar la auditoría de C2.
+
 ## 2026-12-03
 
 - **RF-07 Asignar personal técnico a sala, etapa B (implementada; C pendiente):** el cliente elige técnico al simular y reservar, con su adicional por excelencia fijo en el precio y el técnico reservado desde la pre-reserva. Ficha pública del técnico (presentación, trabajos y foto) editable por él o por el Administrador. Reemplazo o baja de un técnico elegido con confirmación, rebaja del saldo o crédito `cambio_tecnico` (nunca más de lo pagado) y aviso al cliente. Migraciones `20270102100000` a `20270102180000`. Backend 34fd554, adb9230, 4760937, 2028740, d760942, 2a577ec, fd16f01; frontend 9f51a7a, eada1a1, bb7fd1b; specs a7d7d66. Auditoría en `docs/superpowers/auditorias/2026-12-03-rf07.md`. Contrato y tareas en `docs/03-requerimientos/RF-07.md`.

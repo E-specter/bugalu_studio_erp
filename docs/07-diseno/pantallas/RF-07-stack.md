@@ -47,6 +47,8 @@ depende_de: [RF-07, RF-18, RF-05, pantalla-rf-04-mis-reservas, pantalla-rf-07-as
 | Stack | Lateral | panel Lateral `S2 QUÉ CUESTA CAMBIAR` | Reglas por rol (Copy) y, al cliente, el plazo |
 | Stack (al confirmar) | Pie de S1 | panel `CONFIRMAR CAMBIOS` (como el de [reemplazo](RF-07-asignar.md#ampliación-etapa-b-elegido-por-el-cliente)) | AÑADES: tabla Partidas EQUIPO · ALQUILER, pie CUOTA NUEVA + "Págala antes del {vence}." → QUITAS: tabla Partidas EQUIPO · PAGADO · {columnas por rol} → nivel y consecuencias (cliente) → [barra](../componentes/barra-acciones.md) Móvil: "Volver al stack" (Secundario) + Primario "Confirmar cambios" |
 
+La casilla "A pedido del cliente" solo la ve el Administrador, debajo de S1 y antes de "Guardar stack": marcada, quitar un alquiler pagado retiene según el nivel como si lo pidiera el cliente; sin marcar es ajuste del estudio y no retiene (decisión de 2026-12-04, precisión 6 de C). El técnico asignado no la ve ni cambia importes.
+
 Columnas de QUITAS: cliente SE RETIENE · PASA A CRÉDITO (nivel de [cancelar](RF-18-cancelar.md#copy) sobre ese monto); Administrador y técnico REBAJA DEL SALDO · PASA A CRÉDITO (precisión 8). Quitar un alquiler aún sin pagar va en QUITAS con "Sin costo: su cuota se anula." y sin columnas de dinero. Adaptabilidad: la de [mis reservas](RF-04-mis-reservas.md#composición); vista Stack, 1440 S1 + S2 en dos columnas, 390 S2 tras S1 y casillas a ancho completo con `medida-control-tactil`.
 
 ## Estados
@@ -80,6 +82,8 @@ Claves `aviso` nuevas: `stack-actualizado`. Permisos: cambia el dueño (en plazo
 | Ayuda de D7 (cliente) | "Puedes cambiarlo hasta el {D MMM, HH:mm}, 24 h antes de tu sesión." |
 | S2, cliente | "Los incluidos se cambian sin costo. Un alquiler nuevo es una cuota aparte, con su plazo: si vence sin pago, el equipo se libera. Quitar un alquiler que ya pagaste sigue la política de cancelación sobre ese monto." + "Leer las condiciones de cancelación" |
 | S2, estudio | "Puedes ajustarlo en cualquier momento. Si quitas un alquiler, su importe rebaja primero lo que falta pagar y lo ya pagado de más pasa a crédito del cliente. Le avisamos por correo." |
+| S2, técnico | "Puedes ajustar los equipos incluidos en cualquier momento. Los alquileres los cambian el cliente o el Administrador." |
+| Casilla "A pedido del cliente" (solo Administrador; `a_pedido_del_cliente`) | "A pedido del cliente" · detalle "Se aplica la política de cancelación a lo que quites." |
 | Consecuencias (cliente) | Las de [cancelar](RF-18-cancelar.md#copy), sobre el alquiler: "Nivel 1: lo que pagaste por {nombre} pasa a crédito." · "Nivel 2: se retiene el {p} % y el resto pasa a crédito." · "Nivel 3: se retiene lo que pagaste por {nombre}." |
 | Acciones | Cambiar mi stack · Ajustar stack · Guardar stack · Confirmar cambios · Volver al stack |
 

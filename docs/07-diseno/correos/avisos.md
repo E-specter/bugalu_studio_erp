@@ -47,7 +47,11 @@ Todos usan cabecera, etiqueta y título (el asunto), saludo, cuerpo, botón y pi
 | `asignacion_cambiada` | Técnico | Cuenta | SESIÓN | Párrafo y tabla | Ver la sesión → detalle | `REQUEST` (reemplaza) |
 | `asignacion_quitada` | Técnico | Cuenta | SESIÓN | Párrafo y tabla | Ver mis sesiones → `{url}/app/agenda/mias` | `CANCEL` |
 | `tecnico_reemplazado` | Cliente | Cuenta | RESERVA | Párrafo y tabla | Ver mi reserva → `{url}/app/reservas/detalle?id={id_reserva}` | No |
+| `equipo_sustituido` | Cliente | Cuenta | RESERVA | Párrafo y tabla | Ver mi reserva → detalle | No |
+| `equipo_descontado` | Cliente | Cuenta | RESERVA | Párrafos y tabla | Ver mi reserva → detalle | No |
+| `cuota_adicional_equipo` | Cliente | Cuenta | RESERVA | Párrafo, tabla y párrafo (creada); párrafo (vencida) | Registrar pago → `{url}/app/reservas/pagar?id={id_reserva}&cuota={id_cuota}` (creada) | No |
 
+- Etapa C (RF-07, [correos del stack](../pantallas/RF-07-correos-equipos.md)): `equipo_sustituido` sale cuando el Administrador sustituye un equipo no disponible. `equipo_descontado` sale cuando el estudio quita un equipo: motivos `dano`, `ajuste`, `reprogramada` (no libre tras una cancelación del estudio) y `cuota_sin_pagar` (no se pagó a tiempo su alquiler); el motivo `pedido` (quitado a pedido del cliente) también existe en el código. `cuota_adicional_equipo` sale creada (con su cuota y plazo) y vencida (con crédito si hubo pago parcial). Ninguno lleva evento. Asuntos según el código: «Cambio de equipo en tu sesión {folio}», «Quitamos un equipo de tu sesión {folio}», «Paga tus equipos extra de la sesión {folio}» y «Venció el pago de tus equipos extra ({folio})».
 - `tecnico_reemplazado` (RF-07 etapa B): sale cuando el Administrador guarda el reemplazo de un técnico que eligió el cliente, y también cuando un técnico elegido deja el personal. Sin evento.
 
 - Asuntos de las filas nuevas de asesoría y recordatorio ([RF-15-correos](../pantallas/RF-15-correos.md)): `asesoria_realizada` «Tu constancia de asistencia · {folio}»; `recordatorio_asesoria` «Recordatorio: asesoría del {D MMM} a las {HH:mm}»; `recordatorio_reserva` «Recordatorio: tu sesión del {D MMM} a las {HH:mm}».

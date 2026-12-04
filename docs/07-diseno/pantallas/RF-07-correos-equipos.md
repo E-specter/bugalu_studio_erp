@@ -81,6 +81,14 @@ Si la cuota vence sin pago, esos equipos se liberan y tu reserva sigue igual sin
 
 Si lo añadió el estudio (Preguntas), primera frase: "El estudio añadió a tu stack de la sesión {folio} equipos con alquiler."
 
+### Motivo `cuota_sin_pagar` (de `equipo_descontado`)
+
+No tiene redactor propio: es un motivo de `equipo_descontado` (`redaccion_rf07.py`). Cuando se quita el equipo por no pagar a tiempo su cuota de alquiler, el primer párrafo y el cierre son:
+
+- Primer párrafo: "Quitamos de tu sesión {folio} un equipo porque no se pagó a tiempo la cuota de su alquiler."
+- Cierre sin rebaja ni crédito: "Como no llegaste a pagarlo, no se te cobra por él. {total}" (con rebaja: "Descontamos su alquiler de lo que te falta pagar.")
+- Asunto: "Quitamos un equipo de tu sesión {folio}". Sin oferta de reprogramar (solo la lleva el motivo `dano`).
+
 ## Preguntas
 
 1. **documentador:** los tres tipos necesitan su fila en [avisos](../correos/avisos.md) (Cliente, Cuenta, RESERVA; `equipo_sustituido` "Párrafo y tabla"; `equipo_descontado` "Párrafos y tabla"; `cuota_adicional_equipo` "Párrafo, tabla y párrafo", botón Registrar pago → pagar). El crédito nuevo necesita su `tipo` y etiqueta en [créditos](RF-18-creditos.md): propuesta `equipo`, "Alquiler de equipo", sin devolución salvo que leader diga otra cosa (el que nace de quitar el cliente un pagado sigue `nivel_1`/`nivel_2`).
