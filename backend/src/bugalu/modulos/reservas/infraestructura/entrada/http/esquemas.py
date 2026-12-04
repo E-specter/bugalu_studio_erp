@@ -477,16 +477,17 @@ class Reserva(BaseModel):
     sala: Referencia
     servicio: ServicioReserva
     especialistas: list[Referencia]
-    precio: Simulacion
-    cuotas: list[Cuota]
+    # Importes: se omiten para el rol `personal` que no es el dueno (RF-07 C, precision 8).
+    precio: Simulacion | None = None
+    cuotas: list[Cuota] | None = None
     pago_por_validar: bool
     vence_pago: datetime | None
     cliente: Referencia | None = None
     nota_cancelacion: str | None = None
     version_condiciones: str | None = None
-    pagado: Decimal
-    politica: Politica | None
-    reprogramaciones: list[ReprogramacionReserva]
+    pagado: Decimal | None = None
+    politica: Politica | None = None
+    reprogramaciones: list[ReprogramacionReserva] | None = None
     cancelacion: CancelacionReserva | None = None
     eleccion_estudio: str | None = None
     devolucion: Devolucion | None = None
@@ -494,11 +495,11 @@ class Reserva(BaseModel):
     equipos_editable_hasta: datetime | None = None  # inicio - 24 h (RF-07 CA-12)
 
     @classmethod
-    def desde_dominio(cls, r: modelos.Reserva) -> Reserva:
+    def desde_dominio(cls, r: modelos.Reserva, con_importes: bool = True) -> Reserva:
         def lima(instante: datetime | None) -> datetime | None:
             return instante.astimezone(LIMA) if instante else None
 
-        return cls(
+        datos: dict[str, Any] = dict(
             id=r.id,
             folio=r.folio,
             estado=r.estado,
@@ -568,6 +569,14 @@ class Reserva(BaseModel):
             **({"eleccion_estudio": r.eleccion_estudio} if r.eleccion_estudio else {}),
             **({"devolucion": Devolucion.desde_dominio(r.devolucion)} if r.devolucion else {}),
         )
+        if not con_importes:  # con exclude_unset, lo no enviado no sale en la respuesta
+            for campo in (
+                "precio", "cuotas", "pagado", "politica", "reprogramaciones", "cancelacion",
+                "devolucion", "eleccion_estudio",
+            ):  # fmt: skip
+                datos.pop(campo, None)
+            datos["equipos"] = [e.model_copy(update={"alquiler": None}) for e in datos["equipos"]]
+        return cls(**datos)
 
 
 # Para la politica de las asesorias (modulo asesorias), que reutiliza estas conversiones.

@@ -39,6 +39,7 @@ from bugalu.modulos.reservas.aplicacion.sugerir_franjas.caso_de_uso import Suger
 from bugalu.modulos.reservas.aplicacion.sustituir_equipo.caso_de_uso import SustituirEquipo
 from bugalu.modulos.reservas.dominio.disponibilidad import LIMA
 from bugalu.modulos.reservas.dominio.disponibilidad import Tramo as TramoDominio
+from bugalu.modulos.reservas.dominio.modelos import Reserva as ReservaDominio
 from bugalu.modulos.reservas.infraestructura.entrada.http.esquemas import (
     CambioDeStack,
     CambiosSala,
@@ -73,6 +74,18 @@ _DESCRIPCION = {
     428: "El cambio es sensible: requiere vista previa y confirmacion (RF-20)",
     503: "Servicio de autenticacion o base de datos no disponible",
 }
+
+
+async def _vistas(
+    conexion: Any, claims: dict[str, Any], reservas: list[ReservaDominio]
+) -> list[Reserva]:
+    """El rol `personal` no ve importes de reservas ajenas; el administrador y el dueno, todo."""
+    repositorio = RepositorioReservasPostgres(conexion)
+    yo = UUID(str(claims["sub"]))
+    todo = (
+        await repositorio.es_administrador() if any(r.id_cliente != yo for r in reservas) else True
+    )
+    return [Reserva.desde_dominio(r, todo or r.id_cliente == yo) for r in reservas]
 
 
 def _respuestas(*codigos: int) -> dict[int | str, dict[str, Any]]:
@@ -310,7 +323,7 @@ async def listar_reservas(
         reservas = await ListarReservas(RepositorioReservasPostgres(conexion)).ejecutar(
             desde, hasta
         )
-    return [Reserva.desde_dominio(r) for r in reservas]
+        return await _vistas(conexion, claims, reservas)
 
 
 @router.get(
@@ -324,7 +337,7 @@ async def listar_reservas(
 async def obtener_reserva(request: Request, claims: Claims, id_reserva: UUID) -> Reserva:
     async with transaccion_con_identidad(_pool(request), claims) as conexion:
         reserva = await ObtenerReserva(RepositorioReservasPostgres(conexion)).ejecutar(id_reserva)
-    return Reserva.desde_dominio(reserva)
+        return (await _vistas(conexion, claims, [reserva]))[0]
 
 
 @router.put(
@@ -346,7 +359,7 @@ async def cambiar_equipos(
             cuerpo.nivel_esperado,
             cuerpo.a_pedido_del_cliente,
         )
-    return Reserva.desde_dominio(reserva)
+        return (await _vistas(conexion, claims, [reserva]))[0]
 
 
 @router.post(
