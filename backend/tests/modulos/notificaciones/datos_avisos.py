@@ -20,6 +20,13 @@ _T = {  # aviso al tecnico (RF-07): sin importes ni contacto del cliente
     "cliente": "Ana Torres",
 }
 
+_P = {"id_proyecto": "77777777-6666-5555-4444-333333333333", "folio": "P-2027-00012", "nombre": "Disco <Sol>"}
+
+_FICHA = {  # lo que la base suma a cada aviso de proyecto (2b95128): nunca `notas`
+    "genero": "Salsa", "fecha_entrega": "2027-06-30", "nota": "", "cliente": "Ana Torres", "cliente_artistico": "La Ana",
+    "ingeniero": "Iván Ingeniero", "fases": ["Grabación", "Mezcla"], "temas": [{"nombre": "Uno", "duracion": 185}],
+}
+
 DATOS_AVISOS: dict[str, dict[str, Any]] = {
     "reserva_creada": {
         **_R, "servicio": "Grabación de voces", "total": 250, "vence_pago": "2027-03-08T20:30:00+00:00",
@@ -119,6 +126,14 @@ DATOS_AVISOS: dict[str, dict[str, Any]] = {
         "id": "h-1", "numero": "000000042-2026", "tipo": "reclamo", "creada_en": "2027-03-10T20:30:00+00:00",
         "texto": "Revisamos tu caso.", "enviada_en": "2027-03-15T15:00:00+00:00", "con_cuenta": False,
     },
+    "proyecto_propuesto": {
+        **_P, "genero": "Salsa", "fecha_entrega": None, "nota": "Con coros.\nY metales.", "cliente": "Ana Torres",
+        "cliente_artistico": "La Ana", "ingeniero": None, "fases": [], "temas": [{"nombre": "Uno", "duracion": 185}, {"nombre": "Dos", "duracion": None}],
+    },
+    "proyecto_abierto": {**_P, **_FICHA},
+    "proyecto_aceptado": {**_P, **_FICHA},
+    "proyecto_rechazado": {**_P, **_FICHA, "motivo": "No hacemos ese género."},
+    "proyecto_asignado": {**_P, **_FICHA, "quitado": False},
     "reclamaciones_por_vencer": {"hojas": [{
         "id": "h-1", "numero": "000000042-2026", "tipo": None,
         "vence_respuesta": "2027-04-01T04:59:59+00:00", "dias": 3,

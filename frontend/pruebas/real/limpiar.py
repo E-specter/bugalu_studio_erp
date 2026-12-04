@@ -25,6 +25,15 @@ with psycopg.connect(Configuracion().url_base_datos_admin) as conexion:
     # Reservas y avisos de los usuarios de prueba; sus franjas y cierres los publica el administrador de prueba.
     conexion.execute("delete from public.comprobante_pago where id_cliente = any(%s)", (ids,))  # antes que la cuota: su FK no es en cascada
     conexion.execute("delete from public.reserva where id_cliente = any(%s)", (ids,))
+    # RF-08: proyectos de los clientes de prueba (fases, temas y avance caen en cascada; `id_cliente` no es en cascada), sus avisos
+    # (`proyecto_propuesto` llega a TODOS los administradores, tambien a los demo) y su rastro de RF-20 (registro inmutable: se apaga un instante).
+    proyectos = [f[0] for f in conexion.execute("select id from public.proyecto_musical where id_cliente = any(%s)", (ids,))]
+    conexion.execute("delete from public.notificacion where datos ->> 'id_proyecto' = any(%s)", ([str(i) for i in proyectos],))
+    conexion.execute("alter table public.registro_cambio disable trigger registro_cambio_sin_edicion")
+    conexion.execute("delete from public.registro_cambio where recurso = 'proyecto' and id_recurso = any(%s)", (proyectos,))
+    conexion.execute("alter table public.registro_cambio enable trigger registro_cambio_sin_edicion")
+    conexion.execute("delete from public.confirmacion_cambio where recurso = 'proyecto' and id_recurso = any(%s)", (proyectos,))
+    conexion.execute("delete from public.proyecto_musical where id = any(%s)", (proyectos,))
     conexion.execute("delete from public.notificacion where lower(destinatario) = any(%s)", (correos,))
     conexion.execute("delete from public.notificacion where tipo = 'texto_legal_nuevo' and creada_en >= %s", (desde,))
     # RF-16: las hojas de reclamacion y sus adjuntos son inmutables y no se borran (al borrar la cuenta quedan con id_cuenta nulo): no cuentan como restos.
@@ -95,8 +104,11 @@ with psycopg.connect(Configuracion().url_base_datos_admin) as conexion:
                 + (select count(*) from public.perfil_profesional where id = any(%s))
                 + (select count(*) from public.registro_cambio where recurso = 'profesional' and id_recurso = any(%s))
                 + (select count(*) from public.confirmacion_cambio where recurso = 'profesional' and id_recurso = any(%s))
-                + (select count(*) from public.especialidad_asesoria where %s::text is not null and nombre like %s::text || '%%')""",
-        (correos, ids, correos, desde, ids, ids, ids, prefijo_especialidades, prefijo_especialidades),
+                + (select count(*) from public.especialidad_asesoria where %s::text is not null and nombre like %s::text || '%%')
+                + (select count(*) from public.proyecto_musical p where not exists (select 1 from auth.users a where a.id = p.id_cliente))
+                + (select count(*) from public.notificacion where datos ->> 'id_proyecto' = any(%s))
+                + (select count(*) from public.registro_cambio where recurso = 'proyecto' and id_recurso = any(%s))""",
+        (correos, ids, correos, desde, ids, ids, ids, prefijo_especialidades, prefijo_especialidades, [str(i) for i in proyectos], proyectos),
     ).fetchone()
 if restos != (0,) or restos_rf07 != (0,):
     sys.exit(f"Quedaron {restos[0] + restos_rf07[0]} restos de las pruebas en la base.")

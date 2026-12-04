@@ -308,7 +308,9 @@ test.describe('navegacion por rol (punto 4)', () => {
         await page.goto('/app/');
         const solicitudes = page.getByRole('navigation', { name: 'Principal' }).locator('a:visible', { hasText: 'Accesos' });
         await expect(solicitudes).toHaveAttribute('href', '/app/solicitudes/');
-        await expect(page.getByRole('navigation', { name: 'Principal' }).locator('a:visible', { hasText: 'Usuarios' })).toHaveAttribute('href', '/app/usuarios/');
+        // RF-08: en movil Usuarios pasa al menu de la cabecera (PROYECTOS ocupa su sitio en la barra)
+        const usuarios = ancho < 1024 ? (await page.getByText('Menú', { exact: true }).click(), page.locator('.cabecera-menu-panel').getByRole('link', { name: 'Usuarios' })) : page.getByRole('navigation', { name: 'Principal' }).locator('a:visible', { hasText: 'Usuarios' });
+        await expect(usuarios).toHaveAttribute('href', '/app/usuarios/');
         for (const e of await page.locator('.tactil-etiqueta, .lateral-etiqueta').allTextContents()) expect(e.trim().length, e).toBeLessThanOrEqual(9);
         await sinViolaciones(page);
         await page.screenshot({ path: `pruebas/capturas/perfil-nav-admin-${nombre}.png` });

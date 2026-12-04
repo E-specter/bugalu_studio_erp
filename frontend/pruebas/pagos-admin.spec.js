@@ -425,11 +425,11 @@ test('datos: 403 al cargar', async ({ page }) => {
 // --- 4. Navegacion ---
 const visibles = (page) => page.locator('.lateral-destino:visible .lateral-etiqueta, .tactil-destino:visible .tactil-etiqueta').allTextContents();
 
-test('navegacion (escritorio): PAGOS tercero con contador y texto accesible', async ({ page }) => {
+test('navegacion (escritorio): PAGOS cuarto (tras PROYECTOS) con contador y texto accesible', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await base(page);
   await page.goto('/app/');
-  expect(await visibles(page)).toEqual(['Inicio', 'Agenda', 'Pagos', 'Accesos', 'Usuarios', 'Franjas', 'Asesorías', 'Tarifas', 'Cambios', 'Textos', 'Reclamos']);
+  expect(await visibles(page)).toEqual(['Inicio', 'Agenda', 'Proyectos', 'Pagos', 'Accesos', 'Usuarios', 'Franjas', 'Asesorías', 'Tarifas', 'Cambios', 'Textos', 'Reclamos']); // RF-08: PROYECTOS
   const enlace = page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: /Pagos/ });
   await expect(enlace).toHaveAttribute('href', '/app/pagos/');
   await expect(enlace).toHaveAccessibleName('Pagos 2 pagos por validar');
@@ -493,7 +493,7 @@ test('navegacion (movil): cinco destinos en la barra con PAGOS y contador; FRANJ
   await base(page);
   await page.goto('/app/');
   await expect(page.locator('.tactil-destino:visible')).toHaveCount(5);
-  expect(await visibles(page)).toEqual(['Inicio', 'Agenda', 'Pagos', 'Accesos', 'Usuarios']);
+  expect(await visibles(page)).toEqual(['Inicio', 'Agenda', 'Proyectos', 'Pagos', 'Accesos']); // RF-08: Usuarios pasa al menu
   await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: /Pagos/ })).toHaveAccessibleName(/2 pagos por validar/);
   await page.screenshot({ path: 'pruebas/capturas/pagos-navegacion-390.png' });
   await page.getByText('Menú', { exact: true }).click();
@@ -509,7 +509,7 @@ test('navegacion: personal no ve PAGOS ni pide la lista', async ({ page }) => {
   await page.route(`${API}/perfil`, (r) => r.fulfill(json(200, { id: 'u1', correo: 'a@b.com', correo_confirmado: true, nombre: 'Ana', telefono: null, nombre_artistico: null, rol: 'personal', especialidad: null })));
   const { vistas } = { vistas: await simular(page, 'GET', '/pagos', json(200, [])) };
   await page.goto('/app/');
-  await expect(page.locator('.lateral-destino:visible')).toHaveCount(4); // Inicio, Agenda, Sesiones y Ficha (RF-07)
+  await expect(page.locator('.lateral-destino:visible')).toHaveCount(5); // Inicio, Agenda, Sesiones, Proyectos (RF-08) y Ficha (RF-07)
   expect(vistas).toHaveLength(0);
 });
 

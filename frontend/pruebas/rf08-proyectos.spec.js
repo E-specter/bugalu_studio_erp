@@ -165,7 +165,8 @@ test.describe('lista de proyectos', () => {
   test('la fecha de entrega con zona horaria se muestra en el dia correcto', async ({ page }) => {
     await montarLista(page, { resp: json(200, [resumen({ fecha_entrega: '2026-12-20T00:00:00-05:00' })]) });
     await page.goto('/app/proyectos/');
-    await expect(filas(page).nth(1)).toContainText(/20 dic\.? 2026/);
+    await expect(filas(page)).toHaveCount(1); // un solo proyecto (antes nth(1): error de la prueba)
+    await expect(filas(page).first()).toContainText(/20 dic\.? 2026/);
   });
 
   test('Administrador: filtros por estado, cliente e ingeniero llegan a la API y a la URL', async ({ page }) => {
@@ -180,20 +181,25 @@ test.describe('lista de proyectos', () => {
     await cliente.selectOption(U_CLI);
     await ingeniero.selectOption('ninguno');
     expect(vistas).toHaveLength(1);
+    // La siguiente GET /proyectos tras cada accion (sin suponer sus parametros): antes se leia la ultima vista y habia carrera.
+    const siguienteLista = () => page.waitForRequest((q) => q.method() === 'GET' && new URL(q.url()).pathname === '/api/v1/proyectos').then((q) => new URL(q.url()));
+    let pedida = siguienteLista();
     await page.getByRole('button', { name: 'Filtrar' }).click();
     await page.waitForURL(/cliente=/);
     const u = new URL(page.url());
     expect([u.searchParams.get('cliente'), u.searchParams.get('ingeniero')]).toEqual([U_CLI, 'ninguno']);
-    const api = vistas.at(-1).url.searchParams;
+    const api = (await pedida).searchParams;
     expect([api.get('id_cliente'), api.get('id_ingeniero')]).toEqual([U_CLI, 'ninguno']); // `ninguno` pasa tal cual
+    pedida = siguienteLista();
     await page.getByRole('link', { name: /^activos$/i }).click();
     await page.waitForURL(/estado=activo/);
-    expect(vistas.at(-1).url.searchParams.get('estado')).toBe('activo');
+    expect((await pedida).searchParams.get('estado')).toBe('activo');
     await expect(page.getByRole('link', { name: /^activos$/i })).toHaveAttribute('aria-current', 'true');
     await expect(cliente).toHaveValue(U_CLI); // el estado conserva los selectores
+    pedida = siguienteLista();
     await page.getByRole('link', { name: 'Quitar filtros' }).click();
     await page.waitForURL((x) => x.search === '');
-    expect(vistas.at(-1).url.search).toBe('');
+    expect((await pedida).search).toBe('');
     await expect(page.getByRole('link', { name: 'Quitar filtros' })).toHaveCount(0);
   });
 
@@ -448,15 +454,26 @@ test.describe('ficha: propuesta (F0)', () => {
     await page.getByRole('button', { name: 'Rechazar propuesta' }).last().click();
     await expect(page.getByText('Escribe el motivo, hasta 300 caracteres. Lo leerá el cliente.')).toBeVisible();
     expect(rechazar).toHaveLength(0);
+    // maxlength fijo (spec): el navegador no deja pasar de 300; un > 300 solo llega como 422 de la API ("local o 422").
     await motivo.fill('x'.repeat(301));
-    await page.getByRole('button', { name: 'Rechazar propuesta' }).last().click();
-    await expect(page.getByText('Escribe el motivo, hasta 300 caracteres. Lo leerá el cliente.')).toBeVisible();
-    expect(rechazar).toHaveLength(0);
+    await expect(motivo).toHaveValue('x'.repeat(300));
     await motivo.fill('No grabamos ese género.');
     await page.getByRole('button', { name: 'Rechazar propuesta' }).last().click();
     await expect(page.getByText(/Propuesta rechazada\. Enviamos el motivo a .+ por correo\./)).toBeVisible();
     expect(rechazar[0].cuerpo).toEqual({ motivo: 'No grabamos ese género.' });
     await expect(page.getByText('Motivo: No grabamos ese género.')).toBeVisible();
+  });
+
+  test('rechazar: un 422 de la API sobre el motivo da el error del campo y no cierra el panel', async ({ page }) => {
+    await montarFicha(page, { p: propuesto() });
+    const rechazar = await simular(page, 'POST', `/proyectos/${PID}/rechazar`, errorCon(422, 'datos_invalidos', { campo: 'motivo' }));
+    await ficha(page);
+    await page.getByRole('button', { name: 'Rechazar propuesta' }).click();
+    await page.getByLabel(/motivo/i).fill('Motivo que la API rechaza');
+    await page.getByRole('button', { name: 'Rechazar propuesta' }).last().click();
+    await expect.poll(() => rechazar.length).toBe(1);
+    await expect(page.getByText('Escribe el motivo, hasta 300 caracteres. Lo leerá el cliente.')).toBeVisible();
+    await expect(page.getByLabel(/motivo/i)).toHaveValue('Motivo que la API rechaza');
   });
 
   test('409 estado_no_valido al aceptar o rechazar: aviso y la ficha recargada', async ({ page }) => {
@@ -774,14 +791,19 @@ test.describe('ficha: notas (N1)', () => {
     expect(puts[1].cuerpo).toEqual({ texto: '' });
   });
 
-  test('mas de 5000 caracteres: error local y no se envia', async ({ page }) => {
+  test('mas de 5000 caracteres: maxlength fijo y, si la API responde 422, el error y el texto se conserva', async ({ page }) => {
     await montarFicha(page);
-    const puts = await simular(page, 'PUT', `/proyectos/${PID}/notas`, json(200, proyecto()));
+    const puts = await simular(page, 'PUT', `/proyectos/${PID}/notas`, errorCon(422, 'datos_invalidos', { campo: 'texto' }));
     await ficha(page);
-    await page.getByLabel('Notas', { exact: true }).fill('x'.repeat(5001));
+    const notas = page.getByLabel('Notas', { exact: true });
+    await expect(notas).toHaveAttribute('maxlength', '5000');
+    await notas.fill('x'.repeat(5001));
+    await expect(notas).toHaveValue('x'.repeat(5000)); // el navegador corta en 5000 (antes la prueba esperaba el error local: error de la prueba)
     await page.getByRole('button', { name: 'Guardar notas' }).click();
-    await expect(page.getByText('Las notas admiten hasta 5000 caracteres.')).toBeVisible();
-    expect(puts).toHaveLength(0);
+    await expect.poll(() => puts.length).toBe(1);
+    // La spec de N1 no fija el texto de un 422 (solo "> 5000" local, inalcanzable con maxlength): basta un error visible y lo escrito intacto.
+    await expect(page.getByText(/Las notas admiten hasta 5000 caracteres\.|Algo salió mal\./).first()).toBeVisible();
+    await expect(notas).toHaveValue('x'.repeat(5000));
   });
 
   for (const f of fallos('este proyecto').filter((x) => !x.enlace)) {
@@ -824,7 +846,7 @@ test.describe('ficha: rondas de correccion (F4, RF-20)', () => {
     await expect(mezcla).toHaveValue('3');
     await expect(mezcla).toHaveAttribute('min', '1'); // consumidas
     await expect(master).toHaveAttribute('min', '0');
-    for (const c of [mezcla, master]) { await expect(c).toHaveAttribute('max', '10'); await expect(c).toHaveAttribute('step', '1'); await expect(c).toBeRequired(); }
+    for (const c of [mezcla, master]) { await expect(c).toHaveAttribute('max', '10'); await expect(c).toHaveAttribute('step', '1'); await expect(c).toHaveAttribute('required'); }
     await sinViolaciones(page);
   });
 
@@ -1178,12 +1200,24 @@ test.describe('alta del Administrador (/app/proyectos/nuevo)', () => {
     await expect(page.getByLabel('Nombre del proyecto')).toHaveAttribute('aria-invalid', 'true');
     await sinViolaciones(page);
     expect(post).toHaveLength(0);
+    // maxlength fijo (spec): el navegador corta en 120 y 60 (antes la prueba esperaba el error local: error de la prueba).
+    await expect(page.getByLabel('Nombre del proyecto')).toHaveAttribute('maxlength', '120');
+    await expect(page.getByLabel('Género')).toHaveAttribute('maxlength', '60');
     await page.getByLabel('Nombre del proyecto').fill('x'.repeat(121));
     await page.getByLabel('Género').fill('y'.repeat(61));
+    await expect(page.getByLabel('Nombre del proyecto')).toHaveValue('x'.repeat(120));
+    await expect(page.getByLabel('Género')).toHaveValue('y'.repeat(60));
+  });
+
+  test('un 422 datos_invalidos de la API con detalles.campo marca el campo y da el aviso resumen', async ({ page }) => {
+    const { post } = await montarForm(page, { post: errorCon(422, 'datos_invalidos', { campo: 'nombre' }) });
+    await page.goto('/app/proyectos/nuevo');
+    await rellenarAlta(page);
     await page.getByRole('button', { name: 'Crear proyecto' }).click();
-    await expect(page.getByText('El nombre admite hasta 120 caracteres.')).toBeVisible();
-    await expect(page.getByText('El género admite hasta 60 caracteres.')).toBeVisible();
-    expect(post).toHaveLength(0);
+    await expect.poll(() => post.length).toBe(1);
+    await expect(page.getByText('Revisa los datos marcados.')).toBeVisible();
+    await expect(page.getByLabel('Nombre del proyecto')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByLabel('Nombre del proyecto')).toHaveValue(/Disco de salsa/) // lo escrito se conserva;
   });
 
   test('nombres repetidos sin distinguir mayusculas en fases y temas; fase sin nombre o de mas de 60', async ({ page }) => {
@@ -1226,6 +1260,7 @@ test.describe('alta del Administrador (/app/proyectos/nuevo)', () => {
       await page.getByRole('button', { name: 'Crear proyecto' }).click();
       await expect.poll(() => post.length, txt).toBe(antes + 1);
       expect(post.at(-1).cuerpo.temas[0].duracion ?? null, txt).toBe(seg); // vacia: opcional
+      await page.waitForURL(/\/app\/proyectos\/detalle\?id=/); // la isla navega tras el 201; antes el goto chocaba con esa navegacion
       await page.goto('/app/proyectos/nuevo');
       await rellenarAlta(page);
     }
@@ -1407,16 +1442,21 @@ test.describe('propuesta del cliente (/app/proyectos/proponer)', () => {
     await page.screenshot({ path: 'pruebas/capturas/rf08-propuesta-1440.png', fullPage: true });
   });
 
-  test('la nota de mas de 1000 caracteres es error local', async ({ page }) => {
-    const { post } = await montarForm(page, { rol: 'cliente', post: json(201, propuesto()) });
+  test('la nota de mas de 1000: maxlength fijo y un 422 de la API marca la nota', async ({ page }) => {
+    const { post } = await montarForm(page, { rol: 'cliente', post: errorCon(422, 'datos_invalidos', { campo: 'nota' }) });
     await page.goto('/app/proyectos/proponer');
     await page.getByLabel('Nombre del proyecto').fill('Disco');
     await page.getByLabel('Género').fill('Rock');
     await campoTema(page, 1).fill('Tema');
-    await page.getByLabel('Nota', { exact: true }).fill('x'.repeat(1001));
+    const nota = page.getByLabel('Nota', { exact: true });
+    await expect(nota).toHaveAttribute('maxlength', '1000');
+    await nota.fill('x'.repeat(1001));
+    await expect(nota).toHaveValue('x'.repeat(1000)); // el navegador corta (antes la prueba esperaba el error local: error de la prueba)
     await page.getByRole('button', { name: 'Enviar propuesta' }).click();
-    await expect(page.getByText('La nota admite hasta 1000 caracteres.')).toBeVisible();
-    expect(post).toHaveLength(0);
+    await expect.poll(() => post.length).toBe(1);
+    await expect(page.getByText('Revisa los datos marcados.')).toBeVisible();
+    await expect(nota).toHaveAttribute('aria-invalid', 'true');
+    await expect(nota).toHaveValue('x'.repeat(1000));
   });
 
   test('un Administrador no propone: 403', async ({ page }) => {
@@ -1629,6 +1669,7 @@ test.describe('edicion (/app/proyectos/editar?id=&parte=)', () => {
   test('409 del cliente al editar los temas de una propuesta que ya no lo es', async ({ page }) => {
     const { e } = await montarForm(page, { rol: 'cliente', p: sinNotas(propuesto()), putTemas: errorCon(409, 'estado_no_valido') });
     await editar(page, 'temas');
+    await expect(campoTema(page, 1)).toHaveValue('Intro'); // el formulario ya cargo la propuesta; antes el cambio de e.p corria contra la carga
     e.p = sinNotas(propuesto({ estado: 'rechazado', motivo_rechazo: 'No.' }));
     await page.getByRole('button', { name: 'Guardar temas' }).click();
     await expect(page.getByText('Tu propuesta ya no se puede editar: el estudio la rechazó.')).toBeVisible();

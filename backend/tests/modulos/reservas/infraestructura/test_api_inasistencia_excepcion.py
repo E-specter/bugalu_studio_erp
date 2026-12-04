@@ -60,14 +60,19 @@ async def test_el_personal_marca_la_inasistencia_y_se_retiene_lo_pagado(
     cliente: AsyncClient,
     cliente_a: UsuarioDePrueba,
     personal: UsuarioDePrueba,
+    administrador: UsuarioDePrueba,
     reserva_ahora: Callable[..., str],
     sql: Ejecutar,
 ) -> None:
     id_ = reserva_ahora(cliente_a)
     r = await cliente.post(f"{RESERVAS}/{id_}/inasistencia", headers=con(personal))
     assert r.status_code == 200, r.text
-    reserva = r.json()
-    assert reserva["estado"] == "no_asistio"
+    assert r.json()["estado"] == "no_asistio"
+    # RF-07 precision 8: el personal no recibe importes; los montos se leen como Administrador.
+    assert not {"cancelacion", "cuotas", "precio", "total", "pagado"} & {
+        k for k, v in r.json().items() if v is not None
+    }
+    reserva = (await cliente.get(f"{RESERVAS}/{id_}", headers=con(administrador))).json()
     c = reserva["cancelacion"]
     assert (c["por"], c["nivel"], c["pagado"], c["retenido"], c["credito"]) == (
         "inasistencia",
