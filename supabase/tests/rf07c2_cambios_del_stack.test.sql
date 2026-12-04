@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(160);
+select plan(161);
 
 -- RF-07 etapa C2: cambios del stack despues de reservar y equipo danado. En cada camino de dinero se comprueba el invariante:
 -- `precio.total == total`, `sum(cuotas vivas) - creditos de la reserva == total`, creditos <= pagado, una linea por alquiler
@@ -281,7 +281,10 @@ select pg_temp.como('c1');
 select is(pg_temp.t('000000000009', '31', true), 'ok', 'otra guitarra');
 reset role;
 update public.cuota set vence = now() - interval '1 minute', pagado = 5 where id_reserva = 'bd000000-0000-0000-0000-000000000009' and hito = 'adicional';
-select is(public.caducar_cuotas_adicionales(), 0, 'con algo ya pagado no se caduca (como una pre-reserva con pagos)');
+-- Decision del usuario (precision 6 de C, 2026-12-04): con pago parcial tambien vence; lo pagado pasa a credito `equipo`.
+select is(public.caducar_cuotas_adicionales(), 1, 'con pago parcial tambien vence');
+select is(pg_temp.stack('000000000009') || '/' || (select string_agg(tipo || ':' || monto, ',') from public.credito where id_reserva = 'bd000000-0000-0000-0000-000000000009'),
+  '/equipo:5.00', 'libera el equipo y lo pagado pasa a credito');
 
 -- 8. Permisos y errores.
 select pg_temp.mk('000000000010', 'c1', '2099-08-10 10:00-05');

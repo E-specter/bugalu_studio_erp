@@ -36,6 +36,11 @@ def equipos_c2(sql: Ejecutar) -> object:
         P + "%",
     )
     sql("delete from public.equipo where nombre like %s", P + "%")
+    # la sala propia de `test_errores_de_negocio_del_stack` y su reserva (si no, rompen otras suites)
+    sql(
+        "delete from public.reserva where id_sala in (select id from public.sala_tecnica where nombre like 'Sala C2 %%')"
+    )
+    sql("delete from public.sala_tecnica where nombre like 'Sala C2 %%'")
 
 
 def equipo(
