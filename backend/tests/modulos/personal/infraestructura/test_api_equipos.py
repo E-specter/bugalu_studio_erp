@@ -281,6 +281,64 @@ async def test_el_alquiler_solo_cambia_por_rf20_con_vista_previa_y_confirmacion(
     assert otro.status_code == 404
 
 
+MENSAJE_NOMBRE = "El nombre no puede terminar en un número entre paréntesis."
+
+
+async def test_el_nombre_de_un_equipo_no_termina_en_un_numero_entre_parentesis(
+    cliente: AsyncClient, administrador: UsuarioDePrueba, sql: Ejecutar
+) -> None:
+    malo = PREFIJO + "Pedal (2)"
+    alta = {"nombre": malo, "tipo": "accesorio"}
+    r = await cliente.post("/api/v1/equipos", json=alta, headers=con(administrador))
+    assert (r.status_code, codigo(r)) == (422, "datos_invalidos"), r.text
+    assert r.json()["error"]["detalles"]["campo"] == "nombre"
+    assert r.json()["error"]["mensaje"] == MENSAJE_NOMBRE
+    con_alquiler = {**alta, "alquiler": {"monto_fijo": "8.00", "monto_30": "2.00"}}
+    r = await cliente.post("/api/v1/equipos", json=con_alquiler, headers=con(administrador))
+    assert (r.status_code, codigo(r)) == (422, "datos_invalidos")  # antes que pedir RF-20
+    p = await cliente.post(
+        "/api/v1/cambios-sensibles/previsualizar",
+        json={"recurso": "equipo", "cambios": con_alquiler},
+        headers=con(administrador),
+    )
+    assert (p.status_code, codigo(p)) == (422, "datos_invalidos"), p.text
+    assert p.json()["error"]["detalles"]["campo"] == "nombre"
+    assert p.json()["error"]["mensaje"] == MENSAJE_NOMBRE
+    id_ = equipo(sql, "Pedal")
+    q = await cliente.patch(
+        f"/api/v1/equipos/{id_}", json={"nombre": malo}, headers=con(administrador)
+    )
+    assert (q.status_code, codigo(q)) == (422, "datos_invalidos"), q.text
+    assert q.json()["error"]["detalles"]["campo"] == "nombre"
+    assert q.json()["error"]["mensaje"] == MENSAJE_NOMBRE
+    assert sql("select nombre from public.equipo where id = %s", UUID(id_)) == [
+        (PREFIJO + "Pedal",)
+    ]
+    assert sql("select count(*) from public.equipo where nombre = %s", malo) == [(0,)]
+    ok = await cliente.patch(
+        f"/api/v1/equipos/{id_}",
+        json={"nombre": PREFIJO + "Pedal 2"},  # sin parentesis es valido
+        headers=con(administrador),
+    )
+    assert ok.status_code == 200, ok.text
+
+
+async def test_x_x_y_x_2_dan_tres_lineas_de_precio_distintas(
+    cliente: AsyncClient,
+    cliente_a: UsuarioDePrueba,
+    sala: str,
+    voces: str,
+    dia: str,
+    sql: Ejecutar,
+) -> None:
+    ids = [equipo(sql, "X", "10.00"), equipo(sql, "X", "20.00"), equipo(sql, "X 2", "30.00")]
+    r = await reservar_con(cliente, cliente_a, sala, voces, ids)
+    assert r.status_code == 201, r.text
+    conceptos = [x["concepto"] for x in r.json()["precio"]["lineas"] if "Alquiler" in x["concepto"]]
+    assert len(conceptos) == 3 and len(set(conceptos)) == 3
+    assert f"Alquiler de {PREFIJO}X 2" in conceptos and f"Alquiler de {PREFIJO}X (2)" in conceptos
+
+
 async def test_el_alta_con_alquiler_pasa_por_rf20_y_sin_alquiler_se_crea_directo(
     cliente: AsyncClient, administrador: UsuarioDePrueba, sql: Ejecutar
 ) -> None:

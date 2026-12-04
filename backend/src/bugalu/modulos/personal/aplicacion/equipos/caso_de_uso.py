@@ -5,6 +5,7 @@ from typing import Any
 from uuid import UUID
 
 from bugalu.compartido.errores import DatosInvalidos, NoEncontrado, SinPermiso
+from bugalu.compartido.nombre_equipo import exigir_nombre_de_equipo
 from bugalu.modulos.catalogo.dominio import cambios_sensibles as sensibles
 from bugalu.modulos.catalogo.dominio.precio import (
     Alquiler,
@@ -49,6 +50,7 @@ class CrearEquipo:
     async def ejecutar(self, campos: Mapping[str, Any], alquiler: Adicional | None) -> Equipo:
         """El alquiler solo cambia por RF-20: un valor distinto de cero pide vista previa (428)."""
         await _exigir_administrador(self._equipos)
+        exigir_nombre_de_equipo(campos["nombre"])
         sensibles.exigir_confirmacion(
             "equipo", _texto(SIN_ALQUILER), _texto(alquiler or SIN_ALQUILER)
         )
@@ -68,6 +70,8 @@ class ActualizarEquipo:
         actual = await self._equipos.obtener(id_equipo)
         if actual is None:
             raise NoEncontrado("No existe el equipo.")
+        if "nombre" in cambios:
+            exigir_nombre_de_equipo(cambios["nombre"])
         if "alquiler" in cambios:
             sensibles.exigir_confirmacion(
                 "equipo", _texto(actual.alquiler), _texto(cambios["alquiler"])

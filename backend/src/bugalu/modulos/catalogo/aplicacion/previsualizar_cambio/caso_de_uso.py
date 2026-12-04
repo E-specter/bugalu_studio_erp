@@ -12,6 +12,7 @@ from bugalu.compartido.errores import (
     FuncionPorDefecto,
     SinCambios,
 )
+from bugalu.compartido.nombre_equipo import exigir_nombre_de_equipo
 from bugalu.modulos.catalogo.aplicacion.lectura_recurso import cargar, valores
 from bugalu.modulos.catalogo.aplicacion.permisos import exigir_administrador
 from bugalu.modulos.catalogo.dominio import cambios_sensibles as sensibles
@@ -120,6 +121,7 @@ class PrevisualizarCambio:
             if not await self._catalogo.existe_sala(UUID(id_sala)):
                 raise DatosInvalidos("La sala no existe.", {"campo": "id_sala"})
         nombre = propuesto["nombre"]
+        exigir_nombre_de_equipo(nombre)
         diferencias = {c: ("", v) for c, v in propuesto.items()}
         token = secrets.token_urlsafe(32)
         expira = await self._cambios.guardar_confirmacion(
