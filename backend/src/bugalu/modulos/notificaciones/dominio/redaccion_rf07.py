@@ -115,7 +115,7 @@ def _reemplazada(datos: dict[str, Any]) -> tuple[str, str]:
         f"Folio: {datos['folio']}\n"
         f"Fecha y hora: {_franja(datos['inicio'], datos['fin'])} (hora de Lima)\n{filas}\n"
         f"{cierre}\n\n"
-        "Si prefieres conservar a {anterior}, podemos reprogramar tu sesión sin "
+        f"Si prefieres conservar a {anterior}, podemos reprogramar tu sesión sin "
         f"costo a un horario en que pueda acompañarte. Escríbenos y lo hacemos por ti.\n",
     )
 
