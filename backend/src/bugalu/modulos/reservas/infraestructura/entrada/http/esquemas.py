@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
@@ -222,6 +222,7 @@ class NuevaReserva(BaseModel):
     fin: Instante
     especialistas: Annotated[list[UUID], Field(max_length=20)] = []
     tecnicos: Annotated[list[PedidoTecnicoCuerpo], Field(max_length=20)] = []
+    equipos: Annotated[list[UUID], Field(max_length=20)] = []
     detalle: TextoLargo | None = None
     version_condiciones: Annotated[str, StringConstraints(pattern=r"^[0-9]+\.[0-9]+\.[0-9]+$")]
 
@@ -421,6 +422,22 @@ def _cancelacion(c: modelos.CancelacionReserva) -> CancelacionReserva:
     return CancelacionReserva(**campos)
 
 
+class AlquilerEquipo(BaseModel):
+    monto: Decimal
+    pagado: Decimal
+    estado_pago: str
+
+
+class EquipoReserva(BaseModel):
+    """Un equipo del stack: sin serie ni datos internos; `alquiler` nulo = incluido."""
+
+    id: UUID
+    nombre: str
+    tipo: str
+    estado: str
+    alquiler: AlquilerEquipo | None
+
+
 class Reserva(BaseModel):
     id: UUID
     folio: str
@@ -445,6 +462,8 @@ class Reserva(BaseModel):
     cancelacion: CancelacionReserva | None = None
     eleccion_estudio: str | None = None
     devolucion: Devolucion | None = None
+    equipos: list[EquipoReserva] = []
+    equipos_editable_hasta: datetime | None = None  # inicio - 24 h (RF-07 CA-12)
 
     @classmethod
     def desde_dominio(cls, r: modelos.Reserva) -> Reserva:
@@ -500,6 +519,17 @@ class Reserva(BaseModel):
                 if r.cliente
                 else {}
             ),
+            equipos=[
+                EquipoReserva(
+                    id=x.id,
+                    nombre=x.nombre,
+                    tipo=x.tipo,
+                    estado=x.estado,
+                    alquiler=AlquilerEquipo(**vars(x.alquiler)) if x.alquiler else None,
+                )
+                for x in r.equipos
+            ],
+            equipos_editable_hasta=(r.inicio - timedelta(hours=24)).astimezone(LIMA),
             **({"cancelacion": _cancelacion(r.cancelacion)} if r.cancelacion else {}),
             **({"eleccion_estudio": r.eleccion_estudio} if r.eleccion_estudio else {}),
             **({"devolucion": Devolucion.desde_dominio(r.devolucion)} if r.devolucion else {}),

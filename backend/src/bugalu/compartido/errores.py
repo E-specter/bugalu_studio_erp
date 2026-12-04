@@ -457,3 +457,11 @@ class FuncionConLinea(Conflicto):
 
 class FuncionNoAdmitida(DatosInvalidos):
     codigo = "funcion_no_admitida"
+
+
+class EquipoNoDisponible(Conflicto):
+    codigo = "equipo_no_disponible"
+
+
+class EquipoNoReservable(DatosInvalidos):
+    codigo = "equipo_no_reservable"

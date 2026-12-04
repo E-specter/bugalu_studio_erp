@@ -7,6 +7,7 @@ from uuid import UUID
 from bugalu.modulos.catalogo.dominio.cambios_sensibles import CambioRegistrado, Confirmacion
 from bugalu.modulos.catalogo.dominio.precio import (
     ConfiguracionImpuestos,
+    EquipoParaPrecio,
     Especialista,
     Feriado,
     Recargos,
@@ -92,6 +93,20 @@ class RepositorioCatalogo(Protocol):
         self, id_personal: UUID, inicio: datetime, fin: datetime, excepto: UUID | None
     ) -> bool:
         """Tiene una sesion o asesoria viva en [inicio, fin) (`fin` ya con margen)."""
+        ...
+
+    async def obtener_equipos_para_precio(self, ids: Collection[UUID]) -> list[EquipoParaPrecio]:
+        """Los que existen entre `ids` (con su alquiler, sala y estado)."""
+        ...
+
+    async def equipos_ocupados(
+        self, ids: Collection[UUID], inicio: datetime, fin: datetime, excepto: UUID | None
+    ) -> set[UUID]:
+        """Los de `ids` apartados en [inicio, fin) (`fin` ya con margen); solo ids."""
+        ...
+
+    async def obtener_alquiler_equipo(self, id_equipo: UUID) -> tuple[str, dict[str, str]] | None:
+        """(nombre, {monto_fijo, monto_30} en texto canonico) de un equipo."""
         ...
 
     async def contar_asesorias_vigentes(self, id_profesional: UUID) -> int:

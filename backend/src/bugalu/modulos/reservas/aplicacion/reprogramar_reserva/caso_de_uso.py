@@ -69,6 +69,7 @@ async def _planificar(
         contexto.parametros_aplicados,
         [PedidoTecnico(funcion, persona) for persona, funcion in contexto.tecnicos],
         id_reserva,  # el elegido debe seguir libre (409 personal_ocupado)
+        contexto.equipos,  # y el stack tambien (409 equipo_no_disponible)
     )
     return _Plan(franja.id, cotizacion.precio, cotizacion.total, cotizacion.especialistas)
 

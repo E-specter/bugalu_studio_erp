@@ -9,6 +9,7 @@ from psycopg import AsyncConnection, errors, sql
 from bugalu.compartido.errores import EspecialistaDuplicado, FeriadoRepetido
 from bugalu.modulos.catalogo.dominio.precio import (
     ConfiguracionImpuestos,
+    EquipoParaPrecio,
     Especialista,
     Feriado,
     Recargos,
@@ -211,6 +212,34 @@ class RepositorioCatalogoPostgres:
             "select public.tecnico_ocupado(%s, %s, %s, %s)", (id_personal, inicio, fin, excepto)
         )
         return bool(filas[0][0])
+
+    async def obtener_equipos_para_precio(self, ids: Collection[UUID]) -> list[EquipoParaPrecio]:
+        filas = await self._filas(
+            "select id, nombre, id_sala, estado, reservable, alquiler_fijo, alquiler_30 "
+            "from public.equipos_para_precio(%s)",
+            (list(ids),),
+        )
+        return [EquipoParaPrecio(*f) for f in filas]
+
+    async def equipos_ocupados(
+        self, ids: Collection[UUID], inicio: datetime, fin: datetime, excepto: UUID | None
+    ) -> set[UUID]:
+        filas = await self._filas(
+            "select equipos_ocupados from public.equipos_ocupados(%s, %s, %s, %s)",
+            (list(ids), inicio, fin, excepto),
+        )
+        return {f[0] for f in filas}
+
+    async def obtener_alquiler_equipo(self, id_equipo: UUID) -> tuple[str, dict[str, str]] | None:
+        filas = await self._filas(
+            "select nombre, to_char(alquiler_fijo, 'FM999999990.00'), "
+            "to_char(alquiler_30, 'FM999999990.00') from public.equipo where id = %s",
+            (id_equipo,),
+        )
+        if not filas:
+            return None
+        nombre, fijo, monto_30 = filas[0]
+        return nombre, {"monto_fijo": fijo, "monto_30": monto_30}
 
     async def contar_operaciones_vigentes(self) -> int:
         filas = await self._filas(

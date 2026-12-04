@@ -89,6 +89,7 @@ class CotizadorFalso:
         self.parametros: dict[str, Any] | None = None
         self.tecnicos: list[Any] = []
         self.excepto: UUID | None = None
+        self.equipos: list[UUID] = []
 
     async def cotizar(
         self,
@@ -100,8 +101,10 @@ class CotizadorFalso:
         parametros: dict[str, Any] | None = None,
         tecnicos: Sequence[Any] = (),
         excepto: UUID | None = None,
+        equipos: Sequence[UUID] = (),
     ) -> Cotizacion:
         self.llamadas += 1
+        self.equipos = list(equipos)
         self.parametros = parametros
         self.tecnicos, self.excepto = list(tecnicos), excepto
         assert fin - inicio == timedelta(hours=2)  # la misma duracion
@@ -177,3 +180,11 @@ async def test_se_cotiza_con_los_tecnicos_elegidos_y_sin_contar_la_propia_reserv
     await ReprogramarReserva(falso, cotizador).ejecutar(ID, t(20, 10), 1, Decimal("240.00"), AHORA)
     assert [(p.id_personal, p.id_especialista) for p in cotizador.tecnicos] == [(persona, funcion)]
     assert cotizador.excepto == ID  # el elegido debe seguir libre, sin contar esta reserva
+
+
+async def test_se_cotiza_con_el_stack_apartado_para_exigir_que_siga_libre() -> None:
+    falso, cotizador = ReprogramacionFalsa(), CotizadorFalso()
+    equipo = uuid4()
+    falso.contexto = replace(falso.contexto, equipos=(equipo,))
+    await ReprogramarReserva(falso, cotizador).ejecutar(ID, t(20, 10), 1, Decimal("240.00"), AHORA)
+    assert cotizador.equipos == [equipo]  # 409 equipo_no_disponible si ya no esta libre

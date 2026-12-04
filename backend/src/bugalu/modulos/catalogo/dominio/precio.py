@@ -69,6 +69,30 @@ class Adicional:
 
 
 @dataclass(frozen=True)
+class Alquiler:
+    """Alquiler de un equipo del stack (RF-07 C1): monto inicial + por 30 min; 0 y 0 = incluido."""
+
+    id_equipo: UUID
+    nombre: str
+    monto_fijo: Decimal
+    monto_30: Decimal
+
+    def monto(self, bloques: int) -> Decimal:
+        return _centimos(self.monto_fijo + self.monto_30 * bloques)
+
+
+@dataclass(frozen=True)
+class EquipoParaPrecio:
+    id: UUID
+    nombre: str
+    id_sala: UUID | None  # nulo = movil
+    estado: str
+    reservable: bool
+    monto_fijo: Decimal
+    monto_30: Decimal
+
+
+@dataclass(frozen=True)
 class PedidoTecnico:
     """El tecnico que el cliente pide para una de las funciones cobradas."""
 
@@ -216,6 +240,7 @@ def calcular_simulacion(
     impuestos: ConfiguracionImpuestos,
     porcentaje_adelanto: int,
     adicionales: Sequence[Adicional] = (),
+    alquileres: Sequence[Alquiler] = (),
 ) -> Simulacion:
     if not (servicio.ocupa_sala and servicio.activo):
         raise ServicioNoReservable("El servicio no se reserva en el calendario.")
@@ -243,6 +268,10 @@ def calcular_simulacion(
             lineas.append(
                 Linea(f"Adicional de {a.persona} ({a.funcion})", Decimal(1), "fijo", monto)
             )
+
+    for q in alquileres:  # como el adicional: un monto aparte, sin recargos
+        if monto := q.monto(n):
+            lineas.append(Linea(f"Alquiler de {q.nombre}", Decimal(1), "fijo", monto))
 
     acumulado: dict[TipoRecargo, tuple[int, Decimal]] = {}
     for bloque in bloques:

@@ -29,6 +29,7 @@ class RegistrarReserva:
         version_condiciones: str,
         ahora: datetime,
         tecnicos: Sequence[PedidoTecnico] = (),
+        equipos: Sequence[UUID] = (),
     ) -> Reserva:
         reglas.exigir_requisitos(
             await self._reservas.requisitos_para_reservar(), version_condiciones
@@ -36,7 +37,7 @@ class RegistrarReserva:
         reglas.exigir_duracion(inicio, fin)
         await self._reservas.bloquear_sala(id_sala)  # antes de leer franjas, cierres y ocupacion
         cotizacion = await self._cotizador.cotizar(
-            id_sala, id_servicio, inicio, fin, id_especialistas, tecnicos=tecnicos
+            id_sala, id_servicio, inicio, fin, id_especialistas, tecnicos=tecnicos, equipos=equipos
         )  # valida sala, servicio y especialistas
         if cotizacion.categoria == "ensayo" and not await self._reservas.tiene_servicio_previo():
             raise EnsayoNoDisponible("El ensayo se reserva tras un servicio confirmado.")
@@ -63,6 +64,8 @@ class RegistrarReserva:
         )
         if cotizacion.tecnicos:  # el elegido queda apartado desde la pre-reserva (RF-07 CA-09)
             await self._reservas.asignar_tecnicos_elegidos(id_reserva, cotizacion.tecnicos)
+        if cotizacion.equipos:  # el stack queda apartado desde la pre-reserva (RF-07 CA-11)
+            await self._reservas.apartar_equipos(id_reserva, cotizacion.equipos)
         await self._reservas.aceptar_condiciones(
             id_reserva, version_condiciones
         )  # misma transaccion

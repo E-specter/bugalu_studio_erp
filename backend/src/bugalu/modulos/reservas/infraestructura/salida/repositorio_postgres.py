@@ -12,6 +12,8 @@ from bugalu.compartido.errores import (
     AvisoInvalido,
     DatosInvalidos,
     EleccionNoDisponible,
+    EquipoNoDisponible,
+    EquipoNoReservable,
     ErrorDeNegocio,
     ExcepcionNoAplicable,
     ExcepcionYaAplicada,
@@ -36,10 +38,12 @@ from bugalu.modulos.catalogo.dominio.precio import desglosar_igv_incluido
 from bugalu.modulos.reservas.dominio.disponibilidad import Tramo
 from bugalu.modulos.reservas.dominio.modelos import (
     PARAMETROS,
+    AlquilerReservado,
     CancelacionReserva,
     Cierre,
     ContextoReprogramacion,
     CuotaReserva,
+    EquipoReservado,
     EspecialistaAplicado,
     Excepcion,
     Franja,
@@ -151,6 +155,12 @@ def _personal_ocupado(error: Error) -> PersonalOcupado:
     return PersonalOcupado("Alguien ya esta ocupado en ese horario.", {"tecnicos": ids})
 
 
+def _equipo_no_disponible(error: Error) -> EquipoNoDisponible:
+    """Al cliente solo le llegan los ids de los equipos apartados, nunca las reservas ajenas."""
+    ids = json.loads(error.diag.message_detail or "[]")
+    return EquipoNoDisponible("Algun equipo ya esta apartado en ese horario.", {"equipos": ids})
+
+
 def _traducir_reprogramacion(error: Error) -> ErrorDeNegocio:
     """Errores de las funciones de reprogramar y de la eleccion tras el estudio."""
     if isinstance(error, errors.NoDataFound):
@@ -168,6 +178,8 @@ def _traducir_reprogramacion(error: Error) -> ErrorDeNegocio:
         return FueraDeHorario("La asesoria completa no cabe en un horario publicado.")
     if codigo == "personal_ocupado":  # el tecnico elegido ya no cabe en el horario nuevo
         return _personal_ocupado(error)
+    if codigo == "equipo_no_disponible":  # un equipo del stack ya no esta libre en el horario nuevo
+        return _equipo_no_disponible(error)
     if codigo in ("nivel_cambiado", "precio_cambiado"):
         d = json.loads(error.diag.message_detail or "{}")  # sin el desglose: lo suma el caso de uso
         centimos = Decimal("0.01")
@@ -490,6 +502,29 @@ class RepositorioReservasPostgres:
                 ) from None
             raise
 
+    async def apartar_equipos(self, id_reserva: UUID, equipos: Sequence[UUID]) -> None:
+        try:
+            await self._conexion.execute(
+                "select public.asignar_equipos_reservados(%s, %s)", (id_reserva, list(equipos))
+            )
+        except Error as error:
+            codigo = error.diag.message_primary
+            if codigo == "equipo_no_disponible":
+                raise _equipo_no_disponible(error) from None
+            if codigo == "equipo_no_reservable":
+                raise EquipoNoReservable(
+                    "Algun equipo no se puede reservar.",
+                    {"campo": "equipos", **json.loads(error.diag.message_detail or "{}")},
+                ) from None
+            raise
+
+    async def equipos_apartados(self, id_reserva: UUID) -> list[UUID]:
+        filas = await self._filas(
+            "select id_equipo from public.reserva_equipo where id_reserva = %s order by id",
+            (id_reserva,),
+        )
+        return [f[0] for f in filas]
+
     async def tecnicos_elegidos(self, id_reserva: UUID) -> list[tuple[UUID, UUID]]:
         filas = await self._filas(
             "select id_personal, id_especialista from public.asignaciones_de_reserva(%s) "
@@ -600,6 +635,7 @@ class RepositorioReservasPostgres:
                 (ids,),
             ):
                 especialistas.setdefault(f[0], []).append(Referencia(f[1], f[2]))
+        equipos = await self._equipos_de(filas, cuotas)
         nombres = await self._nombres_de_personas(filas)
         reprogramaciones = await self._reprogramaciones(ids)
         devoluciones = await self._devoluciones_del_estudio(ids)
@@ -628,9 +664,37 @@ class RepositorioReservasPostgres:
                 reprogramaciones=tuple(reprogramaciones.get(f[0], [])),
                 eleccion_estudio=f[19],
                 devolucion=devoluciones.get(f[0]),
+                equipos=tuple(equipos.get(f[0], [])),
             )
             for f in filas
         ]
+
+    async def _equipos_de(
+        self, filas: Sequence[Any], cuotas: Mapping[UUID, list[CuotaReserva]]
+    ) -> dict[UUID, list[EquipoReservado]]:
+        """El stack de cada reserva (la base solo lo da al dueno y al Administrador)."""
+        ids = [f[0] for f in filas]
+        resultado: dict[UUID, list[EquipoReservado]] = {}
+        if not ids:
+            return resultado
+        totales = {f[0]: Decimal((f[7] or {}).get("total", "0")) for f in filas}
+        for r, id_, nombre, tipo, estado, cobrado in await self._filas(
+            "select id_reserva, id, nombre, tipo, estado, alquiler_cobrado "
+            "from public.equipos_de_reservas(%s)",
+            (ids,),
+        ):
+            pagada = sum((c.pagado for c in cuotas.get(r, [])), Decimal(0)) >= totales[r] > 0
+            alquiler = (
+                AlquilerReservado(
+                    cobrado,
+                    cobrado if pagada else Decimal("0.00"),
+                    "pagado" if pagada else "pendiente",
+                )
+                if cobrado > 0
+                else None
+            )
+            resultado.setdefault(r, []).append(EquipoReservado(id_, nombre, tipo, estado, alquiler))
+        return resultado
 
     async def _nombres_de_personas(self, filas: Sequence[Any]) -> Mapping[UUID, str | None]:
         """Quien registro la cancelacion o la excepcion; solo personal y administrador los ven."""
@@ -782,6 +846,7 @@ class RepositorioReservasPostgres:
             tuple(f[7]),
             f[8],
             tuple(await self.tecnicos_elegidos(id_reserva)),
+            tuple(await self.equipos_apartados(id_reserva)),
         )
 
     async def vista_reprogramacion(

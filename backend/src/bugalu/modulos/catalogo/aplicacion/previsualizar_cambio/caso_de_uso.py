@@ -53,6 +53,8 @@ class PrevisualizarCambio:
     ) -> Previsualizacion:
         """Valida, calcula antes/despues e impacto y guarda la confirmacion; no cambia nada."""
         await exigir_administrador(self._catalogo)
+        if recurso == "equipo" and id_recurso is None:
+            return await self._alta_de_equipo(propuesto)
         if recurso == "especialista" and id_recurso is None:
             return await self._alta_de_especialista(propuesto)
         nombre, actual = await cargar(self._catalogo, recurso, id_recurso)
@@ -108,10 +110,28 @@ class PrevisualizarCambio:
         cambios = [(c, a, n) for c, (a, n) in diferencias.items()]
         return Previsualizacion(token, expira, "especialista", None, nombre, cambios, [], 0)
 
+    async def _alta_de_equipo(self, propuesto: Mapping[str, str]) -> Previsualizacion:
+        """Un equipo nuevo con alquiler (RF-07 C1): sin id_recurso; se crea al confirmar."""
+        if not {"nombre", "tipo", "monto_fijo", "monto_30"} <= set(propuesto):
+            raise DatosInvalidos(
+                "Un equipo nuevo lleva nombre, tipo y alquiler.", {"campo": "cambios"}
+            )
+        if id_sala := propuesto.get("id_sala"):
+            if not await self._catalogo.existe_sala(UUID(id_sala)):
+                raise DatosInvalidos("La sala no existe.", {"campo": "id_sala"})
+        nombre = propuesto["nombre"]
+        diferencias = {c: ("", v) for c, v in propuesto.items()}
+        token = secrets.token_urlsafe(32)
+        expira = await self._cambios.guardar_confirmacion(
+            hash_de(token), "equipo", None, nombre, diferencias, sensibles.MINUTOS_DE_VIGENCIA
+        )
+        cambios = [(c, a, n) for c, (a, n) in diferencias.items()]
+        return Previsualizacion(token, expira, "equipo", None, nombre, cambios, [], 0)
+
     async def _operaciones_vigentes(
         self, recurso: str, id_recurso: UUID | None, diferencias: Mapping[str, tuple[str, str]]
     ) -> int:
-        if recurso == "tecnico":
+        if recurso in ("tecnico", "equipo"):
             return 0
         if recurso == "profesional" and id_recurso:  # sus asesorias conservan el precio agendado
             return await self._catalogo.contar_asesorias_vigentes(id_recurso)
@@ -127,7 +147,7 @@ class PrevisualizarCambio:
         diferencias: Mapping[str, tuple[str, str]],
         ahora: datetime,
     ) -> list[Ejemplo]:
-        if recurso == "tecnico":  # las reservas ya hechas conservan el adicional que pagaron
+        if recurso in ("tecnico", "equipo"):  # las reservas ya hechas conservan lo que pagaron
             return []
         if recurso == "profesional":
             return impacto.ejemplos_profesional(diferencias)

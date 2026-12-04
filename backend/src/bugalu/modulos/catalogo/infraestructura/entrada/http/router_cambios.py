@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -57,12 +58,39 @@ _MODELOS: dict[str, type[BaseModel]] = {
     "parametros": e.CambiosParametros,
     "profesional": e.SensiblesProfesional,
     "tecnico": e.AdicionalTecnico,
+    "equipo": e.AdicionalTecnico,  # mismo cuerpo: monto inicial y por 30 min
 }
+
+
+def _texto_de_alta_de_equipo(cambios: dict[str, Any]) -> dict[str, str]:
+    """El cuerpo de `POST /equipos` como {campo: texto canonico}; el alquiler va aplanado."""
+    try:
+        nuevo = e.NuevoEquipo.model_validate(cambios)
+    except ValidationError as error:
+        campo = ".".join(str(p) for p in error.errors()[0]["loc"]) or "cambios"
+        raise DatosInvalidos(f"Datos invalidos: {campo}.", {"campo": campo}) from error
+    alquiler = nuevo.alquiler or e.AlquilerEquipoCuerpo(monto_fijo=Decimal(0), monto_30=Decimal(0))
+    datos = {**nuevo.model_dump(exclude={"alquiler"}), **alquiler.model_dump()}
+    return {
+        c: (
+            "true"
+            if v is True
+            else "false"
+            if v is False
+            else sensibles.texto(v)
+            if isinstance(v, Decimal)
+            else str(v)
+        )
+        for c, v in datos.items()
+        if v is not None
+    }
 
 
 def _texto_de_cambios(cuerpo: e.NuevaPrevisualizacion) -> dict[str, str]:
     """Valida `cambios` como el endpoint del recurso y lo pasa a {campo: texto canonico}."""
-    con_id = cuerpo.recurso in ("servicio", "especialista", "profesional", "tecnico")
+    if cuerpo.recurso == "equipo" and cuerpo.id_recurso is None:  # alta de un equipo (RF-07 C1)
+        return _texto_de_alta_de_equipo(cuerpo.cambios)
+    con_id = cuerpo.recurso in ("servicio", "especialista", "profesional", "tecnico", "equipo")
     alta = cuerpo.recurso == "especialista" and cuerpo.id_recurso is None  # funcion nueva (RF-07)
     if (cuerpo.id_recurso is not None) != con_id and not alta:
         raise DatosInvalidos(
@@ -121,6 +149,7 @@ def _valor(recurso: str, objeto: Any) -> dict[str, Any]:
         "parametros": lambda valores: e.Parametros(**valores),
         "profesional": lambda precios: e.PreciosTexto(**precios),
         "tecnico": lambda adicional: e.AdicionalTexto(**adicional),
+        "equipo": lambda alquiler: e.AdicionalTexto(**alquiler),
     }
     valor: dict[str, Any] = construir[recurso](objeto).model_dump(mode="json")
     return valor

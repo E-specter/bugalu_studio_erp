@@ -31,6 +31,12 @@ async def cargar(
         adicional = await catalogo.obtener_adicional_tecnico(id_recurso)
         if adicional:
             return adicional
+    elif recurso == "equipo" and not id_recurso:  # el equipo que se esta dando de alta
+        return nombre_nuevo, {"monto_fijo": "0.00", "monto_30": "0.00"}
+    elif recurso == "equipo" and id_recurso:
+        alquiler = await catalogo.obtener_alquiler_equipo(id_recurso)
+        if alquiler:
+            return alquiler
     elif recurso == "impuestos":
         return "Impuestos", await catalogo.obtener_impuestos()
     elif recurso == "recargos":
@@ -49,5 +55,6 @@ def valores(recurso: str, objeto: Any) -> dict[str, str]:
         "parametros": sensibles.valores_parametros,
         "profesional": dict,  # ya son {precio_30, precio_60} en texto canonico
         "tecnico": dict,  # {monto_fijo, monto_30} en texto canonico
+        "equipo": dict,  # idem (alquiler)
     }
     return leer[recurso](objeto)

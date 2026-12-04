@@ -5,10 +5,17 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from bugalu.compartido.errores import DatosInvalidos, FuncionNoAdmitida, PersonalOcupado
+from bugalu.compartido.errores import (
+    DatosInvalidos,
+    EquipoNoDisponible,
+    EquipoNoReservable,
+    FuncionNoAdmitida,
+    PersonalOcupado,
+)
 from bugalu.modulos.catalogo.dominio.precio import (
     BLOQUE,
     Adicional,
+    Alquiler,
     ConfiguracionImpuestos,
     Especialista,
     PedidoTecnico,
@@ -30,6 +37,7 @@ class Cotizacion:
     simulacion: Simulacion
     parametros_aplicados: dict[str, Any]  # los mismos con los que se calculo el precio
     adicionales: tuple[Adicional, ...] = ()  # de los tecnicos que el cliente eligio (RF-07 B)
+    alquileres: tuple[Alquiler, ...] = ()  # uno por equipo del stack, con o sin cobro (RF-07 C1)
 
 
 class SimularPrecio:
@@ -46,9 +54,10 @@ class SimularPrecio:
         fin: datetime,
         id_especialistas: Sequence[UUID],
         tecnicos: Sequence[PedidoTecnico] = (),
+        equipos: Sequence[UUID] = (),
     ) -> Simulacion:
         cotizacion = await self.cotizar(
-            id_sala, id_servicio, inicio, fin, id_especialistas, tecnicos=tecnicos
+            id_sala, id_servicio, inicio, fin, id_especialistas, tecnicos=tecnicos, equipos=equipos
         )
         return cotizacion.simulacion
 
@@ -62,10 +71,12 @@ class SimularPrecio:
         parametros: dict[str, Any] | None = None,
         tecnicos: Sequence[PedidoTecnico] = (),
         excepto: UUID | None = None,
+        equipos: Sequence[UUID] = (),
     ) -> Cotizacion:
         """`parametros`: los guardados en una reserva (reprogramar); sin ellos, los vigentes.
 
-        `tecnicos`: los que el cliente pide (RF-07 B); `excepto`: la reserva que se reprograma."""
+        `tecnicos`: los que el cliente pide (RF-07 B); `equipos`: el stack (RF-07 C1);
+        `excepto`: la reserva que se reprograma."""
         if not await self._catalogo.existe_sala(id_sala):
             raise DatosInvalidos("La sala no existe.")
         servicio = await self._catalogo.obtener_servicio(id_servicio)
@@ -92,6 +103,7 @@ class SimularPrecio:
         extra = [conocidos[i] for i in elegidos]
         cobrados = combinar_especialistas(por_defecto, extra)
         adicionales = await self._adicionales(tecnicos, cobrados, inicio, fin, excepto)
+        alquileres = await self._alquileres(equipos, id_sala, inicio, fin, excepto)
         vigentes = (
             parametros or await self._catalogo.parametros_vigentes()
         )  # una lectura: precio y reserva coinciden
@@ -108,8 +120,49 @@ class SimularPrecio:
             ),
             vigentes["porcentaje_adelanto"],
             adicionales,
+            alquileres,
         )
-        return Cotizacion(servicio, tuple(cobrados), simulacion, vigentes, adicionales)
+        return Cotizacion(servicio, tuple(cobrados), simulacion, vigentes, adicionales, alquileres)
+
+    async def _alquileres(
+        self,
+        equipos: Sequence[UUID],
+        id_sala: UUID,
+        inicio: datetime,
+        fin: datetime,
+        excepto: UUID | None,
+    ) -> tuple[Alquiler, ...]:
+        """Cada equipo del stack: 422 si no se puede reservar, 409 si esta apartado (solo ids).
+        Al reprogramar (`excepto`) ya es del stack: solo importa que siga libre."""
+        if not equipos:
+            return ()
+        ids = list(equipos)
+        if len(set(ids)) < len(ids):
+            raise DatosInvalidos("Los equipos se repiten.", {"campo": "equipos"})
+        datos = {d.id: d for d in await self._catalogo.obtener_equipos_para_precio(ids)}
+        for i in ids:
+            d = datos.get(i)
+            if (
+                d is None
+                or (d.id_sala is not None and d.id_sala != id_sala)
+                or (excepto is None and (not d.reservable or d.estado != "disponible"))
+            ):
+                raise EquipoNoReservable(
+                    "Algun equipo no se puede reservar.", {"campo": "equipos", "id_equipo": str(i)}
+                )
+        ocupados = await self._catalogo.equipos_ocupados(ids, inicio, fin + BLOQUE, excepto)
+        if ocupados:
+            raise EquipoNoDisponible(
+                "Algun equipo ya esta apartado en ese horario.",
+                {
+                    "equipos": [
+                        {"id": str(i), "nombre": datos[i].nombre} for i in ids if i in ocupados
+                    ]
+                },
+            )
+        return tuple(
+            Alquiler(i, datos[i].nombre, datos[i].monto_fijo, datos[i].monto_30) for i in ids
+        )
 
     async def _adicionales(
         self,

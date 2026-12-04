@@ -52,6 +52,7 @@ SENSIBLES: dict[str, tuple[str, ...]] = {
     "parametros": PARAMETROS_SENSIBLES,
     "profesional": ("precio_30", "precio_60"),  # RF-15 CA-04; `no_ofrece` = sin precio
     "tecnico": ("monto_fijo", "monto_30"),  # adicional por excelencia de un tecnico (RF-07 B)
+    "equipo": ("monto_fijo", "monto_30"),  # alquiler de un equipo (RF-07 C1)
 }
 _BOOLEANOS = frozenset({"precios_incluyen_igv", "activo", "cobrable"})
 _HORAS = frozenset({"noche.desde", "noche.hasta"})
@@ -151,7 +152,7 @@ def tipados(cambios: Mapping[str, str]) -> dict[str, Any]:
 
 def aplicar(recurso: str, actual: Any, cambios: Mapping[str, str]) -> Any:
     """El recurso (objeto de dominio, o {clave: valor} en parametros) con los cambios puestos."""
-    if recurso in ("profesional", "tecnico"):  # ya van en texto canonico
+    if recurso in ("profesional", "tecnico", "equipo"):  # ya van en texto canonico
         return {**actual, **cambios}
     nuevos = tipados(cambios)
     if recurso == "parametros":

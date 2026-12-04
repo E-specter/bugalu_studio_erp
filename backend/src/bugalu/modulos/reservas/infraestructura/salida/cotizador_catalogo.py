@@ -30,9 +30,18 @@ class CotizadorCatalogo:
         parametros: dict[str, Any] | None = None,
         tecnicos: Sequence[PedidoTecnico] = (),
         excepto: UUID | None = None,
+        equipos: Sequence[UUID] = (),
     ) -> Cotizacion:
         c = await self._simular.cotizar(
-            id_sala, id_servicio, inicio, fin, id_especialistas, parametros, tecnicos, excepto
+            id_sala,
+            id_servicio,
+            inicio,
+            fin,
+            id_especialistas,
+            parametros,
+            tecnicos,
+            excepto,
+            equipos,
         )
         bloques = int((fin - inicio) / BLOQUE)
         return Cotizacion(
@@ -49,4 +58,5 @@ class CotizadorCatalogo:
                 TecnicoElegido(a.id_personal, a.id_especialista, a.monto(bloques))
                 for a in c.adicionales
             ),
+            equipos=tuple(q.id_equipo for q in c.alquileres),
         )

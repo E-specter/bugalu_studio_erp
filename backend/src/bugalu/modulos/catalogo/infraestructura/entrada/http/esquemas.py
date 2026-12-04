@@ -258,12 +258,20 @@ class NuevaSimulacion(BaseModel):
     fin: AwareDatetime
     especialistas: Annotated[list[UUID], Field(max_length=20)] = []
     tecnicos: Annotated[list[PedidoTecnicoCuerpo], Field(max_length=20)] = []
+    equipos: Annotated[list[UUID], Field(max_length=20)] = []
 
 
 # --- RF-20: cambios sensibles -------------------------------------------------------------------
 
 Recurso = Literal[
-    "impuestos", "servicio", "especialista", "recargos", "parametros", "profesional", "tecnico"
+    "impuestos",
+    "servicio",
+    "especialista",
+    "recargos",
+    "parametros",
+    "profesional",
+    "tecnico",
+    "equipo",
 ]
 PorcentajeIgv = Annotated[
     Decimal, Field(ge=0, le=Decimal("99.99"), max_digits=4, decimal_places=2, allow_inf_nan=False)
@@ -321,6 +329,37 @@ class AdicionalTecnico(_Cuerpo):
 
     monto_fijo: Monto | None = None
     monto_30: Monto | None = None
+
+
+class AlquilerEquipoCuerpo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    monto_fijo: Monto
+    monto_30: Monto
+
+
+class NuevoEquipo(BaseModel):
+    """El cuerpo de `POST /equipos` (modulo personal) y de la vista previa del alta (RF-20)."""
+
+    model_config = ConfigDict(extra="forbid")
+    nombre: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    tipo: Literal[
+        "instrumento", "microfono", "monitor", "interfaz", "amplificador", "accesorio", "otro"
+    ]
+    marca: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] | None
+    ) = None
+    modelo: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] | None
+    ) = None
+    serie: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] | None
+    ) = None
+    id_sala: UUID | None = None
+    estado: Literal["disponible", "en_reparacion", "baja"] = "disponible"
+    fecha_compra: date | None = None
+    precio_compra: Monto | None = None
+    reservable: bool = True
+    alquiler: AlquilerEquipoCuerpo | None = None  # mayor que 0: solo por RF-20 (428)
 
 
 class AdicionalTexto(BaseModel):

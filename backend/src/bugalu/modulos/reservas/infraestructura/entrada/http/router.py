@@ -270,6 +270,7 @@ async def registrar_reserva(request: Request, claims: Claims, cuerpo: NuevaReser
             cuerpo.version_condiciones,
             ahora,
             [PedidoTecnico(t.id_especialista, t.id_personal) for t in cuerpo.tecnicos],
+            cuerpo.equipos,
         )
     return Reserva.desde_dominio(reserva)
 

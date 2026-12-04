@@ -218,6 +218,7 @@ class ContextoReprogramacion:
     id_especialistas: tuple[UUID, ...]
     parametros_aplicados: dict[str, Any] = field(default_factory=dict)  # los de la reserva
     tecnicos: tuple[tuple[UUID, UUID], ...] = ()  # (id_personal, id_especialista) elegidos
+    equipos: tuple[UUID, ...] = ()  # el stack apartado (RF-07 C1)
 
 
 @dataclass(frozen=True)
@@ -228,6 +229,22 @@ class VistaReprogramacion:
     saldo: Decimal
     credito: Decimal
     reprogramaciones_restantes: int
+
+
+@dataclass(frozen=True)
+class AlquilerReservado:
+    monto: Decimal
+    pagado: Decimal
+    estado_pago: str  # `pagado` si la reserva esta pagada entera; si no, `pendiente`
+
+
+@dataclass(frozen=True)
+class EquipoReservado:
+    id: UUID
+    nombre: str
+    tipo: str
+    estado: str  # el del inventario
+    alquiler: AlquilerReservado | None  # nulo = incluido en la tarifa
 
 
 @dataclass(frozen=True)
@@ -258,6 +275,7 @@ class Reserva:
     reprogramaciones: tuple[Reprogramacion, ...] = ()
     eleccion_estudio: str | None = None
     devolucion: Devolucion | None = None  # la del estudio, si existe
+    equipos: tuple[EquipoReservado, ...] = ()  # el stack de una reserva de sala (RF-07 C1)
 
     @property
     def pago_por_validar(self) -> bool:
@@ -300,6 +318,7 @@ class Cotizacion:
     especialistas: tuple[EspecialistaAplicado, ...]
     parametros_aplicados: dict[str, Any]  # IGV y parametros vigentes al cotizar (RF-20 CA-07)
     tecnicos: tuple[TecnicoElegido, ...] = ()
+    equipos: tuple[UUID, ...] = ()  # el stack pedido (RF-07 C1); el cobro lo calcula la base
 
 
 @dataclass(frozen=True)

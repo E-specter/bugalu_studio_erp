@@ -37,8 +37,10 @@ class Cotizador(Protocol):
         parametros: dict[str, Any] | None = None,
         tecnicos: Sequence[PedidoTecnico] = (),
         excepto: UUID | None = None,
+        equipos: Sequence[UUID] = (),
     ) -> Cotizacion:
         """`parametros`: los guardados en una reserva (IGV, adelanto); sin ellos, los vigentes.
+        `equipos`: el stack (EquipoNoReservable, EquipoNoDisponible).
 
         `tecnicos`: los que pide el cliente (FuncionNoAdmitida, PersonalOcupado); `excepto`: la
         reserva que se reprograma."""
@@ -130,6 +132,12 @@ class RepositorioReservas(Protocol):
         """Deja a los tecnicos pedidos asignados desde la pre-reserva (misma transaccion).
         PersonalOcupado o FuncionNoAdmitida."""
         ...
+
+    async def apartar_equipos(self, id_reserva: UUID, equipos: Sequence[UUID]) -> None:
+        """Aparta el stack desde la pre-reserva (misma transaccion): EquipoNoDisponible."""
+        ...
+
+    async def equipos_apartados(self, id_reserva: UUID) -> list[UUID]: ...
 
     async def tecnicos_elegidos(self, id_reserva: UUID) -> list[tuple[UUID, UUID]]:
         """(id_personal, id_especialista) de los que el cliente eligio en esa reserva."""

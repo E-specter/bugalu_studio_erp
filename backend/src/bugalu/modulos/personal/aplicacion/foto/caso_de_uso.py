@@ -34,10 +34,13 @@ class ReemplazarFoto:
         self._personal = personal
         self._almacen = almacen
 
+    async def _exigir_gestion(self, id_actor: UUID, id_dueno: UUID) -> None:
+        await _exigir_gestion(self._personal, id_actor, id_dueno)
+
     async def ejecutar(self, id_actor: UUID, id_tecnico: UUID, contenido: bytes) -> FotoReemplazada:
         """Como RF-15: valida por contenido, sube a la ruta libre y guarda la ruta; la anterior
         se borra en `confirmar` (tras el commit); si la base falla, `descartar` borra la nueva."""
-        await _exigir_gestion(self._personal, id_actor, id_tecnico)
+        await self._exigir_gestion(id_actor, id_tecnico)
         if len(contenido) > LIMITE_BYTES:
             raise ArchivoMuyGrande("La foto pesa mas de 2 MB.")
         tipo = detectar_tipo(contenido[:BYTES_FIRMA])
@@ -73,9 +76,12 @@ class QuitarFoto:
         self._personal = personal
         self._almacen = almacen
 
+    async def _exigir_gestion(self, id_actor: UUID, id_dueno: UUID) -> None:
+        await _exigir_gestion(self._personal, id_actor, id_dueno)
+
     async def ejecutar(self, id_actor: UUID, id_tecnico: UUID) -> None:
         """Estricto: si el almacenamiento falla, el llamador revierte la base y responde 503."""
-        await _exigir_gestion(self._personal, id_actor, id_tecnico)
+        await self._exigir_gestion(id_actor, id_tecnico)
         ruta = await self._personal.ruta_de_foto(id_tecnico, para_actualizar=True)
         await self._personal.fijar_foto(id_tecnico, None)
         if ruta:

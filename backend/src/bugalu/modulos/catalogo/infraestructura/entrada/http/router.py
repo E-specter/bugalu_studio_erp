@@ -263,5 +263,6 @@ async def simular_precio(request: Request, cuerpo: NuevaSimulacion) -> Simulacio
             cuerpo.fin,
             cuerpo.especialistas,
             [PedidoTecnico(t.id_especialista, t.id_personal) for t in cuerpo.tecnicos],
+            equipos=cuerpo.equipos,
         )
     return Simulacion.desde_dominio(simulacion)

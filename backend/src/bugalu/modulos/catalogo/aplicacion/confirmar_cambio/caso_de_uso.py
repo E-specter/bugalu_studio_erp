@@ -47,7 +47,10 @@ class ConfirmarCambio:
         vigentes = valores(recurso, actual)
         if alta:
             vigentes = sensibles.valores_especialista_nuevo(actual)
-        if any(vigentes.get(c) != anterior for c, (anterior, _) in confirmacion.cambios.items()):
+        alta_equipo = recurso == "equipo" and id_recurso is None  # el equipo aun no existe
+        if not alta_equipo and any(
+            vigentes.get(c) != anterior for c, (anterior, _) in confirmacion.cambios.items()
+        ):
             raise CambioDesactualizado("Otro administrador cambió este recurso mientras revisabas.")
         if recurso == "parametros":
             nuevos = {c: nuevo for c, (_, nuevo) in confirmacion.cambios.items()}
