@@ -18,7 +18,6 @@ export const detalleEquipoReserva = (e) => (e.precio ? `${detalleEquipo(e)} · $
 
 // Administrador.
 export const listarEquipos = () => pedir('/api/v1/equipos');
-export const obtenerEquipo = (id) => pedir(`/api/v1/equipos/${ruta(id)}`);
 export const crearEquipo = (cuerpo) => pedir('/api/v1/equipos', { method: 'POST', cuerpo });
 export const guardarEquipo = (id, cuerpo) => pedir(`/api/v1/equipos/${ruta(id)}`, { method: 'PATCH', cuerpo });
 export const subirFotoEquipo = (id, archivo) => {

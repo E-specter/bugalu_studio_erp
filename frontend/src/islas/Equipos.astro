@@ -354,7 +354,7 @@ const ESTADOS = [['disponible', 'Disponible'], ['en_reparacion', 'En reparación
       if (!this.validar([...errores, ...a.errores])) return;
       const irA = (e) => location.assign(e?.id ? `/app/tarifas/equipo?id=${encodeURIComponent(e.id)}&aviso=equipo-creado` : '/app/tarifas/equipos');
       // Con alquiler, revision sensible sin recurso previo (ANTES "—"); si no, un paso. Red de seguridad: un 428 del POST abre la misma revision.
-      const peticion = { recurso: 'equipo', cambios: { ...cuerpo, ...a.alquiler } };
+      const peticion = { recurso: 'equipo', cambios: { ...cuerpo, alquiler: a.alquiler } }; // NuevoEquipo: alquiler anidado, sin montos sueltos
       this.ctx = { formulario, peticion, exito: (resultado) => irA(resultado) };
       if (a.con) return this.revisar(this.ctx);
       this.enviar(formulario.querySelector('[data-envio]'), 'Guardando…', () => crearEquipo(cuerpo), irA, true);
@@ -451,11 +451,6 @@ const ESTADOS = [['disponible', 'Disponible'], ['en_reparacion', 'En reparación
       if (estado === 428 && codigo === 'confirmacion_requerida') {
         // El cambio de estado con reservas futuras pide confirmarlas una a una: llega en C2.
         enfocarAviso(mostrarAviso(this, 'aviso', 'Este equipo sigue en reservas futuras', 'Para cambiar su estado hay que resolverlas antes. Esa confirmación aún no está disponible aquí.'));
-        return true;
-      }
-      if (estado === 409 && codigo === 'equipo_duplicado') {
-        const serie = this.querySelector('[name="serie"]');
-        if (serie) this.validar([{ entrada: serie, mensaje: 'Ya hay un equipo con ese número de serie.', texto: 'Número de serie' }]);
         return true;
       }
       if (estado === 422 && codigo === 'datos_invalidos') {

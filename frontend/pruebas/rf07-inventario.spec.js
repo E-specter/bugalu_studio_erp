@@ -182,7 +182,8 @@ test('alta: movil viaja con id_sala nulo; con alquiler pide montos y pasa por la
   await expect(page.getByRole('heading', { name: /Qué cambia/i })).toBeFocused();
   expect(previas[0].cuerpo.recurso).toBe('equipo');
   expect(previas[0].cuerpo.id_recurso).toBeUndefined();
-  expect(previas[0].cuerpo.cambios).toMatchObject({ nombre: 'Rode NT1', id_sala: null, monto_fijo: '30.00', monto_30: '10.00' });
+  expect(previas[0].cuerpo.cambios).toMatchObject({ nombre: 'Rode NT1', id_sala: null, alquiler: { monto_fijo: '30.00', monto_30: '10.00' } });
+  expect(previas[0].cuerpo.cambios.monto_fijo).toBeUndefined();
   const c1 = page.getByRole('table', { name: 'Qué cambia' });
   await expect(c1).toContainText('ALQUILER · MONTO INICIAL');
   await expect(c1).toContainText('ALQUILER · POR 30 MIN');
@@ -194,19 +195,16 @@ test('alta: movil viaja con id_sala nulo; con alquiler pide montos y pasa por la
   await expect(page).toHaveURL(new RegExp(`id=${Q3}&aviso=equipo-creado`));
 });
 
-test('alta: 428 del POST abre la misma revision (red de seguridad); 409 duplicado va bajo la serie', async ({ page }) => {
+test('alta: 428 del POST abre la misma revision (red de seguridad) con el alquiler anidado', async ({ page }) => {
   await base(page);
-  let n = 0;
-  await simular(page, 'POST', '/equipos', (r) => r.fulfill(++n === 1 ? errorApi(428, 'confirmacion_requerida') : errorApi(409, 'equipo_duplicado')));
-  await simular(page, 'POST', '/cambios-sensibles/previsualizar', json(200, previa([{ campo: 'monto_fijo', anterior: null, nuevo: '30.00' }], null)));
+  await simular(page, 'POST', '/equipos', errorApi(428, 'confirmacion_requerida'));
+  const previas = await simular(page, 'POST', '/cambios-sensibles/previsualizar', json(200, previa([{ campo: 'monto_fijo', anterior: null, nuevo: '30.00' }], null)));
   await page.goto('/app/tarifas/equipo/nuevo');
   await rellenar(page);
   await page.getByRole('button', { name: 'Añadir equipo' }).click();
   await expect(page.getByRole('heading', { name: /Qué cambia/i })).toBeFocused();
-  await page.getByRole('button', { name: /Cancelar|Volver/ }).first().click();
-  await page.getByLabel('Número de serie').fill('SN-1');
-  await page.getByRole('button', { name: 'Añadir equipo' }).click();
-  await expect(page.getByText('Ya hay un equipo con ese número de serie.')).toBeVisible();
+  expect(previas[0].cuerpo.cambios.alquiler).toEqual({ monto_fijo: '0.00', monto_30: '0.00' });
+  expect(previas[0].cuerpo.cambios.monto_fijo).toBeUndefined();
 });
 
 // --- Ficha ---
@@ -253,10 +251,10 @@ test('ficha: tras crear llega con el aviso de la foto', async ({ page }) => {
   await expect(page).not.toHaveURL(/aviso/);
 });
 
-test('ficha: E1 guarda con PATCH y avisa; el duplicado va bajo la serie; 422 va bajo el campo', async ({ page }) => {
+test('ficha: E1 guarda con PATCH y avisa; 422 va bajo el campo', async ({ page }) => {
   await base(page);
   let n = 0;
-  const parches = await simular(page, 'PATCH', `/equipos/${Q1}`, (r) => r.fulfill([json(200, E({ nombre: 'Shure SM7B II' })), errorApi(409, 'equipo_duplicado'), json(422, { error: { codigo: 'datos_invalidos', mensaje: 'x', detalles: { campo: 'id_sala' } } })][n++]));
+  const parches = await simular(page, 'PATCH', `/equipos/${Q1}`, (r) => r.fulfill([json(200, E({ nombre: 'Shure SM7B II' })), json(422, { error: { codigo: 'datos_invalidos', mensaje: 'x', detalles: { campo: 'id_sala' } } })][n++]));
   await page.goto(`/app/tarifas/equipo?id=${Q1}`);
   await page.getByLabel('Nombre').fill('Shure SM7B II');
   await page.getByLabel('Número de serie').fill('');
@@ -264,8 +262,6 @@ test('ficha: E1 guarda con PATCH y avisa; el duplicado va bajo la serie; 422 va 
   await expect(page.getByText('Equipo guardado.')).toBeVisible();
   expect(parches[0].cuerpo).toMatchObject({ nombre: 'Shure SM7B II', serie: null, id_sala: S1, precio_compra: '1250.00', reservable: true });
   expect(parches[0].cuerpo.monto_fijo).toBeUndefined();
-  await page.getByRole('button', { name: 'Guardar equipo' }).click();
-  await expect(page.getByText('Ya hay un equipo con ese número de serie.')).toBeVisible();
   await page.getByRole('button', { name: 'Guardar equipo' }).click();
   await expect(page.getByText('Elige dónde está.').first()).toBeVisible();
 });
