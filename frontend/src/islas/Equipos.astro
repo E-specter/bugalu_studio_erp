@@ -490,7 +490,7 @@ const ESTADOS = [['disponible', 'Disponible'], ['en_reparacion', 'En reparación
       this.reservasEstado = reservas;
       const nodo = this.querySelector('template[data-plantilla="confirmar-estado"]').content.cloneNode(true);
       const texto = (v) => (v && typeof v === 'object' ? v.nombre_artistico || v.nombre : v) ?? '—';
-      const monto = (a) => (a == null ? 'Incluido' : soles(typeof a === 'object' ? a.monto : a));
+      const monto = (a) => (a == null ? 'Incluido' : `${soles(a.monto)} · pagado ${soles(a.pagado)}`);
       nodo.querySelector('tbody').replaceChildren(...reservas.map((r) => {
         const fila = document.createElement('tr');
         const celdas = [['Reserva', r.folio], ['Sesión', r.inicio ? `${diaMes(fechaDe(r.inicio))}, ${horaDe(r.inicio)}` : '—'], ['Cliente', texto(r.cliente)], ['Alquiler', monto(r.alquiler)]];

@@ -294,7 +294,7 @@ const principal = { codigo: 'S1', titulo: 'Equipos' };
       const tecnico = this.actor === 'tecnico';
       const cliente = this.actor === 'cliente';
       const delStack = new Set((this.r.equipos ?? []).map((e) => e.id));
-      const conPrecio = (e) => Boolean(e.precio || e.alquiler);
+      const conPrecio = (e) => Boolean(e.precio || e.alquiler || e.de_alquiler);
       // El tecnico solo cambia incluidos: los alquileres que ya hay se ven marcados y fijos; no se le ofrecen nuevos.
       const lista = this.elementos().filter((e) => !(tecnico && conPrecio(e) && !delStack.has(e.id)));
       const nodoCasilla = (e) => {

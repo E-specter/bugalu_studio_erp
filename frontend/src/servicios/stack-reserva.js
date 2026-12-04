@@ -27,8 +27,8 @@ export const claveStack = (id) => `bugalu:reserva-detalle-stack:${id}`;
 export const detalleTipo = (e) => TIPOS_EQUIPO[e.tipo] ?? 'Otro';
 // ALQUILER de una fila: [texto, etiqueta | null]. El tecnico nunca ve importes.
 export function alquilerDe(e, actor) {
-  if (!e.alquiler) return ['Incluido', null];
-  if (actor === 'tecnico') return ['Alquiler', null];
+  if (!e.alquiler && !e.de_alquiler) return ['Incluido', null];
+  if (actor === 'tecnico' || !e.alquiler) return ['Alquiler', null]; // el tecnico recibe `alquiler: null, de_alquiler: true`
   const pagado = e.alquiler.estado_pago === 'pagado' || e.alquiler.pagado === true;
   return [soles(e.alquiler.monto), pagado ? ['PAGADO', 'exito'] : ['PENDIENTE', 'aviso']];
 }
