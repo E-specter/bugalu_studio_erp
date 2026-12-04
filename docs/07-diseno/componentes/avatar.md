@@ -31,8 +31,9 @@ Con foto ([RF-15](../../03-requerimientos/RF-15.md), solo el perfil del profesio
 | Personal interno | `color-fondo-invertido` con iniciales `color-texto-invertido` |
 | Profesional | `color-fondo-destacado`, como el artista: es su cara ante el cliente |
 | Técnico ante el cliente (Ampliada por RF-07 B) | `color-fondo-destacado`, como el profesional, con foto: tarjeta Técnico al [elegir técnico](../pantallas/RF-07-elegir-tecnico.md) (Miniatura) y [ficha del técnico](../pantallas/RF-07-ficha-tecnico.md) (Retrato). En el panel interno sigue siendo Personal interno |
+| Equipo (Ampliada por RF-07 C) | `color-fondo-claro` con las iniciales del nombre del equipo en `color-texto-principal`; con foto, la foto. Solo Miniatura, en E4 FOTO del [inventario](../pantallas/RF-07-inventario.md) |
 
-En el panel interno no hay fotografía ([imagen](../fundamentos/iconografia-imagen.md#imagen-fotográfica), regla 3): las tablas usan Medio con iniciales. Única excepción, la vista previa de la foto que se sube en la [ficha](../pantallas/RF-15-ficha.md) o en la [ficha del técnico](../pantallas/RF-07-ficha-tecnico.md) (Miniatura), como la miniatura de una captura de pago.
+En el panel interno no hay fotografía ([imagen](../fundamentos/iconografia-imagen.md#imagen-fotográfica), regla 3): las tablas usan Medio con iniciales. Única excepción, la vista previa de la foto que se sube en la [ficha](../pantallas/RF-15-ficha.md) en la [ficha del técnico](../pantallas/RF-07-ficha-tecnico.md) o en la ficha de un equipo del [inventario](../pantallas/RF-07-inventario.md) (Miniatura), como la miniatura de una captura de pago.
 
 ## Estados
 
@@ -40,7 +41,7 @@ Estático. Con foto: mientras carga, la caja ya tiene su tamaño (dimensiones ex
 
 ## Tokens
 
-`medida-avatar-sm`, `medida-avatar-md`, `medida-miniatura`, `medida-columna-lateral`, `fuente-tamano-titulo-md`, `fuente-tamano-display`, `borde-grosor-fino`, `borde-radio-ninguno`, `color-borde-fuerte`, `color-fondo-destacado`, `color-fondo-invertido`, `color-texto-principal`, `color-texto-invertido`, `fuente-familia-tecnica`, `fuente-peso-medio`.
+`medida-avatar-sm`, `medida-avatar-md`, `medida-miniatura`, `medida-columna-lateral`, `fuente-tamano-titulo-md`, `fuente-tamano-display`, `borde-grosor-fino`, `borde-radio-ninguno`, `color-borde-fuerte`, `color-fondo-claro`, `color-fondo-destacado`, `color-fondo-invertido`, `color-texto-principal`, `color-texto-invertido`, `fuente-familia-tecnica`, `fuente-peso-medio`.
 
 ## Relaciones
 

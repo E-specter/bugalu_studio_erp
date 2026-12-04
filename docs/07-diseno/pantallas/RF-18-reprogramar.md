@@ -74,6 +74,7 @@ Patrones: [formularios](../patrones/formularios.md#prevención-de-errores) (R2 e
 | R2 | Simulando | "Calculando cómo queda…", `aria-busy`; el Primario sigue bloqueado |
 | R2 | 409 `tramo_no_disponible` | Aviso Error "Alguien reservó ese horario hace un momento. Elige otro." Se quita la elección y se recarga la semana; foco al título de R1 |
 | R2 | 409 `personal_ocupado` (Ampliada por RF-07 B: un técnico que eligió el cliente no está libre) | Aviso Error "{persona}, a quien elegiste, no está libre en ese horario. Elige otro horario para conservarlo." Se quita la elección; foco al título de R1 |
+| R2 | 409 `equipo_no_disponible` (Ampliada por RF-07 C: un equipo del stack no está libre) | Texto de [elegir equipos](RF-07-elegir-equipos.md#ampliación-de-reprogramar) + "Cambiar mi stack"; foco al título de R1 |
 | R2 | 422 `fuera_de_franja` · `anticipacion_insuficiente` · `anticipacion_excesiva` | Textos de [reservar](RF-04-reservar.md#estados) bajo el calendario, sin vista previa |
 | Todo | 409 `reprogramacion_no_permitida` · `limite_reprogramaciones` (al simular o confirmar) | Sin calendario: aviso Información "Ya no puedes reprogramar esta reserva: faltan {h2} h o menos para el inicio." / "… ya usaste los cambios de horario que permite." + "Volver a la reserva" |
 | Envío | Enviando | Primario en Carga "Reprogramando…"; "Volver a la reserva" y el calendario deshabilitados |

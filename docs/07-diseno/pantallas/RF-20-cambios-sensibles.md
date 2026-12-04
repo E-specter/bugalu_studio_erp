@@ -35,6 +35,7 @@ depende_de: [RF-20, RF-02, RF-03, ADR-013, ADR-015, diseno-brief, patron-formula
 | Impuestos | PORCENTAJE DE IGV · porcentaje; LOS PRECIOS INCLUYEN IGV · "Sí" / "No" |
 | Función nueva cobrable (Ampliada por RF-07, [funciones](RF-07-funciones.md)) | NOMBRE · texto; MONTO FIJO, MONTO VARIABLE · importe; UNIDAD · "Por hora" / "Por media hora". ANTES es "—" en todos. Una función no cobrable se crea sin revisión |
 | Adicional del técnico (Ampliada por RF-07 B, [técnicos](RF-07-tecnicos.md#ampliación-etapa-b)) | ADICIONAL · MONTO INICIAL, ADICIONAL · POR 30 MIN · importe; sin adicional, "Sin adicional". `recurso: "tecnico"` |
+| Alquiler del equipo (Ampliada por RF-07 C, [inventario](RF-07-inventario.md#composición)) | ALQUILER · MONTO INICIAL, ALQUILER · POR 30 MIN · importe; sin alquiler, "Incluido". `recurso: "equipo"`; en un equipo nuevo, ANTES es "—" |
 
 Formatos: [formato de datos](../patrones/estructura-app.md#formato-de-datos) (porcentaje "18 %", importe `S/ 120,00`). `anterior` y `nuevo` llegan como texto; la isla solo los formatea.
 

@@ -95,3 +95,4 @@ Ayudas (supuestos de [ADR-009](../../00-proyecto/decisiones/ADR-009-reservas-tar
 - **leader:** destino TARIFAS (`tag`); registrar `<bugalu-tarifas>` en [frontend-islas](../../01-arquitectura/frontend-islas.md).
 - **Ampliada por RF-20:** los cambios de importes, unidad y recargos pasan por la revisión con confirmación escrita, y Lista suma "Impuestos" ([cambios sensibles](RF-20-cambios-sensibles.md#integración-sin-rehacer-las-pantallas)).
 - **Ampliada por RF-07:** T2 pasa a FUNCIONES con la columna COBRO y "Crear función"; vista nueva `/app/tarifas/especialista/nueva`; E2 suma SE COBRA AL CLIENTE; S2 solo lista funciones cobrables ([funciones](RF-07-funciones.md)).
+- **Ampliada por RF-07 C:** la ranura `acciones` de Lista suma "Equipos" (Secundario como enlace) al [inventario](RF-07-inventario.md) (`/app/tarifas/equipos`).

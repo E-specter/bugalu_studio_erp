@@ -50,6 +50,7 @@ Decisión del brief (TAREA-RF15-1): la Captura de pago con dos cambios; la usa l
 
 - **Se sube sola:** la foto tiene su endpoint (`PUT /profesionales/{id}/foto`, `multipart/form-data`, campo `archivo`), así que vive en su propio `<form>`, fuera del de la ficha. Elegir el archivo no sube nada: muestra la vista previa en el [avatar](avatar.md) Miniatura y habilita "Subir foto" (Secundario) del formulario; quitar la elección vuelve a la foto actual.
 - **Con foto guardada:** el avatar la muestra y, debajo, "Cambiar foto" (el control de elegir) y "Quitar foto" (Secundario, `DELETE …/foto`). Sin foto: las iniciales y "Elegir foto".
+- Ampliada por RF-07 C: la misma variante sube la foto de un equipo (`PUT /equipos/{id}/foto`, avatar Miniatura Equipo) en el [inventario](../pantallas/RF-07-inventario.md); textos "Elegir foto del equipo", "Subir foto", "Quitar foto".
 - `accept="image/jpeg,image/png,image/webp"`; tamaño > 2 MB o tipo fuera de `accept` → error del campo con el texto de la pantalla, sin vista previa. El servidor valida por el contenido y manda (413, 422).
 
 ## Estados

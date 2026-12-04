@@ -101,3 +101,5 @@ Sin diferencia (el nuevo cobra igual o más): sin la fila "Crédito a tu favor" 
 2. **dev-backend:** al reprogramar, ¿el backend distingue "sigue libre" (cambiada) de "ya no cabe" (quitada) y lo guarda en el aviso? La spec necesita el motivo para el primer párrafo.
 3. **leader:** ¿se avisa al Administrador cuando una reprogramación quita a un técnico? La spec no le envía nada: la sesión vuelve a [sin técnico](RF-07-sesiones.md) y al contador de AGENDA.
 4. **documentador / dev-backend (etapa B):** `tecnico_reemplazado` necesita su fila en [avisos](../correos/avisos.md) (Cliente, Cuenta, RESERVA, "Párrafo y tabla", Ver mi reserva → detalle, sin evento). El crédito nuevo necesita su `tipo` y etiqueta en [créditos](RF-18-creditos.md) (propuesta: `cambio_tecnico`, "Cambio de técnico", sin devolución salvo que leader diga otra cosa).
+
+**Ampliada por RF-07 C:** los correos del stack al cliente (equipo sustituido, descontado y cuota adicional) están en [correos del stack](RF-07-correos-equipos.md).
