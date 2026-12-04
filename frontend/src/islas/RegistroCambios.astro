@@ -9,7 +9,7 @@ import EstadosIsla from '../componentes/internos/EstadosIsla.astro';
 import EstilosGestion from '../componentes/internos/EstilosGestion.astro';
 
 const principal = { titulo: 'Cambios' };
-const recursos = [['', 'Todos'], ['impuestos', 'Impuestos'], ['servicio', 'Servicios'], ['especialista', 'Especialistas'], ['recargos', 'Recargos'], ['parametros', 'Parámetros'], ['profesional', 'Profesionales']];
+const recursos = [['', 'Todos'], ['impuestos', 'Impuestos'], ['servicio', 'Servicios'], ['especialista', 'Especialistas'], ['recargos', 'Recargos'], ['parametros', 'Parámetros'], ['profesional', 'Profesionales'], ['equipo', 'Equipos']];
 ---
 
 <EstilosGestion />
@@ -71,7 +71,7 @@ const recursos = [['', 'Todos'], ['impuestos', 'Impuestos'], ['servicio', 'Servi
   import { hoyLima, esFecha, sumarDias, fechaDe, horaDe, diaMes, diaMesAnio } from '../servicios/formatos.js';
   import { mostrarAviso, enfocarAviso, quitarError } from '../servicios/formulario.js';
 
-  const RECURSOS = { impuestos: 'IMPUESTOS', servicio: 'SERVICIO', especialista: 'ESPECIALISTA', recargos: 'RECARGOS', parametros: 'PARÁMETROS', profesional: 'PROFESIONAL' };
+  const RECURSOS = { impuestos: 'IMPUESTOS', servicio: 'SERVICIO', especialista: 'ESPECIALISTA', recargos: 'RECARGOS', parametros: 'PARÁMETROS', profesional: 'PROFESIONAL', equipo: 'EQUIPO' };
   const ERROR_RANGO = 'Elige una fecha final igual o posterior a la inicial, con hasta 366 días de diferencia.';
   const DIA_MS = 864e5;
   const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
@@ -172,7 +172,7 @@ const recursos = [['', 'Todos'], ['impuestos', 'Impuestos'], ['servicio', 'Servi
         fecha.dateTime = c.cambiado_en;
         fecha.textContent = cercana ?? absoluta(c.cambiado_en);
         if (cercana) fecha.title = absoluta(c.cambiado_en);
-        const cambio = formatearCambio(c);
+        const cambio = formatearCambio(c, c.recurso);
         fila.querySelector('[data-autor]').textContent = c.autor.nombre;
         fila.querySelector('[data-recurso]').textContent = c.nombre_recurso;
         fila.querySelector('[data-sello] span:last-child').textContent = RECURSOS[c.recurso] ?? String(c.recurso).toUpperCase();

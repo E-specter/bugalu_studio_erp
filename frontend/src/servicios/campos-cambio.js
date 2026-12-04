@@ -36,9 +36,13 @@ export const CAMPOS = {
   tope_horas_sesiones_perdidas: ['TOPE POR SESIONES PERDIDAS', (v) => `${v} h de sala`],
 };
 
-// [etiqueta, valor formateado] de un cambio {campo, anterior, nuevo}.
-export function formatearCambio({ campo, anterior, nuevo }) {
-  const [etiqueta, dar] = CAMPOS[campo] ?? [campo.toUpperCase(), sinFormato];
+// RF-07 C: el alquiler de un equipo (recurso "equipo") usa los mismos campos con otra etiqueta; sin alquiler es "Incluido" (no hay valor anterior en un equipo nuevo).
+const alquiler = (v) => (Number(v) === 0 ? 'Incluido' : soles(v));
+const CAMPOS_DE = { equipo: { monto_fijo: ['ALQUILER · MONTO INICIAL', alquiler], monto_30: ['ALQUILER · POR 30 MIN', alquiler] } };
+
+// [etiqueta, valor formateado] de un cambio {campo, anterior, nuevo}; `recurso` afina la etiqueta.
+export function formatearCambio({ campo, anterior, nuevo }, recurso) {
+  const [etiqueta, dar] = CAMPOS_DE[recurso]?.[campo] ?? CAMPOS[campo] ?? [campo.toUpperCase(), sinFormato];
   // Una creación (función nueva) no tiene valor anterior: ANTES es "—".
   return { etiqueta, anterior: anterior == null ? '—' : dar(anterior), nuevo: dar(nuevo) };
 }

@@ -82,6 +82,12 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
                   <p class="res-ayuda">Deja Cualquiera y el estudio asigna a alguien libre, o elige a quien prefieras: pagas su adicional y queda apartado para tu sesión.</p>
                   <div class="res-bloques" data-grupos-tecnicos></div>
                 </section>
+                <section class="res-quien" data-equipos aria-busy="true">
+                  <h2 id="equipos" class="res-titulo-seccion" tabindex="-1">Equipos</h2>
+                  <p class="res-ayuda">Marca lo que quieres tener listo en la sala. Los incluidos no suman al precio; los de alquiler se suman y quedan apartados para ti.</p>
+                  <div data-avisos-equipos></div>
+                  <div class="res-bloques" data-grupos-equipos><p class="res-ayuda">Cargando equipos…</p></div>
+                </section>
               </>
             )}
             {paso === 'confirmar' && (
@@ -99,6 +105,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
                 </Panel>
                 <Panel codigo="R4" titulo="Condiciones">
                   <div data-condiciones><p class="res-ayuda" aria-busy="true">Cargando…</p></div>
+                  <p class="res-ayuda" data-ayuda-stack hidden>Puedes cambiar tu stack hasta 24 h antes de la sesión.</p>
                   <p class="res-ayuda" data-motivo-condiciones hidden>Necesitamos mostrarte las condiciones antes de continuar.</p>
                 </Panel>
               </>
@@ -190,6 +197,13 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       <div class="res-acciones"><Boton variante="secundario" data-reintentar-tecnicos>Reintentar</Boton></div>
     </Aviso>
   </template>
+  <template data-plantilla="equipo"><Casilla nombre="equipo" valor="" etiqueta=" " detalle=" " /></template>
+  <template data-plantilla="etiqueta-alquiler"><EtiquetaTecnica texto="ALQUILER" /></template>
+  <template data-plantilla="equipos-error">
+    <Aviso variante="error" titulo="No pudimos cargar los equipos. Puedes seguir sin ellos.">
+      <div class="res-acciones"><Boton variante="secundario" data-reintentar-equipos>Reintentar</Boton></div>
+    </Aviso>
+  </template>
   <template data-plantilla="etiqueta-elegido"><EtiquetaTecnica texto="ELEGIDO POR TI" /></template>
   <template data-plantilla="cargando"><Panel titulo="Cargando" cargando /></template>
   <template data-plantilla="catalogo-error">
@@ -256,6 +270,13 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
   bugalu-reserva .res-titulo-seccion { margin: 0; font-family: var(--fuente-familia-tecnica); font-size: var(--fuente-tamano-micro); text-transform: uppercase; color: var(--color-texto-principal); }
   bugalu-reserva .res-tecnicos { display: grid; gap: var(--espacio-3); grid-template-columns: minmax(0, 1fr); }
   bugalu-reserva .res-linea { display: block; }
+  bugalu-reserva .res-equipos { margin: 0; padding: 0; list-style: none; }
+  bugalu-reserva .res-equipos .etiqueta { margin-inline-start: var(--espacio-2); }
+  bugalu-reserva .res-equipos-grupo { display: grid; gap: var(--espacio-2); }
+  @media (min-width: 37.5em) { /* punto-quiebre-tableta */
+    bugalu-reserva .res-equipos-grupo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    bugalu-reserva .res-equipos-grupo legend { grid-column: 1 / -1; }
+  }
   bugalu-reserva .res-linea .etiqueta { display: inline-flex; margin-inline-start: var(--espacio-2); }
   bugalu-reserva .res-lista { display: grid; gap: var(--espacio-3); }
   bugalu-reserva .res-campos { display: grid; gap: var(--espacio-4); }
@@ -298,6 +319,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
   import { listarSalas, crearReserva, obtenerReserva } from '../servicios/reservas.js';
   import { lineaAforo, personas, certificado } from '../servicios/aforo.js';
   import { listarTecnicosDisponibles } from '../servicios/tecnicos-publicos.js';
+  import { listarEquiposDisponibles, detalleEquipoReserva } from '../servicios/equipos.js';
   import { listarServicios, listarEspecialistas, obtenerImpuestos, simular } from '../servicios/catalogo.js';
   import { ErrorApi, obtenerPerfil, actualizarPerfil } from '../servicios/api.js';
   import { ponerAvatar } from '../servicios/avatar.js';
@@ -337,7 +359,9 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
 
   class BugaluReserva extends HTMLElement {
     paso = '';
-    e: any = { esp: [], tec: {} };
+    e: any = { esp: [], tec: {}, eq: [] };
+    eqs: { estado: string; lista: any[] } = { estado: 'cargando', lista: [] }; // GET /equipos/disponibles
+    nombresEq: Record<string, string> = {}; // id de equipo -> nombre, de las listas ya vistas
     tec: Record<string, any> = {}; // por especialista: {estado, lista} de GET /tecnicos/disponibles
     nombres: Record<string, string> = {}; // id de persona -> nombre, de las listas ya vistas
     max: number | null = null;
@@ -416,6 +440,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
         esp: (p.get('esp') ?? '').split(',').filter((x) => id(x)),
         // `tec` = pares id_especialista:id_personal; solo pares con forma valida (un especialista, una persona).
         tec: Object.fromEntries((p.get('tec') ?? '').split(',').map((par) => par.split(':')).filter(([a, b, c]) => id(a ?? null) && id(b ?? null) && c === undefined && a !== '__proto__')),
+        eq: [...new Set((p.get('eq') ?? '').split(',').filter((x) => id(x)))],
         fecha: fecha && esFecha(fecha) ? fecha : null,
         vista: ['semana', 'mes'].includes(vista ?? '') ? vista : null,
         id: id(p.get('id')),
@@ -431,6 +456,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       if (e.esp?.length) p.set('esp', e.esp.join(','));
       const tec = Object.entries(e.tec ?? {}).map(([a, b]) => `${a}:${b}`);
       if (tec.length) p.set('tec', tec.join(','));
+      if (e.eq?.length) p.set('eq', e.eq.join(','));
       if (e.fecha) p.set('fecha', e.fecha);
       if (e.vista) p.set('vista', e.vista);
       if (aviso) p.set('aviso', aviso);
@@ -513,6 +539,8 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
 
     resumen() {
       const e = this.e;
+      const ayudaStack = this.q('[data-ayuda-stack]');
+      if (ayudaStack) ayudaStack.hidden = !e.eq.length;
       const sala = this.salas.find((s) => s.id === e.sala) ?? (e.sala ? null : this.salas[0]);
       const servicio = this.servicios.find((s) => s.id === e.servicio);
       const lineas = this.especialistasMarcados().map((x) => {
@@ -526,6 +554,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
         ['Duración', e.duracion ? dur(e.duracion) : '—', 'horario'],
         ['Servicio', servicio?.nombre ?? '—', 'servicio'],
         ['Especialistas', lineas.length ? lineas : '—', 'servicio'],
+        ['Equipos', { equipos: e.eq.map((id: string) => ({ texto: this.nombresEq[id] ?? 'Equipo elegido', alquiler: Boolean(this.eqs.lista.find((x) => x.id === id)?.precio) })) }, 'servicio'],
       ];
       const precio = (this.sim && this.simEstado === 'ok' ? filasPrecio(this.sim) : this.paso === 'servicio' || this.paso === 'horario' ? [['Total', '—']] : []) as [string, string][];
       filas.push(...precio);
@@ -539,7 +568,18 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
               const dt = document.createElement('dt');
               dt.textContent = etiqueta;
               const dd = document.createElement('dd');
-              if (Array.isArray(valor)) {
+              if (valor?.equipos) {
+                const nombres: string[] = valor.equipos.map((l: any) => l.texto);
+                if (destino.hasAttribute('data-revision') && nombres.length) {
+                  const ul = Object.assign(document.createElement('ul'), { className: 'res-equipos' });
+                  ul.append(...valor.equipos.map((l: any) => {
+                    const li = Object.assign(document.createElement('li'), { textContent: l.texto });
+                    if (l.alquiler) li.append(this.plantilla('etiqueta-alquiler'));
+                    return li;
+                  }));
+                  dd.append(ul);
+                } else dd.textContent = !nombres.length ? 'Ninguno' : nombres.length > 3 ? `${nombres.slice(0, 3).join(', ')} y ${nombres.length - 3} más` : nombres.join(', ');
+              } else if (Array.isArray(valor)) {
                 dd.append(...valor.map((l: any) => {
                   const linea = Object.assign(document.createElement('span'), { className: 'res-linea', textContent: l.texto });
                   if (l.elegido && destino.hasAttribute('data-revision')) linea.append(this.plantilla('etiqueta-elegido'));
@@ -548,7 +588,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
               } else dd.textContent = valor;
               if (cambiar && destino.hasAttribute('data-revision')) {
                 const a = document.createElement('a');
-                a.href = this.url(cambiar) + (etiqueta === 'Especialistas' ? '#quien' : '');
+                a.href = this.url(cambiar) + (etiqueta === 'Especialistas' ? '#quien' : etiqueta === 'Equipos' ? '#equipos' : '');
                 a.textContent = ' Cambiar';
                 const oculto = document.createElement('span');
                 oculto.className = 'visualmente-oculto';
@@ -599,6 +639,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       if (o.closest('[data-reintentar-catalogo]')) return void this.cargarCatalogo();
       const reintento = o.closest<HTMLElement>('[data-reintentar-tecnicos]');
       if (reintento) return void this.cargarTecnicos(reintento.closest<HTMLElement>('[data-grupo]')!.dataset.grupo!);
+      if (o.closest('[data-reintentar-equipos]')) return void this.cargarEquipos();
       if (o.closest('[data-reintentar-precio]')) return void this.calcular();
       if (o.closest('[data-reintentar-condiciones]')) return void this.cargarCondiciones();
       if (o.closest('[data-reintentar-textos]')) return void this.reintentarCuenta();
@@ -625,6 +666,9 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       } else if (o.name === 'especialista') {
         this.e.esp = [...this.q('[data-lista-especialistas]')!.querySelectorAll<HTMLInputElement>('input:checked:not([aria-disabled])')].map((x) => x.value);
         this.sincronizarTecnicos();
+        this.cambioPrecio();
+      } else if (o.name === 'equipo') {
+        this.e.eq = [...this.q('[data-grupos-equipos]')!.querySelectorAll<HTMLInputElement>('input:checked')].map((x) => x.value);
         this.cambioPrecio();
       } else if (o.name.startsWith('tecnico-')) {
         const esp = o.name.slice('tecnico-'.length);
@@ -707,7 +751,9 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
         this.cargarCondiciones();
       }
       this.resumen();
-      await this.sincronizarTecnicos();
+      // Con equipos en la URL se verifican antes de simular; sin ellos la lista carga aparte y no frena el precio.
+      const equipos = this.cargarEquipos();
+      await Promise.all([this.sincronizarTecnicos(), this.e.eq.length ? equipos : null]);
       if (this.e.servicio) this.calcular();
       else this.pintarPrecio('vacio');
       if (this.paso !== 'listo' && this.paso !== 'horario' && !this.q('h1:focus')) this.titulo().focus();
@@ -751,9 +797,106 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
 
     // --- Quién te acompaña (RF-07 etapa B) ---
 
-    cuerpoTecnicos() {
+    cuerpoStack() {
       const tecnicos = Object.entries(this.e.tec).map(([id_especialista, id_personal]) => ({ id_especialista, id_personal }));
-      return tecnicos.length ? { tecnicos } : {};
+      return { ...(tecnicos.length && { tecnicos }), ...(this.e.eq.length && { equipos: this.e.eq }) };
+    }
+
+    // --- Equipos (RF-07 etapa C1) ---
+
+    // Lista libre en el horario; lo elegido que ya no esta se quita de la URL con un aviso (spec elegir-equipos).
+    async cargarEquipos() {
+      const mio = (this.eqs = { estado: 'cargando', lista: [] as any[] });
+      this.pintarEquipos();
+      const { inicio, duracion } = this.e;
+      try {
+        const lista = await listarEquiposDisponibles(this.e.sala ?? this.salas[0]?.id, inicio, sumar(inicio, duracion));
+        if (!Array.isArray(lista)) throw new Error('lista');
+        mio.lista = lista;
+        mio.estado = lista.length ? 'ok' : 'vacio';
+        for (const x of lista) this.nombresEq[x.id] = x.nombre;
+      } catch {
+        mio.estado = 'error';
+      }
+      if (this.eqs !== mio) return;
+      if (mio.estado !== 'error') {
+        const fuera = this.e.eq.filter((id: string) => !mio.lista.some((x) => x.id === id));
+        if (fuera.length) {
+          this.e.eq = this.e.eq.filter((id: string) => !fuera.includes(id));
+          this.guardarUrl();
+          const nombres = fuera.map((id: string) => this.nombresEq[id]).filter(Boolean);
+          this.avisoEquipos(fuera.length === 1 ? `${nombres[0] ?? 'Un equipo'} no está libre en este horario. Lo quitamos de tu stack.` : `${fuera.length} equipos no están libres en este horario. Los quitamos de tu stack${nombres.length ? `: ${nombres.join(', ')}` : ''}.`);
+        }
+      }
+      this.pintarEquipos();
+      this.resumen();
+    }
+    avisoEquipos(mensaje: string, enfocar = false) {
+      const nodo = this.plantilla('aviso-info');
+      const caja = nodo.querySelector<HTMLElement>('.aviso')!;
+      caja.querySelector('.aviso-titulo')!.textContent = mensaje;
+      caja.querySelector('.aviso-accion')?.remove();
+      this.q('[data-avisos-equipos]')?.replaceChildren(nodo);
+      this.q('[data-anuncio]')!.textContent = mensaje;
+      if (enfocar) {
+        caja.tabIndex = -1;
+        caja.focus();
+      }
+    }
+    pintarEquipos() {
+      const seccion = this.q('[data-equipos]');
+      const salida = this.q('[data-grupos-equipos]');
+      if (!seccion || !salida) return;
+      const { estado, lista } = this.eqs;
+      seccion.setAttribute('aria-busy', String(estado === 'cargando'));
+      const texto = (t: string) => Object.assign(document.createElement('p'), { className: 'res-ayuda', textContent: t });
+      if (estado === 'cargando') return void salida.replaceChildren(texto('Cargando equipos…'));
+      if (estado === 'error') return void salida.replaceChildren(this.plantilla('equipos-error'));
+      if (estado === 'vacio') return void salida.replaceChildren(texto('No hay equipos libres para elegir en este horario. Si necesitas algo, cuéntalo en QUÉ NECESITAS al confirmar.'));
+      const porNombre = (a: any, b: any) => a.tipo.localeCompare(b.tipo) || a.nombre.localeCompare(b.nombre, 'es');
+      const grupo = (titulo: string, items: any[]) => {
+        if (!items.length) return null;
+        const campos = document.createElement('fieldset');
+        campos.className = 'res-grupo res-equipos-grupo';
+        campos.append(Object.assign(document.createElement('legend'), { textContent: titulo }));
+        campos.append(...items.sort(porNombre).map((x) => {
+          const nodo = this.plantilla('equipo');
+          const entrada = nodo.querySelector<HTMLInputElement>('input')!;
+          entrada.value = x.id;
+          entrada.checked = this.e.eq.includes(x.id);
+          nodo.querySelector('.casilla-etiqueta')!.textContent = x.nombre;
+          nodo.querySelector('.casilla-detalle')!.textContent = detalleEquipoReserva(x);
+          return nodo;
+        }));
+        return campos;
+      };
+      salida.replaceChildren(...[grupo('Incluidos en tu tarifa', lista.filter((x) => !x.precio)), grupo('Con alquiler', lista.filter((x) => x.precio))].filter((g): g is HTMLFieldSetElement => Boolean(g)));
+    }
+    // `detalles.equipos` llega como [{id, nombre}] (spec) o como ids sueltos (backend C1); `equipo_no_reservable` trae `id_equipo`. El nombre sale de las listas ya vistas.
+    idsEquipos(detalles: any): { id: string; nombre?: string }[] {
+      const bruto: any[] = Array.isArray(detalles?.equipos) ? detalles.equipos : detalles?.id_equipo ? [detalles.id_equipo] : [];
+      return bruto.map((x) => (typeof x === 'string' ? { id: x } : x)).filter((x) => x?.id).map((x) => ({ id: x.id, nombre: x.nombre ?? this.nombresEq[x.id] }));
+    }
+    // 409 equipo_no_disponible al simular (paso 02): los afectados salen del stack. Devuelve true si cambió algo.
+    async equiposCaidos(error: unknown) {
+      if (this.paso !== 'servicio' || !(error instanceof ErrorApi) || error.estado !== 409 || error.codigo !== 'equipo_no_disponible') return false;
+      const caidos = this.idsEquipos(error.detalles).filter((x) => this.e.eq.includes(x.id));
+      if (!caidos.length) return false;
+      this.e.eq = this.e.eq.filter((id: string) => !caidos.some((x) => x.id === id));
+      this.guardarUrl();
+      this.resumen();
+      const nombres = caidos.map((x) => x.nombre).filter(Boolean);
+      this.avisoEquipos(caidos.length === 1 ? `Alguien apartó ${nombres[0] ?? 'un equipo'} para ese horario hace un momento. Lo quitamos de tu stack.` : `Alguien apartó ${caidos.length} equipos para ese horario hace un momento. Los quitamos de tu stack${nombres.length ? `: ${nombres.join(', ')}` : ''}.`, true);
+      this.cargarEquipos();
+      return true;
+    }
+    // 409 equipo_no_disponible / equipo_no_reservable en el paso 04: aviso con salida al paso 02 sin esos ids.
+    equipoNoLibre(error: ErrorApi) {
+      const ids = this.idsEquipos(error.detalles);
+      const nombres = ids.map((x) => x.nombre).filter(Boolean);
+      const quedan = this.e.eq.filter((id: string) => !ids.some((x) => x.id === id));
+      const texto = nombres.length === 1 || !nombres.length ? `${nombres[0] ?? 'Un equipo'} ya no está libre para ese horario. Quítalo o elige otro; lo demás se conserva.` : `${nombres.join(', ')} ya no están libres para ese horario. Quítalos o elige otros; lo demás se conserva.`;
+      return { texto, enlace: { etiqueta: 'Elegir otros equipos', href: `${this.url('servicio', { eq: quedan })}#equipos` } };
     }
     tarifaBase(x: any) {
       return `${Number(x.monto_fijo) ? `${soles(x.monto_fijo)} + ` : ''}${soles(x.monto_variable)} ${UNIDAD[x.unidad] ?? ''}`.trim();
@@ -896,7 +1039,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       const { inicio, duracion, servicio, esp } = this.e;
       try {
         const sala = this.e.sala ?? this.salas[0]?.id;
-        const sim = await simular({ id_sala: sala, id_servicio: servicio, inicio, fin: sumar(inicio, duracion), especialistas: esp, ...this.cuerpoTecnicos() });
+        const sim = await simular({ id_sala: sala, id_servicio: servicio, inicio, fin: sumar(inicio, duracion), especialistas: esp, ...this.cuerpoStack() });
         if (ciclo !== this.ciclo) return;
         this.sim = sim;
         this.pintarPrecio('ok');
@@ -904,7 +1047,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
         if (texto !== this.ultimoAnuncio) this.q('[data-anuncio]')!.textContent = this.ultimoAnuncio = texto;
       } catch (error) {
         if (ciclo !== this.ciclo) return;
-        if (await this.tecnicosCaidos(error)) return void this.calcular();
+        if ((await this.tecnicosCaidos(error)) || (await this.equiposCaidos(error))) return void this.calcular();
         this.sim = null;
         this.pintarPrecio('error', error);
       }
@@ -937,6 +1080,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       let texto = 'Algo salió mal al calcular el precio.';
       let enlace: { etiqueta: string; href: string } | null = null;
       if (codigo === 'tramo_invalido') [texto, enlace] = ['Ese horario ya no es válido. Vuelve a elegirlo.', this.enlaceHorario()];
+      else if (codigo === 'equipo_no_disponible' || codigo === 'equipo_no_reservable') ({ texto, enlace } = this.equipoNoLibre(error as ErrorApi));
       else if (codigo === 'servicio_no_reservable') texto = 'Ese servicio no se reserva en sala. Elige otro.';
       else if (estado === 422) texto = 'No pudimos calcular el precio con estos datos. Revisa tu elección.';
       else if (estado === 503) texto = 'El servicio no responde. Inténtalo en unos minutos.';
@@ -1004,7 +1148,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
           inicio,
           fin: sumar(inicio, duracion),
           especialistas: esp,
-          ...this.cuerpoTecnicos(),
+          ...this.cuerpoStack(),
           ...(detalle && { detalle }),
           version_condiciones: this.condVersion,
         });
@@ -1053,6 +1197,11 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
         this.revisar('servicio');
         const accion = { etiqueta: 'Elegir otro técnico', href: `${this.url('servicio', { tec })}#quien` };
         return this.aviso(codigo === 'personal_ocupado' ? `Alguien eligió a ${persona} para ese horario hace un momento. Elige a otra persona o deja Cualquiera; lo demás se conserva.` : `${persona} ya no hace esa función. Elige a otra persona o deja Cualquiera.`, accion);
+      }
+      if (codigo === 'equipo_no_disponible' || codigo === 'equipo_no_reservable') {
+        this.revisar('servicio');
+        const { texto, enlace } = this.equipoNoLibre(error as ErrorApi);
+        return this.aviso(texto, enlace);
       }
       if (estado === 409 && codigo === 'tramo_no_disponible') {
         this.revisar('horario');

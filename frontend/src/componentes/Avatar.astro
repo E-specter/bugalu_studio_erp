@@ -4,7 +4,7 @@
 interface Props {
   nombre: string;
   tamano?: 'sm' | 'md' | 'miniatura' | 'retrato';
-  rol?: 'cliente' | 'personal' | 'profesional';
+  rol?: 'cliente' | 'personal' | 'profesional' | 'equipo';
   foto?: string;
 }
 const { nombre, tamano = 'md', rol = 'cliente', foto, class: clase } = Astro.props as Props & { class?: string };
@@ -14,7 +14,7 @@ const iniciales = (palabras.length > 1 ? palabras[0][0] + palabras[palabras.leng
 const lado = { sm: 26, md: 38, miniatura: 96, retrato: 344 }[tamano];
 ---
 
-<span class:list={['avatar', `avatar-${tamano}`, rol === 'personal' && 'avatar-personal', clase]} aria-hidden="true">
+<span class:list={['avatar', `avatar-${tamano}`, rol === 'personal' && 'avatar-personal', rol === 'equipo' && 'avatar-equipo', clase]} aria-hidden="true">
   <span class="avatar-iniciales">{iniciales}</span>
   {foto && <img class="avatar-foto" src={foto} alt="" width={lado} height={lado} loading={tamano === 'retrato' ? undefined : 'lazy'} />}
 </span>
@@ -39,6 +39,10 @@ const lado = { sm: 26, md: 38, miniatura: 96, retrato: 344 }[tamano];
   .avatar-personal {
     background: var(--color-fondo-invertido);
     color: var(--color-texto-invertido);
+  }
+  .avatar-equipo {
+    background: var(--color-fondo-claro);
+    color: var(--color-texto-principal);
   }
   .avatar-sm {
     inline-size: var(--medida-avatar-sm);

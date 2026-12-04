@@ -1,0 +1,18 @@
+---
+import LayoutApp from '../../../layouts/LayoutApp.astro';
+import EncabezadoPantalla from '../../../componentes/EncabezadoPantalla.astro';
+import Boton from '../../../componentes/Boton.astro';
+import Equipos from '../../../islas/Equipos.astro';
+---
+
+<LayoutApp titulo="Equipos">
+  <EncabezadoPantalla
+    titulo="Equipos"
+    indice="[A18] CATÁLOGO / EQUIPOS"
+    ruta={[{ etiqueta: 'Inicio', href: '/app/' }, { etiqueta: 'Tarifas', href: '/app/tarifas' }, { etiqueta: 'Equipos' }]}
+    descripcion="El inventario del estudio: qué se ofrece al reservar, qué se alquila y en qué estado está."
+  >
+    <Boton slot="acciones" variante="secundario" href="/app/tarifas/equipo/nuevo">Añadir equipo</Boton>
+  </EncabezadoPantalla>
+  <Equipos vista="lista" />
+</LayoutApp>

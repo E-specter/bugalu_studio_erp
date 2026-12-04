@@ -1,0 +1,26 @@
+---
+// Pieza interna (no es del catalogo): los campos de datos de un equipo (E1 de la ficha y N1 del alta, spec RF-07-inventario). Las salas las llena la isla.
+import Campo from '../Campo.astro';
+import Casilla from '../Casilla.astro';
+import { TIPOS_EQUIPO } from '../../servicios/equipos.js';
+---
+
+<Campo nombre="nombre" etiqueta="Nombre" obligatorio maxlength="120" autocomplete="off" />
+<Campo tipo="selector" nombre="tipo" etiqueta="Tipo" obligatorio>
+  <option value="">Elige el tipo</option>
+  {Object.entries(TIPOS_EQUIPO).map(([valor, texto]) => <option value={valor}>{texto}</option>)}
+</Campo>
+<div class="gestion-fila-campos">
+  <Campo nombre="marca" etiqueta="Marca" maxlength="80" autocomplete="off" />
+  <Campo nombre="modelo" etiqueta="Modelo" maxlength="80" autocomplete="off" />
+</div>
+<Campo nombre="serie" etiqueta="Número de serie" maxlength="80" autocomplete="off" spellcheck="false" />
+<Campo tipo="selector" nombre="ubicacion" etiqueta="Ubicación" obligatorio ayuda="Un equipo móvil se ofrece en cualquier sala.">
+  <option value="">Elige dónde está</option>
+</Campo>
+<div class="gestion-fila-campos">
+  <Campo tipo="date" nombre="fecha_compra" etiqueta="Fecha de compra" />
+  <Campo nombre="precio_compra" etiqueta="Precio de compra (S/)" inputmode="decimal" autocomplete="off" ayuda="Con la fecha y el precio calculamos la reposición si se daña." />
+</div>
+<Casilla nombre="reservable" etiqueta="Reservable" detalle="Se ofrece al reservar" marcada />
+<p class="gestion-ayuda" data-ayuda-reservable>Si no lo marcas, el cliente no lo ve al reservar.</p>

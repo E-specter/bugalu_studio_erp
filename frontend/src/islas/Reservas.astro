@@ -1913,7 +1913,7 @@ const filtros = [
       else if (estado === 409 && codigo === 'nivel_cambiado' && error.detalles?.nivel === 3) this.noPermitida(sinReprogramar('reprogramacion_no_permitida', this.reserva.politica));
       else if (estado === 409 && (codigo === 'reprogramacion_no_permitida' || codigo === 'limite_reprogramaciones')) this.noPermitida(sinReprogramar(codigo, this.reserva.politica));
       else if (ASES && estado === 409 && codigo === 'no_cancelable') this.noPermitida('Tu asesoría ya empezó: ya no se puede reprogramar.');
-      else if (estado === 409 && (codigo === 'tramo_no_disponible' || codigo === 'horario_no_disponible' || (!ASES && codigo === 'personal_ocupado'))) {
+      else if (estado === 409 && (codigo === 'tramo_no_disponible' || codigo === 'horario_no_disponible' || (!ASES && (codigo === 'personal_ocupado' || codigo === 'equipo_no_disponible')))) {
         this.inicioR = null;
         this.vistaR = null;
         this.secuencia++;
@@ -1925,7 +1925,10 @@ const filtros = [
         this.querySelector('bugalu-calendario')?.reiniciar();
         // RF-07 B: el tecnico que eligio el cliente no esta libre en el horario nuevo.
         const persona = error.detalles?.choques?.[0]?.persona ?? 'Tu técnico';
-        mostrarAviso(this, 'error', codigo === 'personal_ocupado' ? `${persona}, a quien elegiste, no está libre en ese horario. Elige otro horario para conservarlo.` : ASES ? 'Alguien agendó ese horario hace un momento. Elige otro.' : 'Alguien reservó ese horario hace un momento. Elige otro.');
+        // RF-07 C: un equipo del stack no esta libre en el horario nuevo (la accion "Cambiar mi stack" llega con C2).
+        const quien = error.detalles?.equipos?.[0]; // [{id, nombre}] o ids sueltos
+        const equipo = quien?.nombre ?? (this.reserva?.equipos ?? []).find((x) => x.id === (quien?.id ?? quien))?.nombre ?? 'Un equipo';
+        mostrarAviso(this, 'error', codigo === 'equipo_no_disponible' ? `${equipo}, de tu stack, no está libre en ese horario. Elige otro horario o quítalo de tu stack antes de reprogramar.` : codigo === 'personal_ocupado' ? `${persona}, a quien elegiste, no está libre en ese horario. Elige otro horario para conservarlo.` : ASES ? 'Alguien agendó ese horario hace un momento. Elige otro.' : 'Alguien reservó ese horario hace un momento. Elige otro.');
         this.enfocar();
       } else if (estado === 409 && (codigo === 'nivel_cambiado' || codigo === 'precio_cambiado') && error.detalles?.precio) {
         // Se cruzó un plazo o cambió una tarifa mientras leía: se repinta con la vista nueva y se pide confirmar otra vez.

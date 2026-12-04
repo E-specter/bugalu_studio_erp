@@ -1,0 +1,16 @@
+---
+// Pieza interna (no es del catalogo): el alquiler de un equipo (E2 de la ficha y N1 del alta, spec RF-07-inventario). Los montos se ocultan con "Incluido".
+import Campo from '../Campo.astro';
+import Casilla from '../Casilla.astro';
+---
+
+<fieldset class="gestion-grupo">
+  <legend>Alquiler</legend>
+  <p class="gestion-ayuda">Incluido: no suma al precio. Con alquiler: se suma al precio de quien lo elija.</p>
+  <Casilla tipo="radio" nombre="alquiler" valor="no" etiqueta="Incluido en la tarifa" marcada />
+  <Casilla tipo="radio" nombre="alquiler" valor="si" etiqueta="Con alquiler" />
+  <div class="gestion-formulario" data-montos hidden>
+    <Campo tipo="number" nombre="monto_fijo" etiqueta="Monto inicial (S/)" obligatorio min="0" max="9999.99" step="0.01" inputmode="decimal" />
+    <Campo tipo="number" nombre="monto_30" etiqueta="Por cada 30 min (S/)" obligatorio min="0" max="9999.99" step="0.01" inputmode="decimal" />
+  </div>
+</fieldset>

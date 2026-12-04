@@ -135,7 +135,7 @@ import BarraAcciones from '../componentes/BarraAcciones.astro';
         return f;
       };
       c1.replaceChildren(...previa.cambios.map((c) => {
-        const f = formatearCambio(c);
+        const f = formatearCambio(c, this.peticion.recurso);
         return tr(th(f.etiqueta), td('Antes', f.anterior, 'tabla-num'), td('Después', f.nuevo, 'tabla-num cs-despues'));
       }));
       // Sin ejemplos (danos) no se pinta la tabla y queda solo el aviso.

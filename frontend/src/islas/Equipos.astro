@@ -1,0 +1,510 @@
+---
+// <bugalu-equipos>: el inventario de equipos del Administrador (spec RF-07-inventario): lista con filtros, alta (N1) y ficha (E1 datos,
+// E2 alquiler con revision sensible `recurso: "equipo"`, E3 estado y E4 foto). El cambio de estado con 428 y las reservas por resolver son de C2.
+import Panel from '../componentes/Panel.astro';
+import Aviso from '../componentes/Aviso.astro';
+import Boton from '../componentes/Boton.astro';
+import Campo from '../componentes/Campo.astro';
+import Casilla from '../componentes/Casilla.astro';
+import Tabla from '../componentes/Tabla.astro';
+import Avatar from '../componentes/Avatar.astro';
+import EtiquetaTecnica from '../componentes/EtiquetaTecnica.astro';
+import CargaArchivos from './CargaArchivos.astro';
+import CambioSensible from './CambioSensible.astro';
+import CamposEquipo from '../componentes/internos/CamposEquipo.astro';
+import CamposAlquiler from '../componentes/internos/CamposAlquiler.astro';
+import EstadosIsla from '../componentes/internos/EstadosIsla.astro';
+import EstilosGestion from '../componentes/internos/EstilosGestion.astro';
+import { TIPOS_EQUIPO } from '../servicios/equipos.js';
+
+interface Props {
+  vista: 'lista' | 'nuevo' | 'equipo';
+}
+const { vista } = Astro.props;
+const principal = { lista: { titulo: 'Equipos' }, nuevo: { codigo: 'N1', titulo: 'Equipo' }, equipo: { codigo: 'E1', titulo: 'Datos' } }[vista];
+const ESTADOS = [['disponible', 'Disponible'], ['en_reparacion', 'En reparación'], ['baja', 'De baja']];
+---
+
+<EstilosGestion />
+
+<!-- Un bloque por estado (estados-sistema): la isla clona el que toca. Sin JS, el noscript oculta la carga y avisa. -->
+<bugalu-equipos class="equipos" data-gestion vista={vista}>
+  <div data-avisos></div>
+  <p class="visualmente-oculto" role="status" data-anuncio></p>
+  <div data-salida><Panel {...principal} cargando /></div>
+  {vista !== 'lista' && <CambioSensible />}
+
+  <EstadosIsla principal={principal} noEncontrada={vista === 'equipo' ? { etiqueta: 'Volver a equipos', href: '/app/tarifas/equipos' } : undefined} />
+
+  <template data-sello="neutra"><EtiquetaTecnica texto=" " /></template>
+  <template data-sello="exito"><EtiquetaTecnica variante="exito" texto=" " /></template>
+  <template data-sello="aviso"><EtiquetaTecnica variante="aviso" texto=" " /></template>
+  <template data-sello="alerta"><EtiquetaTecnica variante="alerta" texto=" " /></template>
+
+  {vista === 'lista' && (
+    <>
+      <template data-estado="vacio">
+        <Panel titulo="Equipos">
+          <p class="gestion-vacio-titulo">Aún no hay equipos en el inventario</p>
+          <p>Añade los equipos de cada sala y los móviles. Los marcados como reservables se ofrecen al reservar.</p>
+          <div class="equipos-accion"><Boton href="/app/tarifas/equipo/nuevo">Añadir equipo</Boton></div>
+        </Panel>
+      </template>
+      <template data-estado="datos">
+        <div class="gestion-principal">
+          <div data-por-resolver hidden><Aviso variante="aviso" titulo=" " accion={{ etiqueta: 'Ver en reparación', href: '/app/tarifas/equipos?estado=en_reparacion' }} /></div>
+          <!-- GET: el filtro vive en la URL y se puede compartir. -->
+          <form novalidate method="get" action="/app/tarifas/equipos" class="gestion-formulario" data-formulario="filtro">
+            <div class="gestion-fila-campos">
+              <Campo tipo="selector" nombre="tipo" etiqueta="Tipo">
+                <option value="">Todos</option>
+                {Object.entries(TIPOS_EQUIPO).map(([valor, texto]) => <option value={valor}>{texto}</option>)}
+              </Campo>
+              <Campo tipo="selector" nombre="ubicacion" etiqueta="Ubicación">
+                <option value="">Todas</option>
+                <option value="movil">Móviles</option>
+              </Campo>
+              <Campo tipo="selector" nombre="estado" etiqueta="Estado">
+                <option value="">Todos</option>
+                {ESTADOS.map(([valor, texto]) => <option value={valor}>{texto}</option>)}
+              </Campo>
+            </div>
+            <div><Boton tipo="submit" variante="secundario" data-envio>Filtrar</Boton></div>
+          </form>
+          <Panel titulo="Equipos" ayuda=" ">
+            <div data-sin-resultados hidden>
+              <p class="gestion-vacio-titulo">No hay equipos con estos filtros.</p>
+              <div class="equipos-accion"><Boton variante="secundario" href="/app/tarifas/equipos">Ver todos</Boton></div>
+            </div>
+            <Tabla titulo="Equipos" columnas={['Equipo', 'Tipo', 'Ubicación', 'Estado', 'Alquiler', 'Reservable', '']} />
+          </Panel>
+        </div>
+      </template>
+      <template data-fila>
+        <tr>
+          <th scope="row"><span class="equipos-nombre" data-nombre></span><span class="equipos-sub" data-sub></span></th>
+          <td data-etiqueta="Tipo" data-tipo></td>
+          <td data-etiqueta="Ubicación" data-ubicacion></td>
+          <td data-etiqueta="Estado" data-estado-celda></td>
+          <td data-etiqueta="Alquiler" data-alquiler></td>
+          <td data-etiqueta="Reservable" data-reservable></td>
+          <td><Boton variante="secundario" href="#" data-editar>Editar<span class="visualmente-oculto" data-objeto></span></Boton></td>
+        </tr>
+      </template>
+    </>
+  )}
+
+  {vista === 'nuevo' && (
+    <template data-estado="datos">
+      <form novalidate method="post" class="gestion-principal" data-formulario="nuevo">
+        <Panel codigo="N1" titulo="Equipo">
+          <div class="gestion-formulario">
+            <CamposEquipo />
+            <CamposAlquiler />
+            <div><Boton tipo="submit" data-envio>Añadir equipo</Boton><p class="gestion-ayuda" data-ayuda-cambio hidden>Con alquiler, te mostraremos el impacto y te pediremos confirmarlo.</p></div>
+          </div>
+        </Panel>
+      </form>
+    </template>
+  )}
+
+  {vista === 'equipo' && (
+    <template data-estado="datos">
+      <div class="gestion-rejilla">
+        <form novalidate method="post" class="gestion-principal" data-formulario="datos">
+          <Panel codigo="E1" titulo="Datos">
+            <div class="gestion-formulario">
+              <CamposEquipo />
+              <div><Boton tipo="submit" data-envio>Guardar equipo</Boton></div>
+            </div>
+          </Panel>
+        </form>
+        <div class="gestion-lateral">
+          <Panel codigo="E3" titulo="Estado" variante="lateral">
+            <form novalidate method="post" class="gestion-formulario" data-formulario="estado">
+              <fieldset class="gestion-grupo">
+                <legend>Estado</legend>
+                <p class="gestion-ayuda">En reparación o de baja, deja de ofrecerse al momento.</p>
+                <Casilla tipo="radio" nombre="estado" valor="disponible" etiqueta="Disponible" />
+                <Casilla tipo="radio" nombre="estado" valor="en_reparacion" etiqueta="En reparación" />
+                <Casilla tipo="radio" nombre="estado" valor="baja" etiqueta="De baja" detalle="Ya no se usa; queda para el historial y los daños" />
+              </fieldset>
+              <p class="gestion-ayuda" data-por-resolver hidden></p>
+              <div><Boton variante="secundario" tipo="submit" data-envio>Cambiar estado</Boton></div>
+            </form>
+          </Panel>
+          <Panel codigo="E2" titulo="Alquiler" variante="lateral">
+            <form novalidate method="post" class="gestion-formulario" data-formulario="alquiler">
+              <CamposAlquiler />
+              <div><Boton variante="secundario" tipo="submit" data-envio>Revisar alquiler</Boton><p class="gestion-ayuda">Te mostraremos el impacto y te pediremos confirmarlo.</p></div>
+            </form>
+          </Panel>
+          <Panel codigo="E4" titulo="Foto" variante="lateral">
+            <form novalidate method="post" class="gestion-formulario" data-formulario="foto">
+              <Avatar nombre=" " tamano="miniatura" rol="equipo" />
+              <CargaArchivos variante="foto" nombre="foto" etiqueta="Foto del equipo" ayuda="JPG, PNG o WebP, hasta 2 MB. Sirve de prueba de su estado si algo se daña." />
+              <div class="equipos-fila-botones">
+                <Boton tipo="submit" variante="secundario" data-envio data-subir-foto hidden>Subir foto</Boton>
+                <Boton variante="secundario" data-envio data-quitar-foto hidden>Quitar foto</Boton>
+              </div>
+              <div data-foto-aviso></div>
+            </form>
+          </Panel>
+        </div>
+      </div>
+    </template>
+  )}
+</bugalu-equipos>
+
+<script>
+  // @ts-nocheck
+  import { IslaGestion } from '../servicios/isla-gestion.js';
+  import { listarEquipos, crearEquipo, guardarEquipo, subirFotoEquipo, quitarFotoEquipo, TIPOS_EQUIPO } from '../servicios/equipos.js';
+  import { listarSalas } from '../servicios/reservas.js';
+  import { FotoPerfil } from '../servicios/foto-perfil.js';
+  import { leerImporte, mostrarImporte, soles, hoyLima } from '../servicios/formatos.js';
+  import { mostrarAviso, enfocarAviso, limpiarAvisos, ponerError, quitarError } from '../servicios/formulario.js';
+
+  const ESTADOS = { disponible: ['exito', 'DISPONIBLE', 'Disponible'], en_reparacion: ['aviso', 'EN REPARACIÓN', 'En reparación'], baja: ['neutra', 'DE BAJA', 'De baja'] };
+  const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  const ERROR_IMPORTE = 'Escribe un importe de 0 o más, con hasta dos decimales, como 120,50.';
+  const MENSAJES = { nombre: 'Escribe el nombre del equipo.', tipo: 'Elige el tipo.', id_sala: 'Elige dónde está.', fecha_compra: 'La fecha de compra no puede ser futura.', precio_compra: ERROR_IMPORTE };
+  const CAMPO_DE = { id_sala: 'ubicacion' }; // campo del contrato -> name del formulario
+  const tieneAlquiler = (a) => Number(a?.monto_fijo) > 0 || Number(a?.monto_30) > 0;
+  // "S/ 30,00 + S/ 10,00 por media hora"; sin monto inicial "S/ 10,00 por media hora"; sin monto por media hora "S/ 30,00"; sin alquiler "Incluido".
+  const alquilerTexto = (a) => (tieneAlquiler(a) ? [Number(a.monto_fijo) > 0 ? soles(a.monto_fijo) : '', Number(a.monto_30) > 0 ? `${soles(a.monto_30)} por media hora` : ''].filter(Boolean).join(' + ') : 'Incluido');
+
+  class BugaluEquipos extends IslaGestion {
+    avisosUrl = { 'equipo-creado': ['Equipo añadido. Sube su foto: sirve de prueba de su estado si algo se daña.'] };
+
+    iniciar() {
+      this.registro = new URLSearchParams(location.search).get('id') ?? '';
+      this.noEncontrada = ['No encontramos este equipo.'];
+      this.addEventListener('change', (e) => {
+        if (e.target.name === 'alquiler') this.alternarAlquiler(e.target.closest('form'));
+        if (e.target.name === 'ubicacion' || e.target.name === 'alquiler') quitarError(e.target);
+      });
+      this.addEventListener('input', (e) => e.target.closest('form')?.dataset.formulario !== 'filtro' && quitarError(e.target));
+      this.addEventListener('click', (e) => {
+        const boton = e.target.closest('button');
+        if (boton?.matches('[data-quitar-foto]') && boton.getAttribute('aria-disabled') !== 'true') this.fotoPerfil.quitarLaFoto(boton);
+      });
+      this.addEventListener('cambio', (e) => e.target.closest('bugalu-carga-archivos') && this.fotoPerfil.alCambiar(e.target.closest('bugalu-carga-archivos')));
+    }
+
+    alEnviar(formulario) {
+      const accion = formulario.dataset.formulario;
+      if (accion === 'filtro') return formulario.submit();
+      if (accion === 'nuevo') this.crear(formulario);
+      else if (accion === 'datos') this.guardarDatos(formulario);
+      else if (accion === 'alquiler') this.revisarAlquiler(formulario);
+      else if (accion === 'estado') this.cambiarEstado(formulario);
+      else if (accion === 'foto') this.fotoPerfil.subirLaFoto(formulario);
+    }
+
+    get fotoPerfil() {
+      return (this._foto ??= new FotoPerfil(this, { mostrado: () => this.cargado.nombre, id: () => this.registro, subir: subirFotoEquipo, quitar: quitarFotoEquipo, propio: false }));
+    }
+
+    sello(tipo, texto) {
+      const nodo = this.querySelector(`template[data-sello="${tipo}"]`).content.cloneNode(true);
+      nodo.querySelector('.etiqueta > span:last-child').textContent = texto;
+      return nodo;
+    }
+
+    alternarAlquiler(formulario) {
+      const con = formulario.elements.alquiler.value === 'si';
+      formulario.querySelector('[data-montos]').hidden = !con;
+      const ayuda = formulario.querySelector('[data-ayuda-cambio]');
+      if (ayuda) ayuda.hidden = !con;
+    }
+
+    // Las salas llenan los selectores de ubicacion; sin ellas la vista falla con Reintentar (no hay donde ubicar un equipo).
+    async salas() {
+      return (this._salas = await listarSalas());
+    }
+    nombreSala(salas, id) {
+      return salas.find((s) => s.id === id)?.nombre ?? 'Sala';
+    }
+    llenarUbicaciones(selector, salas, movil) {
+      selector.append(...salas.map((s) => new Option(s.nombre, s.id)));
+      if (movil) selector.append(new Option(movil, 'movil'));
+    }
+
+    // --- Lista ---
+
+    // Los filtros salen de la URL; lo desconocido se ignora y se avisa.
+    filtros(salas) {
+      const p = new URLSearchParams(location.search);
+      let invalido = false;
+      const leer = (clave, valido) => {
+        const v = p.get(clave);
+        if (!v) return '';
+        if (valido(v)) return v;
+        invalido = true;
+        return '';
+      };
+      return {
+        tipo: leer('tipo', (v) => Object.hasOwn(TIPOS_EQUIPO, v)),
+        ubicacion: leer('ubicacion', (v) => v === 'movil' || salas.some((s) => s.id === v)),
+        estado: leer('estado', (v) => Object.hasOwn(ESTADOS, v)),
+        invalido,
+      };
+    }
+
+    async lista() {
+      const [equipos, salas] = await Promise.all([listarEquipos(), this.salas()]);
+      if (!Array.isArray(equipos)) throw new Error('respuesta_inesperada');
+      if (!equipos.length) {
+        this.mostrar('vacio');
+        return 'Aún no hay equipos en el inventario';
+      }
+      const f = this.filtros(salas);
+      if (f.invalido) mostrarAviso(this, 'informacion', 'El enlace traía un filtro no válido. Te mostramos todos los equipos.');
+      this.mostrar('datos');
+      this.llenarUbicaciones(this.querySelector('[name="ubicacion"]'), salas);
+      for (const n of ['tipo', 'ubicacion', 'estado']) this.querySelector(`[name="${n}"]`).value = f[n];
+      const sinResolver = equipos.filter((e) => e.estado !== 'disponible' && e.reservas_por_resolver > 0).length;
+      const aviso = this.querySelector('[data-por-resolver]');
+      aviso.hidden = sinResolver === 0;
+      if (sinResolver) aviso.querySelector('.aviso-titulo').textContent = `${sinResolver === 1 ? '1 equipo no disponible sigue' : `${sinResolver} equipos no disponibles siguen`} en reservas futuras. Resuélvelas para avisar a los clientes.`;
+      const visibles = equipos
+        .filter((e) => (!f.tipo || e.tipo === f.tipo) && (!f.estado || e.estado === f.estado) && (!f.ubicacion || (f.ubicacion === 'movil' ? e.id_sala == null : e.id_sala === f.ubicacion)))
+        .sort((a, b) => a.tipo.localeCompare(b.tipo) || a.nombre.localeCompare(b.nombre, 'es'));
+      const total = visibles.length === equipos.length ? plural(equipos.length, 'equipo', 'equipos') : `${visibles.length} de ${plural(equipos.length, 'equipo', 'equipos')}`;
+      this.querySelector('.panel-ayuda').textContent = total;
+      const tabla = this.querySelector('.tabla');
+      this.querySelector('[data-sin-resultados]').hidden = visibles.length > 0;
+      tabla.hidden = visibles.length === 0;
+      const modelo = this.querySelector('template[data-fila]');
+      tabla.querySelector('tbody').replaceChildren(...visibles.map((e) => {
+        const fila = modelo.content.cloneNode(true).firstElementChild;
+        fila.querySelector('[data-nombre]').textContent = e.nombre;
+        fila.querySelector('[data-sub]').textContent = [e.marca, e.modelo].filter(Boolean).join(' ');
+        fila.querySelector('[data-tipo]').textContent = TIPOS_EQUIPO[e.tipo] ?? e.tipo;
+        const ubicacion = fila.querySelector('[data-ubicacion]');
+        if (e.id_sala == null) ubicacion.append(this.sello('neutra', 'MÓVIL'), Object.assign(document.createElement('span'), { className: 'visualmente-oculto', textContent: ' va a cualquier sala' }));
+        else ubicacion.textContent = this.nombreSala(salas, e.id_sala);
+        const [tono, texto] = ESTADOS[e.estado] ?? ['neutra', String(e.estado).toUpperCase()];
+        const celda = fila.querySelector('[data-estado-celda]');
+        celda.append(this.sello(tono, texto));
+        if (e.estado !== 'disponible' && e.reservas_por_resolver > 0) celda.append(' ', this.sello('alerta', 'POR RESOLVER'), ` ${plural(e.reservas_por_resolver, 'reserva', 'reservas')}`);
+        fila.querySelector('[data-alquiler]').textContent = alquilerTexto(e.alquiler);
+        fila.querySelector('[data-reservable]').textContent = e.reservable ? 'Sí' : 'No (solo inventario)';
+        fila.querySelector('[data-editar]').href = `/app/tarifas/equipo?id=${encodeURIComponent(e.id)}`;
+        fila.querySelector('[data-objeto]').textContent = ` ${e.nombre}`;
+        return fila;
+      }));
+      return total;
+    }
+
+    // --- Alta ---
+
+    async nuevo() {
+      const salas = await this.salas();
+      this.mostrar('datos');
+      this.llenarUbicaciones(this.querySelector('[name="ubicacion"]'), salas, 'Móvil: va a cualquier sala');
+      return 'Añadir equipo';
+    }
+
+    // Lee y valida los datos (E1/N1); devuelve {cuerpo, errores}.
+    leerDatos(formulario) {
+      const campo = (n) => formulario.elements[n];
+      const texto = (n) => campo(n).value.trim();
+      const errores = [];
+      const falla = (n, campoApi, texto) => errores.push({ entrada: campo(n), mensaje: MENSAJES[campoApi], texto });
+      for (const c of formulario.querySelectorAll('input, select')) quitarError(c);
+      if (!texto('nombre')) falla('nombre', 'nombre', 'Nombre');
+      if (!campo('tipo').value) falla('tipo', 'tipo', 'Tipo');
+      if (!campo('ubicacion').value) falla('ubicacion', 'id_sala', 'Ubicación');
+      if (campo('fecha_compra').value > hoyLima()) falla('fecha_compra', 'fecha_compra', 'Fecha de compra');
+      const precio = texto('precio_compra') ? leerImporte(texto('precio_compra')) : null;
+      if (texto('precio_compra') && precio === null) falla('precio_compra', 'precio_compra', 'Precio de compra');
+      const cuerpo = {
+        nombre: texto('nombre'),
+        tipo: campo('tipo').value,
+        marca: texto('marca') || null,
+        modelo: texto('modelo') || null,
+        serie: texto('serie') || null,
+        id_sala: campo('ubicacion').value === 'movil' ? null : campo('ubicacion').value,
+        fecha_compra: campo('fecha_compra').value || null,
+        precio_compra: precio,
+        reservable: campo('reservable').checked,
+      };
+      return { cuerpo, errores };
+    }
+
+    // Montos de E2/N1: {monto_fijo, monto_30} en texto, o ceros con Incluido; errores con el texto de tarifas.
+    leerAlquiler(formulario) {
+      const campos = [formulario.elements.monto_fijo, formulario.elements.monto_30];
+      campos.forEach(quitarError);
+      if (formulario.elements.alquiler.value !== 'si') return { alquiler: { monto_fijo: '0.00', monto_30: '0.00' }, con: false, errores: [] };
+      const [fijo, variable] = campos;
+      const errores = campos.filter((c) => leerImporte(c.value) === null).map((entrada) => ({ entrada, mensaje: c0(entrada, fijo), texto: entrada === fijo ? 'Monto inicial' : 'Por cada 30 min' }));
+      if (errores.length) return { errores };
+      if (Number(fijo.value) === 0 && Number(variable.value) === 0) return { errores: [{ entrada: fijo, mensaje: 'Si no se alquila, elige Incluido en la tarifa.', texto: 'Monto inicial' }] };
+      return { alquiler: { monto_fijo: leerImporte(fijo.value), monto_30: leerImporte(variable.value) }, con: true, errores: [] };
+    }
+
+    crear(formulario) {
+      if (this.ocupado) return;
+      limpiarAvisos(this);
+      const { cuerpo, errores } = this.leerDatos(formulario);
+      const a = this.leerAlquiler(formulario);
+      if (!this.validar([...errores, ...a.errores])) return;
+      const irA = (e) => location.assign(e?.id ? `/app/tarifas/equipo?id=${encodeURIComponent(e.id)}&aviso=equipo-creado` : '/app/tarifas/equipos');
+      // Con alquiler, revision sensible sin recurso previo (ANTES "—"); si no, un paso. Red de seguridad: un 428 del POST abre la misma revision.
+      const peticion = { recurso: 'equipo', cambios: { ...cuerpo, ...a.alquiler } };
+      this.ctx = { formulario, peticion, exito: (resultado) => irA(resultado) };
+      if (a.con) return this.revisar(this.ctx);
+      this.enviar(formulario.querySelector('[data-envio]'), 'Guardando…', () => crearEquipo(cuerpo), irA, true);
+    }
+
+    // --- Ficha ---
+
+    async equipo() {
+      const [equipos, salas] = await Promise.all([listarEquipos(), this.salas()]);
+      const e = Array.isArray(equipos) ? equipos.find((x) => x.id === this.registro) : null;
+      if (!e) return this.mostrar('no-encontrada');
+      this.cargado = e;
+      this.mostrar('datos');
+      const datos = this.querySelector('[data-formulario="datos"]');
+      this.llenarUbicaciones(datos.elements.ubicacion, salas, 'Móvil: va a cualquier sala');
+      const campo = (n) => datos.elements[n];
+      campo('nombre').value = e.nombre;
+      campo('tipo').value = e.tipo;
+      campo('marca').value = e.marca ?? '';
+      campo('modelo').value = e.modelo ?? '';
+      campo('serie').value = e.serie ?? '';
+      campo('ubicacion').value = e.id_sala == null ? 'movil' : e.id_sala;
+      campo('fecha_compra').value = e.fecha_compra ?? '';
+      campo('precio_compra').value = e.precio_compra == null ? '' : mostrarImporte(e.precio_compra);
+      campo('reservable').checked = Boolean(e.reservable);
+      datos.querySelector('[data-ayuda-reservable]').textContent = e.reservable ? 'Si desmarcas, las reservas que ya lo llevan lo conservan.' : 'Si no lo marcas, el cliente no lo ve al reservar.';
+      const alquiler = this.querySelector('[data-formulario="alquiler"]');
+      const con = tieneAlquiler(e.alquiler);
+      alquiler.elements.alquiler.value = con ? 'si' : 'no';
+      alquiler.elements.monto_fijo.value = con ? e.alquiler.monto_fijo : '';
+      alquiler.elements.monto_30.value = con ? e.alquiler.monto_30 : '';
+      this.alternarAlquiler(alquiler);
+      const estado = this.querySelector('[data-formulario="estado"]');
+      estado.elements.estado.value = e.estado;
+      const pendientes = estado.querySelector('[data-por-resolver]');
+      pendientes.hidden = !(e.estado !== 'disponible' && e.reservas_por_resolver > 0);
+      pendientes.textContent = `Sigue en ${plural(e.reservas_por_resolver, 'reserva futura', 'reservas futuras')} sin resolver.`;
+      this.fotoPerfil.pintar(e);
+      const ubicacion = e.id_sala == null ? 'Móvil' : this.nombreSala(salas, e.id_sala);
+      this.encabezado(`${TIPOS_EQUIPO[e.tipo] ?? e.tipo} · ${ubicacion}`, e.nombre);
+      const titulo = document.querySelector('.encabezado-titulo');
+      if (titulo) titulo.textContent = `Equipo ${e.nombre}`;
+      return `Equipo ${e.nombre}`;
+    }
+
+    guardarDatos(formulario) {
+      if (this.ocupado) return;
+      limpiarAvisos(this);
+      const { cuerpo, errores } = this.leerDatos(formulario);
+      if (!this.validar(errores)) return;
+      this.ctx = null;
+      this.enviar(formulario.querySelector('[data-envio]'), 'Guardando…', () => guardarEquipo(this.registro, cuerpo), async () => {
+        await this.cargar();
+        enfocarAviso(mostrarAviso(this, 'exito', 'Equipo guardado.'));
+      });
+    }
+
+    revisarAlquiler(formulario) {
+      if (this.ocupado) return;
+      limpiarAvisos(this);
+      const a = this.leerAlquiler(formulario);
+      if (!this.validar(a.errores)) return;
+      const actual = this.cargado.alquiler;
+      if (Number(actual?.monto_fijo ?? 0) === Number(a.alquiler.monto_fijo) && Number(actual?.monto_30 ?? 0) === Number(a.alquiler.monto_30)) {
+        return enfocarAviso(mostrarAviso(this, 'informacion', 'Ya tiene ese alquiler. No hay nada que cambiar.'));
+      }
+      const nombre = this.cargado.nombre;
+      this.ctx = { formulario, peticion: { recurso: 'equipo', id_recurso: this.registro, cambios: a.alquiler }, exito: async () => {
+        await this.cargar();
+        enfocarAviso(mostrarAviso(this, 'exito', `Alquiler de ${nombre} guardado.`, 'Rige para las reservas nuevas; las ya hechas conservan su precio.', { enlace: { texto: 'Ver en el registro de cambios', href: '/app/cambios?recurso=equipo' } }));
+      } };
+      this.revisar(this.ctx);
+    }
+
+    cambiarEstado(formulario) {
+      if (this.ocupado) return;
+      limpiarAvisos(this);
+      const estado = formulario.elements.estado.value;
+      if (estado === this.cargado.estado) return enfocarAviso(mostrarAviso(this, 'informacion', 'Ya está en ese estado. No hay nada que cambiar.'));
+      this.ctx = null;
+      const nombre = this.cargado.nombre;
+      this.enviar(formulario.querySelector('[data-envio]'), 'Cambiando…', () => guardarEquipo(this.registro, { estado }), async () => {
+        await this.cargar();
+        enfocarAviso(mostrarAviso(this, 'exito', `${nombre} pasó a ${ESTADOS[estado][2].toLowerCase()}.`));
+      });
+    }
+
+    // Red de seguridad y errores propios; true = ya tratado.
+    errorEnvio(error) {
+      const { estado, codigo } = error;
+      if (this.ctx && estado === 428 && codigo === 'confirmacion_requerida') return this.revisar(this.ctx), true;
+      if (estado === 413 || (estado === 422 && codigo === 'formato_no_admitido')) return this.fotoPerfil.error(error), true;
+      if (estado === 404 && this.registro) return this.sustituir('no-encontrada'), true;
+      if (estado === 428 && codigo === 'confirmacion_requerida') {
+        // El cambio de estado con reservas futuras pide confirmarlas una a una: llega en C2.
+        enfocarAviso(mostrarAviso(this, 'aviso', 'Este equipo sigue en reservas futuras', 'Para cambiar su estado hay que resolverlas antes. Esa confirmación aún no está disponible aquí.'));
+        return true;
+      }
+      if (estado === 409 && codigo === 'equipo_duplicado') {
+        const serie = this.querySelector('[name="serie"]');
+        if (serie) this.validar([{ entrada: serie, mensaje: 'Ya hay un equipo con ese número de serie.', texto: 'Número de serie' }]);
+        return true;
+      }
+      if (estado === 422 && codigo === 'datos_invalidos') {
+        const api = String(error.detalles?.campo ?? '');
+        const entrada = this.querySelector(`[name="${CAMPO_DE[api] ?? api}"]`);
+        if (entrada && MENSAJES[api]) return this.validar([{ entrada, mensaje: MENSAJES[api], texto: this.etiqueta(entrada) }]), true;
+        enfocarAviso(mostrarAviso(this, 'error', 'Revisa los datos del equipo', 'Alguno no es válido.'));
+        return true;
+      }
+      return false;
+    }
+  }
+
+  // Mensaje de un monto de alquiler segun el campo.
+  function c0(entrada, fijo) {
+    return entrada.value.trim() === '' ? (entrada === fijo ? 'Escribe el monto inicial.' : 'Escribe el monto por cada 30 min.') : ERROR_IMPORTE;
+  }
+
+  if (!customElements.get('bugalu-equipos')) customElements.define('bugalu-equipos', BugaluEquipos);
+</script>
+
+<style>
+  .equipos {
+    display: block;
+  }
+  .equipos :global([data-avisos]:not(:empty)) {
+    margin-block-end: var(--espacio-4);
+  }
+  .equipos-accion {
+    margin-block-start: var(--espacio-4);
+  }
+  .equipos-nombre,
+  .equipos-sub {
+    display: block;
+  }
+  .equipos-sub {
+    color: var(--color-texto-secundario);
+    font-size: var(--fuente-tamano-pequeno);
+  }
+  .equipos :global(td[data-tipo]),
+  .equipos :global(td .boton) {
+    white-space: nowrap;
+  }
+  .equipos-fila-botones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+  }
+  .equipos :global([data-foto-aviso]:empty) {
+    display: none;
+  }
+</style>

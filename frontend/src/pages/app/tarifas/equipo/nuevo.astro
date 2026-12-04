@@ -1,0 +1,15 @@
+---
+import LayoutApp from '../../../../layouts/LayoutApp.astro';
+import EncabezadoPantalla from '../../../../componentes/EncabezadoPantalla.astro';
+import Equipos from '../../../../islas/Equipos.astro';
+---
+
+<LayoutApp titulo="Añadir equipo">
+  <EncabezadoPantalla
+    titulo="Añadir equipo"
+    indice="[A18] CATÁLOGO / EQUIPOS"
+    ruta={[{ etiqueta: 'Inicio', href: '/app/' }, { etiqueta: 'Tarifas', href: '/app/tarifas' }, { etiqueta: 'Equipos', href: '/app/tarifas/equipos' }, { etiqueta: 'Nuevo' }]}
+    descripcion="Sus datos, dónde está y si se alquila."
+  />
+  <Equipos vista="nuevo" />
+</LayoutApp>

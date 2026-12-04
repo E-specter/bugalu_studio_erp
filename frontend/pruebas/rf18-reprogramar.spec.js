@@ -194,9 +194,12 @@ test.describe('reprogramar', () => {
     // RF-07 B: el tecnico elegido por el cliente no esta libre.
     ['simular', 'personal_ocupado', 'Ana Torres, a quien elegiste, no está libre en ese horario. Elige otro horario para conservarlo.'],
     ['confirmar', 'personal_ocupado', 'Ana Torres, a quien elegiste, no está libre en ese horario. Elige otro horario para conservarlo.'],
+    // RF-07 C: un equipo del stack no esta libre.
+    ['simular', 'equipo_no_disponible', 'Shure SM7B, de tu stack, no está libre en ese horario. Elige otro horario o quítalo de tu stack antes de reprogramar.'],
+    ['confirmar', 'equipo_no_disponible', 'Shure SM7B, de tu stack, no está libre en ese horario. Elige otro horario o quítalo de tu stack antes de reprogramar.'],
   ]) {
     test(`409 ${codigo} al ${donde}: quita la elección, recarga la semana y enfoca R1`, async ({ page }) => {
-      const choque = (r) => r.fulfill(json(409, { error: { codigo, mensaje: 'x', detalles: { choques: [{ id_personal: 'p1', persona: 'Ana Torres' }] } } }));
+      const choque = (r) => r.fulfill(json(409, { error: { codigo, mensaje: 'x', detalles: { choques: [{ id_personal: 'p1', persona: 'Ana Torres' }], equipos: [{ id: 'q1', nombre: 'Shure SM7B' }] } } }));
       const { semanas } = await montar(page, donde === 'simular' ? { simula: choque } : { confirma: choque });
       await page.goto(RUTA);
       await libre(page).click();
