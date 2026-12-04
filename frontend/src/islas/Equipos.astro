@@ -41,6 +41,23 @@ const ESTADOS = [['disponible', 'Disponible'], ['en_reparacion', 'En reparación
   <template data-sello="aviso"><EtiquetaTecnica variante="aviso" texto=" " /></template>
   <template data-sello="alerta"><EtiquetaTecnica variante="alerta" texto=" " /></template>
 
+  <!-- RF-07 C2: CONFIRMAR CAMBIO DE ESTADO (428 con `detalles.reservas`), como el reemplazo de técnicos. -->
+  {vista === 'equipo' && (
+    <template data-plantilla="confirmar-estado">
+      <section class="equipos-confirmar" aria-labelledby="confirmar-estado-titulo">
+        <h2 id="confirmar-estado-titulo" class="equipos-confirmar-titulo" tabindex="-1">CONFIRMAR CAMBIO DE ESTADO</h2>
+        <form novalidate method="post" class="gestion-formulario" data-formulario="confirmar-estado">
+          <Tabla titulo="Reservas futuras que lo llevan" columnas={['Reserva', 'Sesión', 'Cliente', 'Alquiler']} variante="compacta" numericas={[3]} />
+          <p class="gestion-ayuda" data-consecuencias></p>
+          <div class="equipos-fila-botones">
+            <Boton variante="secundario" data-envio data-volver-estado>Volver</Boton>
+            <Boton variante="peligro" tipo="submit" data-envio data-pasar-estado>Pasar a estado</Boton>
+          </div>
+        </form>
+      </section>
+    </template>
+  )}
+
   {vista === 'lista' && (
     <>
       <template data-estado="vacio">
@@ -121,6 +138,7 @@ const ESTADOS = [['disponible', 'Disponible'], ['en_reparacion', 'En reparación
         </form>
         <div class="gestion-lateral">
           <Panel codigo="E3" titulo="Estado" variante="lateral">
+            <div data-estado-confirmacion hidden></div>
             <form novalidate method="post" class="gestion-formulario" data-formulario="estado">
               <fieldset class="gestion-grupo">
                 <legend>Estado</legend>
@@ -162,7 +180,7 @@ const ESTADOS = [['disponible', 'Disponible'], ['en_reparacion', 'En reparación
   import { listarEquipos, crearEquipo, guardarEquipo, subirFotoEquipo, quitarFotoEquipo, TIPOS_EQUIPO } from '../servicios/equipos.js';
   import { listarSalas } from '../servicios/reservas.js';
   import { FotoPerfil } from '../servicios/foto-perfil.js';
-  import { leerImporte, mostrarImporte, soles, hoyLima } from '../servicios/formatos.js';
+  import { leerImporte, mostrarImporte, soles, hoyLima, diaMes, fechaDe, horaDe } from '../servicios/formatos.js';
   import { mostrarAviso, enfocarAviso, limpiarAvisos, ponerError, quitarError } from '../servicios/formulario.js';
 
   const ESTADOS = { disponible: ['exito', 'DISPONIBLE', 'Disponible'], en_reparacion: ['aviso', 'EN REPARACIÓN', 'En reparación'], baja: ['neutra', 'DE BAJA', 'De baja'] };
@@ -190,6 +208,7 @@ const ESTADOS = [['disponible', 'Disponible'], ['en_reparacion', 'En reparación
       this.addEventListener('click', (e) => {
         const boton = e.target.closest('button');
         if (boton?.matches('[data-quitar-foto]') && boton.getAttribute('aria-disabled') !== 'true') this.fotoPerfil.quitarLaFoto(boton);
+        if (boton?.matches('[data-volver-estado]') && !this.ocupado) this.cerrarConfirmacionEstado();
       });
       this.addEventListener('cambio', (e) => e.target.closest('bugalu-carga-archivos') && this.fotoPerfil.alCambiar(e.target.closest('bugalu-carga-archivos')));
     }
@@ -201,6 +220,7 @@ const ESTADOS = [['disponible', 'Disponible'], ['en_reparacion', 'En reparación
       else if (accion === 'datos') this.guardarDatos(formulario);
       else if (accion === 'alquiler') this.revisarAlquiler(formulario);
       else if (accion === 'estado') this.cambiarEstado(formulario);
+      else if (accion === 'confirmar-estado') this.pasarEstado(formulario);
       else if (accion === 'foto') this.fotoPerfil.subirLaFoto(formulario);
     }
 
@@ -438,11 +458,74 @@ const ESTADOS = [['disponible', 'Disponible'], ['en_reparacion', 'En reparación
       const estado = formulario.elements.estado.value;
       if (estado === this.cargado.estado) return enfocarAviso(mostrarAviso(this, 'informacion', 'Ya está en ese estado. No hay nada que cambiar.'));
       this.ctx = null;
+      this.estadoPedido = estado;
+      this.enviar(formulario.querySelector('[data-envio]'), 'Cambiando…', () => guardarEquipo(this.registro, { estado }), () => this.estadoCambiado(estado));
+    }
+
+    async estadoCambiado(estado) {
       const nombre = this.cargado.nombre;
-      this.enviar(formulario.querySelector('[data-envio]'), 'Cambiando…', () => guardarEquipo(this.registro, { estado }), async () => {
-        await this.cargar();
-        enfocarAviso(mostrarAviso(this, 'exito', `${nombre} pasó a ${ESTADOS[estado][2].toLowerCase()}.`));
-      });
+      this.estadoPedido = null;
+      this.cerrarConfirmacionEstado(false);
+      await this.cargar();
+      // "Resolver en {folio}": una por reserva que lo lleva (de la respuesta del PATCH o del 428 que se confirmó).
+      const reservas = estado === 'disponible' ? [] : (this.reservasEstado ?? []).filter((x) => x?.id);
+      this.reservasEstado = null;
+      const aviso = mostrarAviso(this, 'exito', `${nombre} pasó a ${ESTADOS[estado][2].toLowerCase()}.`);
+      if (reservas.length) {
+        const lista = document.createElement('ul');
+        for (const x of reservas) {
+          const enlace = Object.assign(document.createElement('a'), { href: `/app/reservas/stack?id=${encodeURIComponent(x.id)}#no-disponibles`, textContent: `Resolver en ${x.folio}` });
+          const item = document.createElement('li');
+          item.append(enlace);
+          lista.append(item);
+        }
+        aviso.querySelector('.aviso-cuerpo').append(lista);
+      }
+      enfocarAviso(aviso);
+    }
+
+    // CONFIRMAR CAMBIO DE ESTADO: el pie de E3 se sustituye por el panel; `detalles.reservas` = [{id, folio, inicio, cliente, alquiler}].
+    abrirConfirmacionEstado(detalles) {
+      const reservas = Array.isArray(detalles?.reservas) ? detalles.reservas : [];
+      this.reservasEstado = reservas;
+      const nodo = this.querySelector('template[data-plantilla="confirmar-estado"]').content.cloneNode(true);
+      const texto = (v) => (v && typeof v === 'object' ? v.nombre_artistico || v.nombre : v) ?? '—';
+      const monto = (a) => (a == null ? 'Incluido' : soles(typeof a === 'object' ? a.monto : a));
+      nodo.querySelector('tbody').replaceChildren(...reservas.map((r) => {
+        const fila = document.createElement('tr');
+        const celdas = [['Reserva', r.folio], ['Sesión', r.inicio ? `${diaMes(fechaDe(r.inicio))}, ${horaDe(r.inicio)}` : '—'], ['Cliente', texto(r.cliente)], ['Alquiler', monto(r.alquiler)]];
+        celdas.forEach(([etiqueta, valor], i) => {
+          const c = Object.assign(document.createElement(i ? 'td' : 'th'), { textContent: valor });
+          if (!i) c.scope = 'row';
+          else c.dataset.etiqueta = etiqueta;
+          if (i === 3) c.className = 'tabla-num';
+          fila.append(c);
+        });
+        return fila;
+      }));
+      const destino = ESTADOS[this.estadoPedido][2].toLowerCase();
+      nodo.querySelector('[data-consecuencias]').textContent = 'Seguirá en esas reservas, marcado como no disponible, hasta que lo resuelvas en cada una: sustituirlo o quitarlo. No se ofrecerá a nadie más.';
+      nodo.querySelector('[data-pasar-estado]').textContent = `Pasar a ${destino}`;
+      const caja = this.querySelector('[data-estado-confirmacion]');
+      caja.replaceChildren(nodo);
+      caja.hidden = false;
+      this.querySelector('[data-formulario="estado"]').hidden = true;
+      caja.querySelector('#confirmar-estado-titulo').focus();
+      this.querySelector('[data-anuncio]').textContent = `${plural(reservas.length, 'reserva futura lo lleva', 'reservas futuras lo llevan')}. Confirma para pasarlo a ${destino}.`;
+    }
+
+    cerrarConfirmacionEstado(enfocar = true) {
+      const caja = this.querySelector('[data-estado-confirmacion]');
+      if (!caja || caja.hidden) return;
+      caja.hidden = true;
+      caja.replaceChildren();
+      this.querySelector('[data-formulario="estado"]').hidden = false;
+      if (enfocar) this.querySelector('[data-formulario="estado"] [data-envio]').focus();
+    }
+
+    pasarEstado(formulario) {
+      const estado = this.estadoPedido;
+      this.enviar(formulario.querySelector('[data-pasar-estado]'), `Pasando a ${ESTADOS[estado][2].toLowerCase()}…`, () => guardarEquipo(this.registro, { estado, confirmar_estado: true }), () => this.estadoCambiado(estado));
     }
 
     // Red de seguridad y errores propios; true = ya tratado.
@@ -451,6 +534,7 @@ const ESTADOS = [['disponible', 'Disponible'], ['en_reparacion', 'En reparación
       if (this.ctx && estado === 428 && codigo === 'confirmacion_requerida') return this.revisar(this.ctx), true;
       if (estado === 413 || (estado === 422 && codigo === 'formato_no_admitido')) return this.fotoPerfil.error(error), true;
       if (estado === 404 && this.registro) return this.sustituir('no-encontrada'), true;
+      if (this.estadoPedido && estado === 428 && codigo === 'confirmacion_requerida') return this.abrirConfirmacionEstado(error.detalles), true;
       if (estado === 428 && codigo === 'confirmacion_requerida') {
         // El cambio de estado con reservas futuras pide confirmarlas una a una: llega en C2.
         enfocarAviso(mostrarAviso(this, 'aviso', 'Este equipo sigue en reservas futuras', 'Para cambiar su estado hay que resolverlas antes. Esa confirmación aún no está disponible aquí.'));
@@ -459,7 +543,7 @@ const ESTADOS = [['disponible', 'Disponible'], ['en_reparacion', 'En reparación
       if (estado === 422 && codigo === 'datos_invalidos') {
         const api = String(error.detalles?.campo ?? '');
         const entrada = this.querySelector(`[name="${CAMPO_DE[api] ?? api}"]`);
-        if (entrada && MENSAJES[api]) return this.validar([{ entrada, mensaje: api === 'nombre' ? ERROR_NOMBRE_NUMERADO : MENSAJES[api], texto: this.etiqueta(entrada) }]), true;
+        if (entrada && MENSAJES[api]) return this.validar([{ entrada, mensaje: api === 'nombre' ? error.mensaje || ERROR_NOMBRE_NUMERADO : MENSAJES[api], texto: this.etiqueta(entrada) }]), true;
         enfocarAviso(mostrarAviso(this, 'error', 'Revisa los datos del equipo', 'Alguno no es válido.'));
         return true;
       }
@@ -497,6 +581,8 @@ const ESTADOS = [['disponible', 'Disponible'], ['en_reparacion', 'En reparación
   .equipos :global(td .boton) {
     white-space: nowrap;
   }
+  .equipos-confirmar { display: grid; gap: var(--espacio-4); min-inline-size: 0; padding: var(--espacio-3); border: var(--borde-grosor-base) solid var(--color-borde-fuerte); background: var(--color-fondo-superficie); }
+  .equipos-confirmar-titulo { margin: 0; font-family: var(--fuente-familia-tecnica); font-size: var(--fuente-tamano-micro); color: var(--color-texto-principal); }
   .equipos-fila-botones {
     display: flex;
     flex-wrap: wrap;

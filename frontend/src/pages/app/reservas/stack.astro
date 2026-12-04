@@ -1,0 +1,16 @@
+---
+import LayoutApp from '../../../layouts/LayoutApp.astro';
+import EncabezadoPantalla from '../../../componentes/EncabezadoPantalla.astro';
+import Stack from '../../../islas/Stack.astro';
+---
+
+<!-- El título, la ruta y la descripción reciben el folio y el horario cuando la isla carga la reserva. -->
+<LayoutApp titulo="Stack de la reserva">
+  <EncabezadoPantalla
+    titulo="Stack"
+    indice="[P2] SALA / RESERVAS"
+    ruta={[{ etiqueta: 'Inicio', href: '/app/' }, { etiqueta: 'Reservas', href: '/app/reservas/' }, { etiqueta: 'Reserva', href: '/app/reservas/' }, { etiqueta: 'Stack' }]}
+    descripcion="Los equipos que tendrás listos en la sala."
+  />
+  <Stack />
+</LayoutApp>

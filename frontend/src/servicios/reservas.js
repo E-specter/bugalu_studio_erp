@@ -35,7 +35,7 @@ export const listarReservas = ({ desde, hasta }) => pedir(`/api/v1/reservas?${q(
 
 // --- Formatos de reserva y cuotas compartidos por mis reservas y registrar pago ---
 const MINUTO = 60e3;
-export const HITOS = { al_reservar: 'Al reservar', al_terminar: 'Al terminar la sesión', al_encargar: 'Al encargar', al_aprobar_version: 'Al aprobar la versión' };
+export const HITOS = { al_reservar: 'Al reservar', al_terminar: 'Al terminar la sesión', al_encargar: 'Al encargar', al_aprobar_version: 'Al aprobar la versión', adicional: 'Alquiler de equipos' };
 // "18 nov, 14:30" (hora de Lima).
 export const absoluta = (iso) => `${diaMes(fechaDe(iso))}, ${horaDe(iso)}`;
 // "faltan 2 d 3 h" (>= 1 dia), "faltan 1 h 5 min", "faltan 59 min".
@@ -45,7 +45,8 @@ export const faltan = (ms) => {
   return `faltan ${partes.filter(([n]) => n).map(([n, u]) => `${n} ${u}`).join(' ')}`;
 };
 // "Al reservar · 50 %".
-export const textoCuota = (c, total) => `${HITOS[c.hito] ?? c.hito}${Number(total) > 0 ? ` · ${Math.round((Number(c.monto) / Number(total)) * 100)} %` : ''}`;
+// Cuota `adicional` (alquiler de equipos tras reservar, RF-07 C): el servidor manda el concepto; varios equipos, "Alquiler de equipos".
+export const textoCuota = (c, total) => c.hito === 'adicional' ? (c.concepto || 'Alquiler de equipos') : `${HITOS[c.hito] ?? c.hito}${Number(total) > 0 ? ` · ${Math.round((Number(c.monto) / Number(total)) * 100)} %` : ''}`;
 // Ultimo pago de la cuota si fue rechazado y la cuota sigue pendiente; si no, null.
 export const ultimoRechazo = (c) => {
   if (c.estado !== 'pendiente') return null;

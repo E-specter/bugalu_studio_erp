@@ -1,0 +1,605 @@
+---
+// <bugalu-stack>: vista Stack de una reserva (spec RF-07-stack): marcar y guardar los equipos, con el panel CONFIRMAR CAMBIOS a partir del 428.
+import Panel from '../componentes/Panel.astro';
+import Boton from '../componentes/Boton.astro';
+import BarraAcciones from '../componentes/BarraAcciones.astro';
+import Tabla from '../componentes/Tabla.astro';
+import Casilla from '../componentes/Casilla.astro';
+import Campo from '../componentes/Campo.astro';
+import EtiquetaTecnica from '../componentes/EtiquetaTecnica.astro';
+import EstadosIsla from '../componentes/internos/EstadosIsla.astro';
+import EstilosGestion from '../componentes/internos/EstilosGestion.astro';
+
+const principal = { codigo: 'S1', titulo: 'Equipos' };
+---
+
+<EstilosGestion />
+
+<bugalu-stack class="stack" data-gestion vista="stack">
+  <div data-avisos></div>
+  <p class="visualmente-oculto" role="status" data-anuncio></p>
+  <div data-salida><Panel {...principal} cargando /></div>
+
+  <EstadosIsla principal={principal} noEncontrada={{ etiqueta: 'Volver a mis reservas', href: '/app/reservas/' }} />
+
+  <template data-estado="datos">
+    <div class="gestion-rejilla">
+      <div class="gestion-principal">
+        <div data-s0 id="no-disponibles" hidden></div>
+        <Panel codigo="S1" titulo="Equipos" id="equipos-stack">
+          <div data-avisos-s1></div>
+          <form novalidate method="post" class="gestion-formulario" data-form data-accion="guardar">
+            <p class="gestion-ayuda">Marca lo que quieres tener listo en la sala. Los incluidos no suman al precio; los de alquiler se suman y quedan apartados para ti.</p>
+            <div class="stack-grupos" data-grupos aria-busy="true"><p class="reservas-nota">Cargando stack…</p></div>
+            <div data-pie-s1><Boton tipo="submit" data-envio data-guardar>Guardar stack</Boton></div>
+          </form>
+          <div data-confirmacion hidden></div>
+        </Panel>
+      </div>
+      <div class="gestion-lateral">
+        <Panel codigo="S2" titulo="Qué cuesta cambiar" variante="lateral">
+          <p class="reservas-nota" data-s2-texto></p>
+          <p class="reservas-nota" data-s2-plazo hidden></p>
+          <p class="reservas-nota" data-s2-condiciones hidden><a class="reservas-enlace" href="/legal/condiciones-de-contratacion/">Leer las condiciones de cancelación</a></p>
+        </Panel>
+      </div>
+    </div>
+  </template>
+
+  <!-- S0 NO DISPONIBLES (Administrador, spec RF-07-equipo-danado): un bloque por equipo. -->
+  <template data-plantilla="s0">
+    <Panel codigo="S0" titulo="No disponibles" id="s0">
+      <p class="gestion-ayuda">Estos equipos pasaron a reparación o de baja después de reservarse. Resuelve cada uno para avisar al cliente.</p>
+      <div class="stack-s0-lista" data-s0-lista></div>
+    </Panel>
+  </template>
+  <template data-plantilla="s0-fila">
+    <form novalidate method="post" class="gestion-formulario stack-s0-fila" data-accion="resolver">
+      <fieldset class="gestion-grupo">
+        <legend><span data-nombre></span> <span data-estado-equipo></span></legend>
+        <div data-s0-aviso></div>
+        <div class="campo">
+          <Casilla tipo="radio" nombre="opcion" valor="sustituir" etiqueta="Sustituir por un equivalente" detalle=" " />
+          <Casilla tipo="radio" nombre="opcion" valor="quitar" etiqueta="Quitarlo del stack" detalle=" " />
+        </div>
+        <Campo tipo="selector" nombre="nuevo" etiqueta="Equivalente" disabled><option value="">Elige el equipo</option></Campo>
+      </fieldset>
+      <div><Boton variante="secundario" tipo="submit" data-envio data-resolver>Resolver</Boton></div>
+    </form>
+  </template>
+  <template data-plantilla="equipo"><div class="campo"><Casilla nombre="equipo" valor="" etiqueta=" " detalle=" " /></div></template>
+  <template data-plantilla="etiqueta-no-disponible"><EtiquetaTecnica variante="aviso" texto="NO DISPONIBLE" /></template>
+  <template data-plantilla="grupo"><fieldset class="stack-grupo"><legend></legend></fieldset></template>
+
+  <!-- CONFIRMAR CAMBIOS (428): un bloque por tabla; la isla los llena con lo que dice el servidor. -->
+  <template data-plantilla="confirmar">
+    <section class="stack-confirmar" aria-labelledby="stack-confirmar-titulo">
+      <h2 id="stack-confirmar-titulo" class="stack-confirmar-titulo" tabindex="-1">CONFIRMAR CAMBIOS</h2>
+      <div data-confirmar-aviso></div>
+      <form novalidate method="post" class="gestion-formulario" data-accion="confirmar">
+        <div data-bloque="anade" hidden>
+          <h3 class="stack-subtitulo">AÑADES</h3>
+          <Tabla titulo="Equipos que añades" columnas={['Equipo', 'Alquiler']} variante="partidas" numericas={[1]} />
+          <p class="reservas-nota" data-cuota-vence hidden></p>
+        </div>
+        <div data-bloque="quita" hidden>
+          <h3 class="stack-subtitulo">QUITAS</h3>
+          <div data-consecuencias></div>
+          <div data-tabla-quita-cliente hidden><Tabla titulo="Equipos que quitas" columnas={['Equipo', 'Pagado', 'Se retiene', 'Pasa a crédito']} variante="partidas" numericas={[1, 2, 3]} /></div>
+          <div data-tabla-quita-estudio hidden><Tabla titulo="Equipos que quitas" columnas={['Equipo', 'Pagado', 'Rebaja del saldo', 'Pasa a crédito']} variante="partidas" numericas={[1, 2, 3]} /></div>
+        </div>
+        <BarraAcciones variante="decision">
+          <Boton slot="secundaria" variante="secundario" data-envio data-volver-stack>Volver al stack</Boton>
+          <Boton slot="principal" tipo="submit" data-envio>Confirmar cambios</Boton>
+        </BarraAcciones>
+      </form>
+    </section>
+  </template>
+</bugalu-stack>
+
+<script>
+  // @ts-nocheck
+  import { IslaGestion, hacerUnico } from '../servicios/isla-gestion.js';
+  import { obtenerPerfil } from '../servicios/api.js';
+  import { obtenerReserva } from '../servicios/reservas.js';
+  import { listarEquiposDisponibles, detalleEquipo, detalleEquipoReserva } from '../servicios/equipos.js';
+  import { guardarStack, sustituirEquipo, ESTADO_EQUIPO, actorDe, noDisponible, puedeCambiar, plazoCliente, claveStack, creditoTotal, consecuenciasNivel, nivelEnPalabras, detalleTipo } from '../servicios/stack-reserva.js';
+  import { soles, fechaDe, horaDe, diaMesAnio } from '../servicios/formatos.js';
+  import { mostrarAviso, enfocarAviso, ponerError, quitarError, llenarAviso } from '../servicios/formulario.js';
+
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const ESTADOS = { pre_reservada: 'pre-reservada', confirmada: 'confirmada', en_curso: 'en curso', finalizada: 'finalizada', cancelada: 'cancelada', no_asistio: 'marcada como no asistió' };
+  const nombre = (v) => v?.nombre ?? v;
+  const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, 'es');
+  const POR_DEFECTO = 'No se guardó ningún cambio.';
+  const S2 = {
+    cliente: 'Los incluidos se cambian sin costo. Un alquiler nuevo es una cuota aparte, con su plazo: si vence sin pago, el equipo se libera. Quitar un alquiler que ya pagaste sigue la política de cancelación sobre ese monto.',
+    administrador: 'Puedes ajustarlo en cualquier momento. Si quitas un alquiler, su importe rebaja primero lo que falta pagar y lo ya pagado de más pasa a crédito del cliente. Le avisamos por correo.',
+    tecnico: 'Puedes ajustar los equipos incluidos en cualquier momento. Los alquileres los cambian el cliente o el Administrador.',
+  };
+
+  class BugaluStack extends IslaGestion {
+    noEncontrada = ['No encontramos esta reserva.', ''];
+    textosEstado = { 'no-autenticado': ['Tu sesión no es válida', 'Inicia sesión para ver tu reserva.'] };
+    r = null;
+    actor = null;
+    opciones = { estado: 'cargando', lista: [] };
+    todos = new Map(); // id -> equipo visto (opciones, stack y marcados): nunca se pierde una casilla marcada
+    marcados = new Set();
+    solo = false; // vista en lectura
+    pedido = []; // conjunto enviado a revisar
+    detalles = null; // 428 mostrado
+
+    iniciar() {
+      this.addEventListener('change', (e) => {
+        if (e.target.matches('[data-grupos] input')) this.marcados = new Set(this.seleccion());
+      });
+      this.addEventListener('change', (e) => {
+        if (!e.target.matches('.stack-s0-fila input[name="opcion"]')) return;
+        const f = e.target.closest('form');
+        f.elements.nuevo.disabled = e.target.value !== 'sustituir';
+        quitarError(f.elements.opcion[0]);
+      });
+      this.addEventListener('click', (e) => {
+        if (e.target.matches('input[aria-disabled="true"]')) e.preventDefault(); // enfocable pero no elegible
+        if (e.target.closest('[data-reintentar-equivalentes]')) { const f = e.target.closest('form'); this.cargarEquivalentes(this.todos.get(f.dataset.equipo), f); }
+        if (e.target.closest('[data-reintentar-equipos]')) this.cargarOpciones();
+        else if (e.target.closest('[data-volver-stack]') && !this.ocupado) this.cerrarConfirmacion();
+      });
+    }
+
+    alEnviar(formulario) {
+      if (formulario.dataset.accion === 'confirmar') this.confirmar();
+      else if (formulario.dataset.accion === 'resolver') this.resolver(formulario);
+      else this.guardar();
+    }
+
+    // 401: el cliente va al acceso de clientes; 403 al enviar: aviso y vista en lectura (no se sustituye la pantalla).
+    mostrar(estado) {
+      super.mostrar(estado);
+      if (estado === 'no-autenticado') this.querySelector('.aviso-accion').href = `/acceso?${new URLSearchParams({ volver: location.pathname + location.search })}`;
+      if (estado === 'sin-permiso') {
+        const aviso = this.querySelector('[data-salida] .aviso');
+        aviso.querySelector('.aviso-titulo').textContent = 'Esta reserva no es tuya.';
+        aviso.querySelector('.aviso-texto')?.remove();
+        Object.assign(aviso.querySelector('.aviso-accion'), { textContent: 'Volver a mis reservas', href: '/app/reservas/' });
+      }
+    }
+
+    sustituir(estado) {
+      if (estado !== 'sin-permiso' || !this.r) return super.sustituir(estado);
+      this.cerrarConfirmacion(false);
+      this.lectura();
+      this.avisoS1('error', 'Solo el Administrador y los técnicos asignados a esta sesión ajustan su stack.', '', true);
+    }
+
+    // --- Carga ---
+
+    async stack() {
+      const id = new URLSearchParams(location.search).get('id') ?? '';
+      if (!UUID.test(id)) return this.mostrar('no-encontrada');
+      let r, yo;
+      try {
+        [r, yo] = await Promise.all([obtenerReserva(id), obtenerPerfil().catch(() => null)]);
+      } catch (error) {
+        if (error.estado !== 404) throw error;
+        return this.mostrar('no-encontrada');
+      }
+      if (!r || typeof r !== 'object' || !r.id || !Array.isArray(r.equipos ?? [])) throw new Error('respuesta_inesperada');
+      this.r = r;
+      this.actor = actorDe(yo?.rol);
+      this.marcados = new Set((r.equipos ?? []).map((e) => e.id));
+      this.original = new Set(this.marcados);
+      this.mostrar('datos');
+      this.cabecera();
+      this.querySelector('[data-s2-texto]').textContent = S2[this.actor] ?? S2.cliente;
+      const cliente = this.actor === 'cliente';
+      this.querySelector('[data-s2-condiciones]').hidden = !cliente;
+      const plazo = cliente ? plazoCliente(r) : null;
+      const caja = this.querySelector('[data-s2-plazo]');
+      caja.hidden = !plazo;
+      if (plazo) caja.textContent = `Puedes cambiarlo hasta el ${plazo}.`;
+      const motivo = this.motivoLectura();
+      if (motivo) {
+        this.lectura();
+        this.avisoS1('informacion', motivo.texto, '', false, motivo.enlace);
+      }
+      this.pintarS0();
+      this.cargarOpciones();
+      return `Stack de la reserva ${r.folio}`;
+    }
+
+    motivoLectura() {
+      const { r, actor } = this;
+      if (!['pre_reservada', 'confirmada', 'en_curso'].includes(r.estado)) return { texto: `Esta reserva ya no admite cambios de stack: está ${ESTADOS[r.estado] ?? r.estado}.`, enlace: { texto: 'Volver a la reserva', href: this.urlDetalle() } };
+      if (!puedeCambiar(r, actor)) return { texto: actor ? 'Ya no puedes cambiar tu stack: faltan menos de 24 h para tu sesión. Si necesitas algo, escríbele al estudio.' : 'Solo el Administrador y los técnicos asignados a esta sesión ajustan su stack.' };
+      return null;
+    }
+
+    urlDetalle() {
+      return `/app/reservas/detalle?id=${encodeURIComponent(this.r.id)}`;
+    }
+
+    cabecera() {
+      const { r } = this;
+      this.encabezado(`${nombre(r.servicio)} · ${diaMesAnio(fechaDe(r.inicio))}, ${horaDe(r.inicio)}–${horaDe(r.fin)}`);
+      document.querySelector('.encabezado-titulo').textContent = `Stack ${r.folio}`;
+      const ruta = document.querySelectorAll('.encabezado-ruta li');
+      const reserva = ruta[2]?.querySelector('a');
+      if (reserva) Object.assign(reserva, { textContent: r.folio, href: this.urlDetalle() });
+      if (this.actor && this.actor !== 'cliente') {
+        const lista = ruta[1]?.querySelector('a');
+        if (lista) Object.assign(lista, { textContent: 'Agenda', href: '/app/agenda/' });
+      }
+    }
+
+    avisoS1(variante, titulo, texto, enfocar = false, enlace) {
+      const aviso = mostrarAviso(this, variante, titulo, texto, { destino: this.querySelector('[data-avisos-s1]'), enlace });
+      this.querySelector('[data-anuncio]').textContent = texto ? `${titulo}. ${texto}` : titulo;
+      aviso.removeAttribute('role');
+      if (enfocar) enfocarAviso(aviso);
+      return aviso;
+    }
+
+    lectura() {
+      this.solo = true;
+      this.querySelector('[data-pie-s1]').hidden = true;
+      this.querySelectorAll('[data-grupos] input').forEach((i) => (i.disabled = true));
+    }
+
+    // --- Opciones ---
+
+    async cargarOpciones() {
+      const { r } = this;
+      const mio = (this.opciones = { estado: 'cargando', lista: [] });
+      this.pintar();
+      try {
+        const sala = r.sala?.id ?? r.id_sala;
+        if (!sala) throw new Error('sin_sala');
+        const lista = await listarEquiposDisponibles(sala, r.inicio, r.fin, { idReserva: r.id });
+        if (!Array.isArray(lista)) throw new Error('lista');
+        mio.lista = lista;
+        mio.estado = 'ok';
+      } catch {
+        mio.estado = 'error';
+      }
+      if (this.opciones !== mio) return;
+      this.pintar();
+    }
+
+    // Los del stack primero; los libres despues. Cada uno: {id, nombre, tipo, marca?, modelo?, precio?, alquiler?, estado?}.
+    elementos() {
+      const { r, opciones } = this;
+      for (const e of r.equipos ?? []) this.todos.set(e.id, { ...this.todos.get(e.id), ...e });
+      for (const e of opciones.lista) this.todos.set(e.id, { ...this.todos.get(e.id), ...e });
+      const libres = new Set(opciones.lista.map((e) => e.id));
+      const delStack = new Set((r.equipos ?? []).map((e) => e.id));
+      return [...this.todos.values()].filter((e) => libres.has(e.id) || delStack.has(e.id) || this.marcados.has(e.id));
+    }
+
+    pintar() {
+      const salida = this.querySelector('[data-grupos]');
+      if (!salida) return;
+      const { estado } = this.opciones;
+      salida.setAttribute('aria-busy', String(estado === 'cargando'));
+      this.querySelector('[data-avisos-s1] [data-reintentar-equipos]')?.closest('.aviso')?.remove();
+      if (estado === 'cargando') return void salida.replaceChildren(Object.assign(document.createElement('p'), { className: 'reservas-nota', textContent: 'Cargando stack…' }));
+      if (estado === 'error') {
+        const aviso = mostrarAviso(this, 'error', 'No pudimos cargar los equipos libres. Puedes quitar equipos, pero no añadir.', '', { destino: this.querySelector('[data-avisos-s1]'), boton: { texto: 'Reintentar', atributo: 'data-reintentar-equipos' } });
+        aviso.removeAttribute('role');
+      }
+      const tecnico = this.actor === 'tecnico';
+      const cliente = this.actor === 'cliente';
+      const delStack = new Set((this.r.equipos ?? []).map((e) => e.id));
+      const conPrecio = (e) => Boolean(e.precio || e.alquiler);
+      // El tecnico solo cambia incluidos: los alquileres que ya hay se ven marcados y fijos; no se le ofrecen nuevos.
+      const lista = this.elementos().filter((e) => !(tecnico && conPrecio(e) && !delStack.has(e.id)));
+      const nodoCasilla = (e) => {
+        const nodo = this.querySelector('template[data-plantilla="equipo"]').content.cloneNode(true);
+        const entrada = nodo.querySelector('input');
+        entrada.value = e.id;
+        entrada.id = `stack-eq-${e.id}`;
+        entrada.checked = this.marcados.has(e.id);
+        entrada.disabled = this.solo || (tecnico && conPrecio(e));
+        const pago = !tecnico && e.alquiler ? (e.alquiler.estado_pago === 'pagado' || e.alquiler.pagado === true ? ' · Pagado' : ' · Pendiente de pago') : '';
+        nodo.querySelector('.casilla-etiqueta').textContent = e.nombre;
+        nodo.querySelector('.casilla-detalle').textContent = (tecnico || !e.precio ? (e.alquiler && !tecnico ? `${detalleTipo(e)} · ${soles(e.alquiler.monto)} por tu sesión` : detalleEquipo(e)) : detalleEquipoReserva(e)) + pago;
+        if (noDisponible(e)) nodo.querySelector('.casilla-texto').append(this.querySelector('template[data-plantilla="etiqueta-no-disponible"]').content.cloneNode(true));
+        return nodo;
+      };
+      const grupo = (titulo, items) => {
+        if (!items.length) return null;
+        const g = this.querySelector('template[data-plantilla="grupo"]').content.cloneNode(true);
+        g.querySelector('legend').textContent = titulo;
+        g.querySelector('fieldset').append(...items.sort(porNombre).map(nodoCasilla));
+        return g;
+      };
+      const grupos = [grupo(cliente ? 'Incluidos en tu tarifa' : 'Incluidos en la tarifa', lista.filter((e) => !conPrecio(e))), grupo('Con alquiler', lista.filter(conPrecio))].filter(Boolean);
+      salida.replaceChildren(...(grupos.length ? grupos : [Object.assign(document.createElement('p'), { className: 'reservas-nota', textContent: 'No hay equipos libres para elegir en este horario.' })]));
+      this.marcarErrores();
+    }
+
+    // Casillas con el error de un 409 (se pintan de nuevo tras recargar la lista).
+    marcarErrores() {
+      for (const { id, nombre: n } of this.caidos ?? []) {
+        const entrada = this.querySelector(`#stack-eq-${CSS.escape(id)}`);
+        if (entrada) ponerError(this, entrada, `${n ?? this.todos.get(id)?.nombre ?? 'Este equipo'} ya no está libre en ese horario. Desmárcalo para guardar.`);
+      }
+    }
+
+    seleccion() {
+      return [...this.querySelectorAll('[data-grupos] input:checked')].map((i) => i.value);
+    }
+
+    // --- Guardar ---
+
+    guardar() {
+      if (this.solo) return;
+      this.querySelector('[data-avisos-s1]').replaceChildren();
+      this.querySelectorAll('[data-grupos] [aria-invalid]').forEach(quitarError);
+      document.querySelector('[data-avisos]')?.replaceChildren();
+      this.caidos = [];
+      this.contexto = null;
+      const equipos = this.seleccion();
+      if (equipos.length === this.original.size && equipos.every((id) => this.original.has(id))) return void this.avisoS1('informacion', 'Tu stack ya es este. No hay nada que guardar.');
+      this.pedido = equipos;
+      this.enviar(this.querySelector('[data-guardar]'), 'Revisando…', () => guardarStack(this.r.id, { equipos }), (resultado) => this.exito(null), true);
+    }
+
+    confirmar() {
+      const { nivel } = this.detalles ?? {};
+      const cuerpo = { equipos: this.pedido, confirmar: true, ...(nivel && { nivel_esperado: nivel }) };
+      this.enviar(this.querySelector('[data-confirmacion] button[type="submit"]'), 'Guardando…', () => guardarStack(this.r.id, cuerpo), () => this.exito(this.detalles), true);
+    }
+
+    // Vuelve al detalle; lo que pasó a crédito viaja en sessionStorage (la URL solo lleva la clave del aviso).
+    exito(detalles) {
+      try {
+        sessionStorage.setItem(claveStack(this.r.id), JSON.stringify({ credito: detalles ? String(creditoTotal(detalles)) : '0', dinero: Boolean(detalles) }));
+      } catch {}
+      location.assign(`${this.urlDetalle()}&aviso=stack-actualizado`);
+    }
+
+    errorEnvio(error) {
+      const { estado, codigo } = error;
+      const c = this.contexto;
+      if (c?.nuevo && estado === 409 && codigo === 'equipo_no_disponible') return ponerError(this, c.f.elements.nuevo, `${c.nombreNuevo} ya no está libre. Elige otro.`), this.cargarEquivalentes(c.e, c.f, c.nuevo), true;
+      if (c?.nuevo && estado === 422 && codigo === 'equipo_no_equivalente') return ponerError(this, c.f.elements.nuevo, `${c.nombreNuevo} no es del mismo tipo. Elige un ${detalleTipo(c.e).toLowerCase()}.`), true;
+      if (c && estado === 409 && codigo === 'equipo_ya_disponible') return this.yaDisponible(c.e), true;
+      if (this.actor === 'tecnico' && estado === 428) return this.avisoS1('error', 'Los alquileres los cambian el cliente o el Administrador.', '', true), true;
+      if (estado === 428 && codigo === 'confirmacion_requerida') return this.abrirConfirmacion(error.detalles), true;
+      if (estado === 409 && codigo === 'nivel_cambiado') return this.abrirConfirmacion(error.detalles ?? this.detalles, true), true;
+      if (estado === 409 && codigo === 'equipo_no_disponible') return this.equiposCaidos(error), true;
+      if (estado === 409 && codigo === 'stack_fuera_de_plazo') {
+        this.cerrarConfirmacion(false);
+        this.lectura();
+        this.avisoS1('informacion', 'Ya no puedes cambiar tu stack: faltan menos de 24 h para tu sesión. Si necesitas algo, escríbele al estudio.', '', true);
+        return true;
+      }
+      if (estado === 409 && codigo === 'reserva_no_modificable') {
+        this.cerrarConfirmacion(false);
+        this.lectura();
+        this.avisoS1('informacion', `Esta reserva ya no admite cambios de stack: está ${ESTADOS[error.detalles?.estado ?? this.r.estado] ?? 'cerrada'}.`, '', true, { texto: 'Volver a la reserva', href: this.urlDetalle() });
+        return true;
+      }
+      if (estado === 404) return this.mostrar('no-encontrada'), true;
+      if (estado === 422) {
+        this.cerrarConfirmacion(false);
+        this.avisoS1('error', 'Revisa tu elección: hay un equipo repetido o que no existe.', '', true);
+        return true;
+      }
+      return false;
+    }
+
+    // 409 equipo_no_disponible: `detalles.equipos` = [{id, nombre}] o ids sueltos. Nada se guardó.
+    equiposCaidos(error) {
+      this.cerrarConfirmacion(false);
+      const bruto = Array.isArray(error.detalles?.equipos) ? error.detalles.equipos : [];
+      this.caidos = bruto.map((x) => (typeof x === 'string' ? { id: x } : x)).filter((x) => x?.id);
+      this.avisoS1('error', POR_DEFECTO, '', true);
+      this.cargarOpciones();
+    }
+
+    // --- S0 NO DISPONIBLES (solo el Administrador; CA-13b) ---
+
+    pintarS0() {
+      const raiz = this.querySelector('[data-s0]');
+      const lista = this.actor === 'administrador' && !this.solo ? (this.r.equipos ?? []).filter(noDisponible) : [];
+      raiz.hidden = !lista.length;
+      if (!lista.length) return void raiz.replaceChildren();
+      raiz.replaceChildren(this.querySelector('template[data-plantilla="s0"]').content.cloneNode(true));
+      raiz.querySelector('[data-s0-lista]').replaceChildren(...lista.map((e, i) => {
+        const f = this.querySelector('template[data-plantilla="s0-fila"]').content.cloneNode(true);
+        hacerUnico(f, `s0-${i}`);
+        const form = f.firstElementChild;
+        form.dataset.equipo = e.id;
+        form.querySelector('[data-nombre]').textContent = e.nombre;
+        form.querySelector('[data-estado-equipo]').append(this.etiquetaEstado(e));
+        form.querySelector('[data-resolver]').textContent = `Resolver ${e.nombre}`;
+        const detalles = form.querySelectorAll('.casilla-detalle');
+        detalles[0].textContent = `Sin costo para el cliente: conserva el precio de ${e.nombre}.`;
+        detalles[1].textContent = e.alquiler ? `Se descuenta su alquiler (${soles(e.alquiler.monto)}): rebaja lo que falta pagar y lo ya pagado de más pasa a crédito. El cliente puede reprogramar sin costo.` : 'No cambia el precio. Avisamos al cliente.';
+        this.cargarEquivalentes(e, form);
+        return f;
+      }));
+    }
+
+    etiquetaEstado(e) {
+      const nodo = this.querySelector('template[data-plantilla="etiqueta-no-disponible"]').content.cloneNode(true);
+      const [texto, variante] = ESTADO_EQUIPO[e.estado] ?? ['NO DISPONIBLE', 'aviso'];
+      nodo.querySelector('.etiqueta > span:last-child').textContent = texto;
+      const etiqueta = nodo.querySelector('.etiqueta');
+      etiqueta.className = etiqueta.className.replace(/etiqueta-(neutra|activa|invertida|exito|aviso|alerta)/, `etiqueta-${variante}`);
+      return nodo;
+    }
+
+    // Equivalentes: mismo tipo, libres en el horario y fuera del stack.
+    async cargarEquivalentes(e, form, conservar = '') {
+      const select = form.elements.nuevo;
+      const sustituir = form.querySelector('input[value="sustituir"]');
+      const aviso = form.querySelector('[data-s0-aviso]');
+      aviso.replaceChildren();
+      select.replaceChildren(new Option('Cargando equivalentes…', ''));
+      let lista = null;
+      try {
+        lista = await listarEquiposDisponibles(this.r.sala?.id ?? this.r.id_sala, this.r.inicio, this.r.fin, { idReserva: this.r.id, tipo: e.tipo });
+        if (!Array.isArray(lista)) throw new Error('lista');
+      } catch {
+        const caja = mostrarAviso(this, 'error', 'No pudimos buscar equivalentes.', '', { destino: aviso, boton: { texto: 'Reintentar', atributo: 'data-reintentar-equivalentes' } });
+        caja.removeAttribute('role');
+      }
+      const enStack = new Set((this.r.equipos ?? []).map((x) => x.id));
+      const equivalentes = (lista ?? []).filter((x) => x.tipo === e.tipo && !enStack.has(x.id)).sort(porNombre);
+      select.replaceChildren(new Option('Elige el equipo', ''), ...equivalentes.map((x) => {
+        const o = new Option(`${x.nombre} · ${[x.marca, x.modelo].filter(Boolean).join(' ')}`.replace(/ · $/, ''), x.id);
+        o.dataset.nombre = x.nombre;
+        return o;
+      }));
+      if (conservar) select.value = conservar;
+      select.disabled = !sustituir.checked;
+      const sin = lista !== null && !equivalentes.length;
+      sustituir.toggleAttribute('aria-disabled', sin || lista === null);
+      if (sin || lista === null) sustituir.setAttribute('aria-disabled', 'true');
+      const detalle = sustituir.closest('.casilla').querySelector('.casilla-detalle');
+      detalle.textContent = sin ? `No hay otro ${detalleTipo(e).toLowerCase()} libre en ese horario.` : `Sin costo para el cliente: conserva el precio de ${e.nombre}.`;
+      if ((sin || lista === null) && !form.elements.opcion.value) form.querySelector('input[value="quitar"]').checked = true;
+    }
+
+    resolver(form) {
+      if (this.solo) return;
+      const e = this.todos.get(form.dataset.equipo);
+      form.querySelectorAll('[aria-invalid]').forEach(quitarError);
+      this.querySelector('[data-avisos-s1]').replaceChildren();
+      const opcion = form.elements.opcion.value;
+      const radios = form.querySelector('input[name="opcion"]');
+      if (!opcion) return void ponerError(this, radios, 'Elige si lo sustituyes o lo quitas.');
+      const boton = form.querySelector('[data-resolver]');
+      const carga = 'Resolviendo…';
+      if (opcion === 'sustituir') {
+        const nuevo = form.elements.nuevo.value;
+        if (!nuevo) return void ponerError(this, form.elements.nuevo, 'Elige el equipo que lo sustituye.');
+        const nombreNuevo = form.elements.nuevo.selectedOptions[0].dataset.nombre;
+        this.contexto = { f: form, e, nuevo, nombreNuevo };
+        return void this.enviar(boton, carga, () => sustituirEquipo(this.r.id, e.id, nuevo), (res) => this.sustituido(e, nuevo, nombreNuevo, res));
+      }
+      // Quitar: el mismo PUT de la vista; con alquiler pagado pasa por CONFIRMAR CAMBIOS.
+      this.contexto = { f: form, e };
+      this.caidos = [];
+      this.pedido = (this.r.equipos ?? []).map((x) => x.id).filter((id) => id !== e.id);
+      this.enviar(boton, carga, () => guardarStack(this.r.id, { equipos: this.pedido }), () => this.exito(null), true);
+    }
+
+    sustituido(e, nuevo, nombreNuevo, res) {
+      const equipos = Array.isArray(res?.equipos) ? res.equipos : (this.r.equipos ?? []).map((x) => (x.id === e.id ? { ...x, id: nuevo, nombre: nombreNuevo, tipo: e.tipo, estado: 'disponible' } : x));
+      this.r = { ...this.r, equipos };
+      this.todos.delete(e.id);
+      this.marcados = new Set(equipos.map((x) => x.id));
+      this.original = new Set(this.marcados);
+      this.contexto = null;
+      this.pintarS0();
+      this.pintar();
+      const quedan = equipos.filter(noDisponible).length;
+      const aviso = this.avisoS1('exito', `${e.nombre} sustituido por ${nombreNuevo}. Avisamos al cliente por correo; su precio no cambia.`, '', true);
+      this.querySelector('[data-anuncio]').textContent = `${aviso.textContent.trim()} Quedan ${quedan} equipos por resolver.`;
+    }
+
+    async yaDisponible(e) {
+      this.contexto = null;
+      try {
+        this.r = await obtenerReserva(this.r.id);
+      } catch {
+        this.r = { ...this.r, equipos: (this.r.equipos ?? []).map((x) => (x.id === e.id ? { ...x, estado: 'disponible' } : x)) };
+      }
+      this.pintarS0();
+      this.pintar();
+      this.avisoS1('informacion', `${e.nombre} ya está disponible: no hace falta resolverlo.`, '', true);
+    }
+
+    // --- CONFIRMAR CAMBIOS ---
+
+    abrirConfirmacion(detalles, cambiado = false) {
+      const d = (this.detalles = { agregados: [], quitados: [], cuota: null, nivel: null, ...detalles });
+      const caja = this.querySelector('[data-confirmacion]');
+      const nodo = this.querySelector('template[data-plantilla="confirmar"]').content.cloneNode(true);
+      const cliente = this.actor === 'cliente';
+      const fila = (...celdas) => {
+        const tr = document.createElement('tr');
+        celdas.forEach(([texto, numerica], i) => {
+          const c = Object.assign(document.createElement(i ? 'td' : 'th'), { textContent: texto });
+          if (!i) c.scope = 'row';
+          if (numerica) c.className = 'tabla-num';
+          tr.append(c);
+        });
+        return tr;
+      };
+      nodo.querySelector('[data-bloque="anade"]').hidden = !d.agregados.length;
+      nodo.querySelector('[data-bloque="anade"] tbody').replaceChildren(...d.agregados.map((a) => fila([a.nombre], [soles(a.monto), true])));
+      if (d.cuota) {
+        const pie = nodo.querySelector('[data-bloque="anade"] tfoot');
+        pie.replaceChildren(fila(['Cuota nueva'], [soles(d.cuota.monto), true]));
+        const vence = nodo.querySelector('[data-cuota-vence]');
+        vence.hidden = false;
+        vence.textContent = `Págala antes del ${diaMesAnio(fechaDe(d.cuota.vence))}, ${horaDe(d.cuota.vence)}.`;
+      }
+      nodo.querySelector('[data-bloque="quita"]').hidden = !d.quitados.length;
+      const tabla = nodo.querySelector(cliente ? '[data-tabla-quita-cliente]' : '[data-tabla-quita-estudio]');
+      tabla.hidden = !d.quitados.length;
+      tabla.querySelector('tbody').replaceChildren(...d.quitados.map((q) => {
+        const con = Number(q.pagado) > 0;
+        const extra = con ? '' : ' · Sin costo: su cuota se anula.';
+        return fila([`${q.nombre}${extra}`], [con ? soles(q.pagado) : '—', true], [con ? soles(cliente ? q.retenido : q.rebaja) : '—', true], [con ? soles(q.credito) : '—', true]);
+      }));
+      const consecuencias = nodo.querySelector('[data-consecuencias]');
+      if (!cliente && this.contexto?.e?.alquiler) consecuencias.append(Object.assign(document.createElement('p'), { className: 'reservas-nota', textContent: `El cliente puede reprogramar sin costo para conservar ${this.contexto.e.nombre}: si te lo pide, usa Tratar como nivel 1 en la reserva.` }));
+      if (cliente) for (const t of consecuenciasNivel(d.nivel, d.quitados, this.r.politica)) consecuencias.append(Object.assign(document.createElement('p'), { className: 'reservas-nota', textContent: t }));
+      caja.replaceChildren(nodo);
+      caja.hidden = false;
+      this.querySelector('[data-pie-s1]').hidden = true;
+      this.querySelector('[data-grupos]').inert = true;
+      const titulo = caja.querySelector('#stack-confirmar-titulo');
+      const resumen = `Revisión lista: añades ${d.agregados.length}, quitas ${d.quitados.length}`;
+      if (cambiado) {
+        const aviso = mostrarAviso(this, 'aviso', `Mientras lo revisabas pasó un plazo: ahora es ${nivelEnPalabras(d.nivel)}. Revisa qué pasa con tu pago y confirma de nuevo.`, '', { destino: caja.querySelector('[data-confirmar-aviso]') });
+        enfocarAviso(aviso);
+        this.querySelector('[data-anuncio]').textContent = aviso.textContent.trim();
+      } else {
+        titulo.focus();
+        this.querySelector('[data-anuncio]').textContent = resumen;
+      }
+    }
+
+    cerrarConfirmacion(enfocar = true) {
+      const caja = this.querySelector('[data-confirmacion]');
+      if (!caja || caja.hidden) return;
+      caja.hidden = true;
+      caja.replaceChildren();
+      this.querySelector('[data-grupos]').inert = false;
+      if (!this.solo) this.querySelector('[data-pie-s1]').hidden = false;
+      if (enfocar) this.querySelector('[data-guardar]').focus();
+    }
+  }
+
+  if (!customElements.get('bugalu-stack')) customElements.define('bugalu-stack', BugaluStack);
+</script>
+
+<style is:global>
+  bugalu-stack .stack-grupos { display: grid; gap: var(--espacio-5); }
+  bugalu-stack .stack-grupo { display: grid; gap: var(--espacio-2); margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+  bugalu-stack .stack-grupo legend { padding: 0; margin-block-end: var(--espacio-2); font-family: var(--fuente-familia-tecnica); font-size: var(--fuente-tamano-micro); text-transform: uppercase; color: var(--color-texto-secundario); }
+  bugalu-stack .stack-grupo .etiqueta { margin-block-start: var(--espacio-1); align-self: flex-start; }
+  bugalu-stack .stack-confirmar { display: grid; gap: var(--espacio-4); min-inline-size: 0; padding: var(--espacio-3); border: var(--borde-grosor-base) solid var(--color-borde-fuerte); background: var(--color-fondo-superficie); }
+  bugalu-stack .stack-confirmar-titulo, bugalu-stack .stack-subtitulo { margin: 0; font-family: var(--fuente-familia-tecnica); font-size: var(--fuente-tamano-micro); color: var(--color-texto-principal); }
+  bugalu-stack .stack-confirmar > *, bugalu-stack .stack-confirmar form, bugalu-stack .stack-confirmar [data-bloque] { min-inline-size: 0; }
+  bugalu-stack .stack-confirmar .tabla { overflow-x: auto; }
+  bugalu-stack .stack-confirmar .tabla-partidas :is(th, td) { white-space: normal; padding: var(--espacio-2); }
+  @media (min-width: 37.5em) { /* punto-quiebre-tableta */
+    bugalu-stack .stack-confirmar { padding: var(--espacio-5); }
+  }
+  bugalu-stack .stack-s0-lista { display: grid; gap: var(--espacio-5); }
+  bugalu-stack .stack-s0-fila { padding-block-end: var(--espacio-4); border-block-end: var(--borde-grosor-fino) solid var(--color-borde-fuerte); }
+  bugalu-stack [data-confirmacion] { margin-block-start: var(--espacio-4); }
+  @media (min-width: 37.5em) { /* punto-quiebre-tableta */
+    bugalu-stack .stack-grupo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    bugalu-stack .stack-grupo legend { grid-column: 1 / -1; }
+  }
+</style>

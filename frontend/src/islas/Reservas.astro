@@ -385,6 +385,7 @@ const filtros = [
               </dl>
             </Panel>
             {!asesoria && <div data-d6 hidden></div>}
+            {!asesoria && <div data-d7 hidden></div>}
             <div data-d2>
             <Panel codigo="D2" titulo="Precio">
               <div data-precio><Tabla titulo="Desglose del precio" columnas={asesoria ? ['Concepto', 'Importe'] : ['Concepto', 'Cantidad', 'Importe']} variante="partidas" numericas={asesoria ? [1] : [1, 2]} /></div>
@@ -516,6 +517,22 @@ const filtros = [
               <div data-r-fila-igual hidden><dt>Precio del cliente</dt><dd>No cambia: el total no sube.</dd></div>
             </dl>
           </template>
+          <!-- RF-07 C2: D7 STACK (servicios/stack-reserva.js); el cambio vive en /app/reservas/stack. -->
+          <template data-d7-panel>
+            <Panel codigo="D7" titulo="Stack" id="stack-reserva">
+              <p class="reservas-nota" data-d7-vacio hidden></p>
+              <div data-d7-lectura hidden><Tabla titulo="Equipos de la reserva" columnas={['Equipo', 'Alquiler']} variante="compacta" /></div>
+              <p class="gestion-ayuda" data-d7-ayuda hidden></p>
+              <p class="reservas-nota" data-d7-dano hidden></p>
+              <div data-d7-accion hidden><Boton variante="secundario" href="#">Cambiar mi stack</Boton></div>
+            </Panel>
+          </template>
+          <template data-d7-fila>
+            <tr>
+              <th scope="row"><span data-nombre></span> <span data-d7-nd hidden><EtiquetaTecnica variante="aviso" texto="NO DISPONIBLE" /></span><span class="gestion-motivo" data-tipo></span></th>
+              <td data-etiqueta="Alquiler"><span data-alquiler></span> <span data-d7-pago hidden><EtiquetaTecnica texto="PAGADO" /></span></td>
+            </tr>
+          </template>
           <template data-d6-fila-lectura>
             <tr><th scope="row" data-funcion></th><td data-etiqueta="Técnico" data-tecnico></td></tr>
           </template>
@@ -537,6 +554,7 @@ const filtros = [
   import { consecuenciaCancelarAsesoria, FRANJA_ASESORIA, nivelTexto, consecuenciaCancelar, avisoValidacion, filasVista, anticipacionTexto, entradaReprogramar, nivelReprogramacion, sinReprogramar, FRANJA } from '../servicios/cancelacion.js';
   import { obtenerPerfil } from '../servicios/api.js';
   import { PanelTecnicos } from '../servicios/tecnicos-reserva.js';
+  import { actorDe, noDisponible, puedeCambiar, urlStack, claveStack, alquilerDe, detalleTipo, avisoStackActualizado } from '../servicios/stack-reserva.js';
   import { fechaDe, horaDe, diaMes, diaMesAnio, nombreDia, soles, porcentaje, duracionReserva, instante, pintarPartidas } from '../servicios/formatos.js';
   import { mostrarAviso as mostrarAvisoBase, enfocarAviso, llenarAviso as llenarAvisoBase, quitarError, limpiarAvisos } from '../servicios/formulario.js';
 
@@ -559,6 +577,7 @@ const filtros = [
   // estado -> [texto, variante de la etiqueta]
   const ESTADOS = { pre_reservada: ['Pre-reservada', 'aviso'], confirmada: ['Confirmada', 'exito'], en_curso: ['En curso', 'activa'], finalizada: ['Finalizada', 'exito'], cancelada: ['Cancelada', 'alerta'], no_asistio: ['No asistió', 'alerta'] };
   const PROXIMAS = ['pre_reservada', 'confirmada', 'en_curso'];
+  const ESTADOS_STACK = PROXIMAS;
   const CUOTAS = { pendiente: ['Pendiente', 'aviso'], en_validacion: ['En validación', 'aviso'], pagada: ['Pagada', 'exito'], anulada: ['Anulada', 'neutra'] };
   // Panel de acción -> título (el folio se suma aparte, sin partirse).
   const TITULOS = { realizada: 'Marcar realizada · ', cancelar: 'Cancelar reserva ', inasistencia: 'Marcar inasistencia · ', excepcion: 'Tratar como nivel 1 · ', devolucion: 'Devolución íntegra · ', lugar: 'Lugar o enlace · ' };
@@ -632,6 +651,7 @@ const filtros = [
     secuencia = 0; // descarta vistas previas que llegan tarde
     vistaDesde = 0; // instante en que se pidió la última
     vistaCancel = null; // VistaCancelacion pedida al cargar el detalle (null si no aplica o falla)
+    stackActualizado = null; // viene de cambiar el stack: {credito?, dinero?} para el aviso
     reprogramada = null; // viene de reprogramar: {credito} para el aviso de éxito
     sinCosto = false; // reprogramar tras una cancelación del estudio
     minutos = 0; // duración de la reserva que se reprograma
@@ -702,6 +722,19 @@ const filtros = [
           this.reprogramada = { credito: /^\d{1,9}\.\d{2}$/.test(credito ?? '') ? credito : null };
           url.searchParams.delete('aviso');
           url.searchParams.delete('credito');
+          history.replaceState(null, '', url);
+          return;
+        }
+        if (!ASES && url.searchParams.get('aviso') === 'stack-actualizado') {
+          // Lo que pasó a crédito sale de la confirmación guardada por reserva, nunca de la URL.
+          const id = url.searchParams.get('id') ?? '';
+          let datos = null;
+          try {
+            datos = JSON.parse(sessionStorage.getItem(claveStack(id)) ?? 'null');
+            sessionStorage.removeItem(claveStack(id));
+          } catch {}
+          this.stackActualizado = datos ?? {};
+          url.searchParams.delete('aviso');
           history.replaceState(null, '', url);
           return;
         }
@@ -858,6 +891,11 @@ const filtros = [
       clearInterval(this.temporizador);
       this.temporizador = setInterval(() => this.ticDetalle(), MINUTO);
       this.abrirDeUrl();
+      if (this.stackActualizado) {
+        const { titulo, texto, pagar } = avisoStackActualizado(r, actorDe(this.rol), this.stackActualizado);
+        this.stackActualizado = null;
+        enfocarAviso(mostrarAviso(this, 'exito', titulo, texto, pagar ? { enlace: { texto: 'Registrar pago', href: `${RUTA().pagar}?id=${encodeURIComponent(r.id)}&cuota=${encodeURIComponent(pagar.id)}` } } : undefined));
+      }
       if (this.reprogramada) {
         const { credito } = this.reprogramada;
         this.reprogramada = null;
@@ -920,6 +958,8 @@ const filtros = [
             c.estado === 'anulada' ? (r.estado === 'no_asistio' ? 'Se anuló por la inasistencia.' : 'Se anuló al cancelar.')
             : c.estado === 'pendiente' && pagado > 0 && pagado < total ? `Pagado ${soles(c.pagado)} · falta ${soles(((total - pagado) / 100).toFixed(2))}`
             : ASES && c.hito === 'al_terminar' && c.estado === 'pendiente' ? 'Págala hasta 48 h después de tu asesoría.'
+            : c.hito === 'adicional' && c.estado === 'pendiente' && c.vence && Date.parse(c.vence) > Date.now() ? `Paga antes del ${absoluta(c.vence)} · ${faltan(Date.parse(c.vence) - Date.now())}`
+            : c.hito === 'adicional' && c.estado === 'anulada' && r.estado !== 'cancelada' ? `Venció sin pago: ${String(c.concepto ?? '').replace(/^Alquiler de /, '') || 'el equipo'} se liberó.`
             : null,
           );
           return fila;
@@ -963,6 +1003,45 @@ const filtros = [
       for (const [panel, texto] of Object.entries(TITULOS)) this.querySelector(`[data-panel="${panel}"] .panel-titulo`)?.replaceChildren(T(texto), folioTitulo(r.folio));
       this.pintarEstado();
       this.pintarNotas(r);
+      if (!ASES) this.pintarStack(r);
+    }
+
+    // D7 STACK (spec RF-07-stack): lectura del stack y la entrada a su vista. Sin `equipos` en la reserva (el tecnico hoy no los recibe) no se pinta.
+    pintarStack(r) {
+      const raiz = this.querySelector('[data-d7]');
+      const actor = actorDe(this.rol);
+      raiz.hidden = !Array.isArray(r.equipos) || !actor;
+      if (raiz.hidden) return raiz.replaceChildren();
+      raiz.replaceChildren(this.querySelector('template[data-d7-panel]').content.cloneNode(true));
+      const cliente = actor === 'cliente';
+      raiz.querySelector('.panel-titulo').lastChild.textContent = cliente ? ' Tu stack' : ' Stack';
+      const lista = r.equipos;
+      const puede = puedeCambiar(r, actor);
+      const accion = raiz.querySelector('[data-d7-accion]');
+      accion.hidden = !puede;
+      const enlace = accion.querySelector('a');
+      enlace.href = urlStack(r.id);
+      enlace.firstChild.textContent = cliente ? (lista.length ? 'Cambiar mi stack' : 'Elegir equipos') : 'Ajustar stack';
+      oculto(raiz.querySelector('[data-d7-vacio]'), lista.length ? null : cliente ? 'No elegiste equipos para esta sesión.' : 'El cliente no eligió equipos.');
+      raiz.querySelector('[data-d7-lectura]').hidden = !lista.length;
+      const molde = this.querySelector('template[data-d7-fila]');
+      raiz.querySelector('tbody').replaceChildren(...lista.map((e) => {
+        const fila = molde.content.cloneNode(true).firstElementChild;
+        fila.querySelector('[data-nombre]').textContent = e.nombre;
+        fila.querySelector('[data-tipo]').textContent = detalleTipo(e);
+        fila.querySelector('[data-d7-nd]').hidden = !noDisponible(e);
+        const [texto, pago] = alquilerDe(e, actor);
+        fila.querySelector('[data-alquiler]').textContent = texto;
+        fila.querySelector('[data-d7-pago]').hidden = !pago;
+        if (pago) poner(fila.querySelector('[data-d7-pago] .etiqueta'), pago);
+        return fila;
+      }));
+      if (cliente && ESTADOS_STACK.includes(r.estado)) {
+        const ayuda = puede ? (r.equipos_editable_hasta && `Puedes cambiarlo hasta el ${absoluta(r.equipos_editable_hasta)}, 24 h antes de tu sesión.`) : 'Ya no puedes cambiar tu stack: faltan menos de 24 h. Si necesitas algo, escríbele al estudio.';
+        oculto(raiz.querySelector('[data-d7-ayuda]'), ayuda || null);
+      }
+      const danados = lista.filter(noDisponible).map((e) => e.nombre);
+      oculto(raiz.querySelector('[data-d7-dano]'), cliente && danados.length ? `${danados.join(', ')} ${danados.length === 1 ? 'tuvo' : 'tuvieron'} un problema. El estudio lo sustituirá por uno equivalente o te devolverá su alquiler; te avisaremos por correo.` : null);
     }
 
     // D0: los datos de contacto del cliente, para su profesional y el Administrador (CA-16).
@@ -1092,7 +1171,7 @@ const filtros = [
       const bloquePago = this.querySelector('[data-pagar]');
       bloquePago.hidden = !pagable;
       if (pagable) {
-        const toca = ASES || pagable.hito === 'al_reservar' || r.estado === 'finalizada';
+        const toca = ASES || pagable.hito === 'al_reservar' || pagable.hito === 'adicional' || r.estado === 'finalizada';
         const enlace = bloquePago.querySelector('a');
         enlace.href = `${RUTA().pagar}?id=${encodeURIComponent(r.id)}&cuota=${encodeURIComponent(pagable.id)}`;
         enlace.firstChild.textContent = toca ? 'Registrar pago' : 'Adelantar el pago del resto';
@@ -1925,10 +2004,10 @@ const filtros = [
         this.querySelector('bugalu-calendario')?.reiniciar();
         // RF-07 B: el tecnico que eligio el cliente no esta libre en el horario nuevo.
         const persona = error.detalles?.choques?.[0]?.persona ?? 'Tu técnico';
-        // RF-07 C: un equipo del stack no esta libre en el horario nuevo (la accion "Cambiar mi stack" llega con C2).
+        // RF-07 C: un equipo del stack no esta libre en el horario nuevo (con la accion "Cambiar mi stack" / "Ajustar stack").
         const quien = error.detalles?.equipos?.[0]; // [{id, nombre}] o ids sueltos
         const equipo = quien?.nombre ?? (this.reserva?.equipos ?? []).find((x) => x.id === (quien?.id ?? quien))?.nombre ?? 'Un equipo';
-        mostrarAviso(this, 'error', codigo === 'equipo_no_disponible' ? `${equipo}, de tu stack, no está libre en ese horario. Elige otro horario o quítalo de tu stack antes de reprogramar.` : codigo === 'personal_ocupado' ? `${persona}, a quien elegiste, no está libre en ese horario. Elige otro horario para conservarlo.` : ASES ? 'Alguien agendó ese horario hace un momento. Elige otro.' : 'Alguien reservó ese horario hace un momento. Elige otro.');
+        mostrarAviso(this, 'error', codigo === 'equipo_no_disponible' ? `${equipo}, de tu stack, no está libre en ese horario. Elige otro horario o quítalo de tu stack antes de reprogramar.` : codigo === 'personal_ocupado' ? `${persona}, a quien elegiste, no está libre en ese horario. Elige otro horario para conservarlo.` : ASES ? 'Alguien agendó ese horario hace un momento. Elige otro.' : 'Alguien reservó ese horario hace un momento. Elige otro.', undefined, codigo === 'equipo_no_disponible' ? { enlace: { texto: actorDe(this.rol) === 'cliente' ? 'Cambiar mi stack' : 'Ajustar stack', href: urlStack(this.reserva.id) } } : undefined);
         this.enfocar();
       } else if (estado === 409 && (codigo === 'nivel_cambiado' || codigo === 'precio_cambiado') && error.detalles?.precio) {
         // Se cruzó un plazo o cambió una tarifa mientras leía: se repinta con la vista nueva y se pide confirmar otra vez.

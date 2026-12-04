@@ -309,8 +309,10 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
       const nota = this.querySelector('[data-igv]');
       nota.hidden = igv === undefined;
       if (igv !== undefined) nota.textContent = `Incluye IGV (${porcentaje(igv)}).`;
-      const ms = r.estado === 'pre_reservada' && r.vence_pago && !r.pago_por_validar ? Date.parse(r.vence_pago) - Date.now() : 0;
-      if (ms > 0) campo('vence', `${absoluta(r.vence_pago)} · ${faltan(ms)}`);
+      // La cuota adicional por alquiler (RF-07 C) lleva su propio plazo, también en una reserva confirmada.
+      const limite = c.hito === 'adicional' ? c.vence : r.estado === 'pre_reservada' && !r.pago_por_validar ? r.vence_pago : null;
+      const ms = limite ? Date.parse(limite) - Date.now() : 0;
+      if (ms > 0) campo('vence', `${absoluta(limite)} · ${faltan(ms)}`);
       else this.querySelector('[data-fila="vence"]').remove();
       const rechazo = ultimoRechazo(c);
       if (rechazo) {
