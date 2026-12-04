@@ -113,3 +113,4 @@ Consecuencias del Administrador con pagos: "El horario se libera al momento. La 
 
 - **Ampliada por RF-07:** panel `D6 TÉCNICOS` tras D1 (el Administrador asigna en `Confirmada`; personal y cliente lo ven en lectura, el cliente como TU EQUIPO TÉCNICO) y `?accion=asignar` ([técnicos de una reserva](RF-07-asignar.md)).
 - **Ampliada por RF-07 C:** panel `D7 STACK` tras D6 (orden D1 · D6 · D7 · D2 · D3 · D4 · D5), vista `/app/reservas/stack?id=`, cuota adicional por alquiler en D3 y `?aviso=stack-actualizado` ([stack](RF-07-stack.md), [equipo no disponible](RF-07-equipo-danado.md)).
+- **Ampliada por RF-02:** fila A CUENTA en D1 (enlace a la cotización), fila "A cuenta" en D2 y D3 sin cuotas cuando las horas cubren la sesión ([reservar a cuenta](RF-02-reservar-a-cuenta.md#composición)).

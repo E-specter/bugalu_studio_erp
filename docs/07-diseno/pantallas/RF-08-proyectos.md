@@ -89,3 +89,7 @@ Sin claves `aviso` propias: los resultados se muestran en la [ficha](RF-08-ficha
 ## Preguntas para leader
 
 1. **documentador:** destino PROYECTOS en la [navegación](../componentes/navegacion-lateral.md) para cliente (tras RESERVAS), `personal` (tras SESIONES) y `administrador` (tras AGENDA), sin contador (el correo `proyecto_propuesto` ya avisa); icono propuesto `music` en [iconos](../fundamentos/iconografia-imagen.md#iconos); isla `<bugalu-proyectos>` en [frontend-islas](../../01-arquitectura/frontend-islas.md). En móvil, ¿entra en la barra o va al menú de la cabecera para el Administrador?
+
+## Ampliada por RF-02
+
+`acciones` del encabezado, antes del Primario: cliente, Secundario "Mis cotizaciones"; Administrador, Secundario "Cotizaciones"; ambos → `/app/cotizaciones/` ([cotizaciones](RF-02-cotizaciones.md)). El ingeniero no lo ve.

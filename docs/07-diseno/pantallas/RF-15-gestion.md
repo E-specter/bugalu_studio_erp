@@ -2,7 +2,7 @@
 id: pantalla-rf-15-gestion
 titulo: Pantalla — Detalle de la asesoría para el profesional y el Administrador (etapa B)
 estado: borrador
-depende_de: [RF-15, RF-18, ADR-015, pantalla-rf-15-mis-asesorias, pantalla-rf-15-cierre, pantalla-rf-18-acciones-administrador, pantalla-rf-18-reprogramar, pantalla-rf-04-mis-reservas, diseno-brief, patron-formularios, patron-estados-sistema, comp-panel, comp-campo, comp-casilla, comp-boton, comp-barra-acciones, comp-aviso, comp-etiqueta-tecnica, comp-indicador-estado]
+depende_de: [RF-15, RF-18, RF-02, ADR-015, pantalla-rf-02-cotizacion, pantalla-rf-15-mis-asesorias, pantalla-rf-15-cierre, pantalla-rf-18-acciones-administrador, pantalla-rf-18-reprogramar, pantalla-rf-04-mis-reservas, diseno-brief, patron-formularios, patron-estados-sistema, comp-panel, comp-campo, comp-casilla, comp-boton, comp-barra-acciones, comp-aviso, comp-etiqueta-tecnica, comp-indicador-estado]
 ---
 
 # Detalle de la asesoría (profesional y Administrador)
@@ -53,6 +53,17 @@ Las de [acciones del Administrador](RF-18-acciones-administrador.md#composición
 | "Marcar no asistió" | Va en [cierre](RF-15-cierre.md#cerrar-la-asesoría): lo hacen el profesional y el Administrador, no el personal |
 
 **Profesional:** no cancela. En el lateral, en `Pendiente de pago` o `Confirmada`: "¿No puedes darla? Pide al Administrador que la cancele por el estudio. El cliente podrá reprogramar contigo sin costo o pedir la devolución."
+
+## Ampliación RF-02: crear cotización
+
+[RF-02](../../03-requerimientos/RF-02.md) CA-06 y decisión 2: tras una asesoría `realizada`, su profesional arma un borrador de cotización para ese cliente; el Administrador también puede. En otros estados el bloque no se pinta.
+
+| Región | Contenido |
+|---|---|
+| Lateral, tras el [indicador](../componentes/indicador-estado.md) | Bloque `COTIZACIONES` (`<section>` con `<h2>`): `<ul>` de las cotizaciones de esta asesoría, `GET /cotizaciones?id_asesoria={id}`, cada una "{folio} · {titulo}" como enlace a la [ficha](RF-02-cotizacion.md) y su estado en [etiqueta](../componentes/etiqueta-tecnica.md) como en la [lista](RF-02-cotizaciones.md#datos) → Secundario "Crear cotización" → `/app/cotizaciones/nueva?asesoria={id}` ([editor](RF-02-editar-cotizacion.md)) → ayuda "Arma el precio de lo que conversaron. El Administrador la revisa antes de enviarla a {cliente}." (Administrador: "Se guarda como borrador; la emites desde su ficha.") |
+| Vacío · carga · error | "Aún no hay cotizaciones de esta asesoría." · "Cargando…" (`aria-busy`) · "No pudimos cargar las cotizaciones." + "Reintentar". En los tres, "Crear cotización" sigue disponible |
+
+Secundario y no Primario: no toda asesoría termina en cotización. En 390 y 320 px el bloque baja con el lateral, tras el principal, y el botón va a ancho completo con `medida-control-tactil`; el folio no se parte. Sin JS: el `<noscript>` del detalle.
 
 ## Estados
 

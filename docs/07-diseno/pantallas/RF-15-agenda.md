@@ -82,3 +82,4 @@ Columnas: ASESORÍA · FECHA · CLIENTE · PROFESIONAL · ESTADO. Filtros: PRÓX
 - **leader / dev-backend:** `GET /asesorias?estado=` ¿admite varios estados (`estado=realizada,cancelada,no_asistio`)? Si no, HISTORIAL filtra en la isla lo que trae el mes.
 - **leader / dev-backend:** ¿`por_cerrar` empieza en el `inicio` o en el `fin`? La spec asume el `fin` (la asesoría aún puede estar en curso).
 - **dev-frontend:** con dos destinos ASESORÍAS para roles distintos, el destino actual se calcula entre los visibles para el rol (hoy, el más largo de todos).
+- **Ampliada por RF-02:** profesional, `acciones` del encabezado: Secundario "Mis cotizaciones" → `/app/cotizaciones/` ([cotizaciones](RF-02-cotizaciones.md)).
