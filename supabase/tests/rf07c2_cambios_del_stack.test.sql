@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(161);
+select plan(162);
 
 -- RF-07 etapa C2: cambios del stack despues de reservar y equipo danado. En cada camino de dinero se comprueba el invariante:
 -- `precio.total == total`, `sum(cuotas vivas) - creditos de la reserva == total`, creditos <= pagado, una linea por alquiler
@@ -400,7 +400,7 @@ select pg_temp.como('c1');
 select lives_ok($$select public.reprogramar_reserva('bd000000-0000-0000-0000-000000000030', '2099-12-04 10:00-05', 1, 220, null,
   (select precio from public.reserva where id = 'bd000000-0000-0000-0000-000000000030'), 220, '[]')$$, 'despues de sustituir, el cliente reprograma');
 reset role;
-select is(pg_temp.stack('000000000030'), '12:Alquiler de Pedal:0.00,13:Alquiler de Pedal B:20.00', 'el stack se mueve con la sesion (los conceptos se recalculan con el precio reprogramado)');
+select is(pg_temp.stack('000000000030'), '12:Alquiler de Pedal (2):0.00,13:Alquiler de Pedal B:20.00', 'el stack se mueve con la sesion y conserva el concepto guardado (no se recotiza)');
 select is(pg_temp.inv('000000000030'), 'ok', 'invariante tras sustituir y reprogramar');
 
 -- 11. Cancelacion del estudio con un equipo retenido que ya no esta libre al reprogramar.
@@ -430,7 +430,9 @@ select is((select total::text from pg_temp.res('000000000040')) || '/' || (selec
 select is(pg_temp.inv('000000000040'), 'ok', 'invariante de la pagada');
 select is(pg_temp.inv('000000000041'), 'ok', 'invariante de la no pagada (su cuota anulada no cuenta)');
 select is((select count(*)::int from public.notificacion where tipo = 'equipo_descontado' and datos ->> 'motivo' = 'reprogramada'
-           and datos ->> 'id_reserva' in ('bd000000-0000-0000-0000-000000000040', 'bd000000-0000-0000-0000-000000000041')), 2, 'un aviso por reserva: reprogramada y ya no libre');
+           and datos ->> 'id_reserva' in ('bd000000-0000-0000-0000-000000000040', 'bd000000-0000-0000-0000-000000000041')), 1, 'la pagada avisa con motivo reprogramada (ya no libre)');
+select is((select count(*)::int from public.notificacion where tipo = 'equipo_descontado' and datos ->> 'motivo' = 'cuota_sin_pagar'
+           and datos ->> 'id_reserva' = 'bd000000-0000-0000-0000-000000000041'), 1, 'la de la cuota adicional anulada y nunca pagada avisa con motivo cuota_sin_pagar');
 select is((select jsonb_array_length(datos -> 'equipos') from public.notificacion where tipo = 'equipo_descontado' and datos ->> 'id_reserva' = 'bd000000-0000-0000-0000-000000000040'), 2, 'con todos los equipos que no volvieron (tambien el incluido)');
 update public.equipo set estado = 'disponible' where id in ('ee000000-0000-0000-0000-000000000001', 'ee000000-0000-0000-0000-000000000012', 'ee000000-0000-0000-0000-000000000031', 'ee000000-0000-0000-0000-000000000011');
 

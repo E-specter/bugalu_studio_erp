@@ -4,9 +4,9 @@ import { API, json, errorApi, perfil, conSesion, silenciarApi, sinViolaciones, v
 import { simular } from './ayudas-admin.js';
 import { ID, AHORA, SALA, reservaR, cuotasPagadas, POLITICA } from './ayudas-rf18.js';
 
-const MIC = { id: 'm1', nombre: 'Shure SM7B', tipo: 'microfono', estado: 'disponible', alquiler: null };
-const COMP = { id: 'c1', nombre: 'Compresor 1176', tipo: 'otro', estado: 'disponible', alquiler: { monto: '30.00', pagado: '30.00', estado_pago: 'pagado' } };
-const PEND = { id: 'c2', nombre: 'Neumann U87', tipo: 'microfono', estado: 'disponible', alquiler: { monto: '40.00', pagado: '0.00', estado_pago: 'pendiente' } };
+const MIC = { id: 'm1', nombre: 'Shure SM7B', tipo: 'microfono', estado: 'disponible', alquiler: null, de_alquiler: false };
+const COMP = { id: 'c1', nombre: 'Compresor 1176', tipo: 'otro', estado: 'disponible', alquiler: { monto: '30.00', pagado: '30.00', estado_pago: 'pagado' }, de_alquiler: true };
+const PEND = { id: 'c2', nombre: 'Neumann U87', tipo: 'microfono', estado: 'disponible', alquiler: { monto: '40.00', pagado: '0.00', estado_pago: 'pendiente' }, de_alquiler: true };
 const LIBRES = [
   { id: 'm1', nombre: 'Shure SM7B', tipo: 'microfono', marca: 'Shure', modelo: 'SM7B', precio: null },
   { id: 'm2', nombre: 'AKG C414', tipo: 'microfono', marca: 'AKG', modelo: 'C414', precio: null },
@@ -14,6 +14,9 @@ const LIBRES = [
   { id: 'a1', nombre: 'Pre Neve 1073', tipo: 'amplificador', marca: 'Neve', modelo: '1073', precio: { base: '42.37', total: '50.00' } },
 ];
 const HASTA = '2026-12-17T10:00:00-05:00';
+// Lo que recibe el tecnico asignado: `alquiler: null` en todos y `de_alquiler` marca los que llevan alquiler (sin importes).
+const DEL_TECNICO = (e) => ({ ...e, alquiler: null, de_alquiler: Boolean(e.alquiler || e.de_alquiler) });
+const reservaTecnico = (extra = {}) => reserva({ equipos: [MIC, COMP].map(DEL_TECNICO), ...extra });
 const reserva = (extra = {}) => reservaR({ equipos: [MIC, COMP], equipos_editable_hasta: HASTA, ...extra });
 const CUOTA_ADICIONAL = { id: 'q3', hito: 'adicional', monto: '50.00', pagado: '0.00', estado: 'pendiente', pagable: true, vence: '2026-11-17T10:00:00-05:00', concepto: 'Alquiler de Pre Neve 1073', pagos: [] };
 const D428 = (detalles) => ({ status: 428, contentType: 'application/json', body: JSON.stringify({ error: { codigo: 'confirmacion_requerida', mensaje: 'x', detalles } }) });
@@ -83,11 +86,17 @@ test.describe('D7 STACK en el detalle', () => {
   });
 
   test('el tecnico no ve importes; el Administrador ve importes y "Ajustar stack"', async ({ page }) => {
-    await montar(page, { rol: 'personal' });
+    await montar(page, { rol: 'personal', r: reservaTecnico() });
     await detalle(page);
     const d7 = page.locator('[data-d7]');
     await expect(d7.getByRole('heading', { name: /Stack/ })).toBeVisible();
     await expect(d7).not.toContainText('S/');
+    // el payload real del tecnico trae `alquiler: null` y `de_alquiler: true`: el alquiler no se ve como "Incluido"
+    const fila = d7.getByRole('row').filter({ hasText: 'Compresor 1176' });
+    await expect(fila).toHaveCount(1);
+    await expect(fila).toContainText('Alquiler');
+    await expect(fila).not.toContainText('Incluido');
+    await expect(d7.getByRole('row').filter({ hasText: 'Shure SM7B' })).toContainText('Incluido');
     await expect(d7.getByRole('link', { name: 'Ajustar stack' })).toBeVisible();
     const otra = await page.context().newPage();
     await montar(otra, { rol: 'administrador' });
@@ -310,7 +319,7 @@ test.describe('Administrador y técnico', () => {
   });
 
   test('el técnico cambia incluidos; el alquiler queda fijo y no ve importes; el aviso de éxito es del estudio', async ({ page }) => {
-    const { puts } = await montar(page, { rol: 'personal', put: json(200, reserva()) });
+    const { puts } = await montar(page, { rol: 'personal', r: reservaTecnico(), put: json(200, reservaTecnico()) });
     await stack(page);
     await expect(page.locator('body')).not.toContainText('S/ 30,00');
     await expect(casilla(page, 'Compresor 1176')).toBeDisabled();

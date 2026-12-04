@@ -364,7 +364,10 @@ async def test_dejar_sin_servicio_un_equipo_con_reservas_pide_confirmar_y_queda_
     r = await cliente.patch(url, json={"estado": "en_reparacion"}, headers=con(administrador))
     assert (r.status_code, _codigo(r)) == (428, "confirmacion_requerida")
     reservas = r.json()["error"]["detalles"]["reservas"]
-    assert [x["id"] for x in reservas] == [id_] and reservas[0]["alquiler"] == "30.00"
+    assert [x["id"] for x in reservas] == [id_] and reservas[0]["alquiler"] == {
+        "monto": "30.00",
+        "pagado": "0.00",
+    }
     assert sql("select estado from public.equipo where id = %s", mic) == [("disponible",)]
     assert (
         await cliente.patch(url, json={"estado": "baja"}, headers=con(cliente_a))
