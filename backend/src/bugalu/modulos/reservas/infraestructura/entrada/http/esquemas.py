@@ -571,7 +571,7 @@ class Reserva(BaseModel):
         )
         if not con_importes:  # con exclude_unset, lo no enviado no sale en la respuesta
             for campo in (
-                "precio", "cuotas", "pagado", "politica", "reprogramaciones", "cancelacion",
+                "precio", "cuotas", "pagado", "reprogramaciones", "cancelacion",
                 "devolucion", "eleccion_estudio",
             ):  # fmt: skip
                 datos.pop(campo, None)

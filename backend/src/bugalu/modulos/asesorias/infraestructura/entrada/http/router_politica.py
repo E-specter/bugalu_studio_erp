@@ -54,6 +54,7 @@ from bugalu.modulos.reservas.infraestructura.entrada.http.esquemas import (
     VistaCancelacion,
     VistaReprogramacion,
 )
+from bugalu.modulos.reservas.infraestructura.entrada.http.router import _vistas
 from bugalu.modulos.reservas.infraestructura.salida.cotizador_catalogo import CotizadorCatalogo
 from bugalu.modulos.reservas.infraestructura.salida.repositorio_postgres import (
     RepositorioReservasPostgres,
@@ -84,8 +85,10 @@ def _sub(claims: dict[str, Any]) -> UUID:
     return UUID(str(claims["sub"]))
 
 
-def _reserva(r: Any) -> JSONResponse:
-    return JSONResponse(jsonable_encoder(Reserva.desde_dominio(r), exclude_unset=True))
+async def _reserva(conexion: Any, claims: dict[str, Any], r: Any) -> JSONResponse:
+    """Misma regla de importes que `/reservas`: el personal ajeno no los recibe."""
+    (vista,) = await _vistas(conexion, claims, [r])
+    return JSONResponse(jsonable_encoder(vista, exclude_unset=True))
 
 
 def _asesoria(a: Any) -> JSONResponse:
@@ -146,7 +149,7 @@ async def cancelar(
         r = await CancelarReserva(RepositorioReservasPostgres(conexion)).ejecutar(
             id_reserva, cuerpo.nota, cuerpo.nivel_esperado, cuerpo.por, cuerpo.aviso_en
         )
-    return _reserva(r)
+        return await _reserva(conexion, claims, r)
 
 
 @router.post(
@@ -164,7 +167,7 @@ async def marcar_inasistencia(request: Request, claims: Claims, id_reserva: UUID
                 await MarcarInasistenciaAsesoria(agenda).ejecutar(_sub(claims), id_reserva)
             )
         r = await MarcarInasistencia(RepositorioReservasPostgres(conexion)).ejecutar(id_reserva)
-    return _reserva(r)
+        return await _reserva(conexion, claims, r)
 
 
 @router.post(
@@ -187,7 +190,7 @@ async def aplicar_excepcion(
         r = await AplicarExcepcion(RepositorioReservasPostgres(conexion)).ejecutar(
             id_reserva, cuerpo.motivo
         )
-    return _reserva(r)
+        return await _reserva(conexion, claims, r)
 
 
 @router.post(
@@ -245,7 +248,7 @@ async def reprogramar(
         r = await ReprogramarReserva(
             RepositorioReservasPostgres(conexion), CotizadorCatalogo(conexion)
         ).ejecutar(id_reserva, cuerpo.inicio, cuerpo.nivel_esperado, cuerpo.total_esperado, ahora)
-    return _reserva(r)
+        return await _reserva(conexion, claims, r)
 
 
 @router.post(
@@ -267,4 +270,4 @@ async def elegir_devolucion_del_estudio(
         r = await ElegirDevolucionDelEstudio(RepositorioReservasPostgres(conexion)).ejecutar(
             id_reserva
         )
-    return _reserva(r)
+        return await _reserva(conexion, claims, r)
