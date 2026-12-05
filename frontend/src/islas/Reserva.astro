@@ -1647,16 +1647,19 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       }
       const nodo = this.plantilla('listo');
       nodo.querySelector('.panel-titulo')!.lastChild!.textContent = ` Reserva ${reserva.folio}`;
-      const cubierta = reserva.precio?.a_cuenta && Number(reserva.precio.por_pagar) === 0 && reserva.estado === 'confirmada';
+      // La API manda `a_cuenta` y `por_pagar` arriba de la reserva; el anticipo real es la cuota `al_reservar`, no un % del total.
+      const cuotaInicial = (reserva.cuotas ?? []).find((c: any) => c.hito === 'al_reservar');
+      const precio = { ...reserva.precio, a_cuenta: reserva.a_cuenta, por_pagar: reserva.por_pagar, ...(cuotaInicial && { anticipo: cuotaInicial.monto }) };
+      const cubierta = reserva.a_cuenta && Number(reserva.por_pagar) === 0 && reserva.estado === 'confirmada';
       nodo.querySelector('[data-datos-listo]')!.replaceChildren(
         ...[
           ['Fecha', `${nombreDia(fechaDe(reserva.inicio))} ${diaMes(fechaDe(reserva.inicio))}`],
           ['Horario', `${horaDe(reserva.inicio)} – ${horaDe(reserva.fin)}`],
-          ['Sala', reserva.sala],
-          ['Servicio', reserva.servicio],
+          ['Sala', reserva.sala?.nombre ?? reserva.sala],
+          ['Servicio', reserva.servicio?.nombre ?? reserva.servicio],
           ...(reserva.proyecto ? [['Proyecto', reserva.proyecto]] : []),
-          ...(filaACuenta(reserva.precio) ? [filaACuenta(reserva.precio)] : []),
-          ...filasPrecio(reserva.precio, reserva.parametros_aplicados?.porcentaje_adelanto),
+          ...(filaACuenta(precio) ? [filaACuenta(precio)] : []),
+          ...filasPrecio(precio,reserva.parametros_aplicados?.porcentaje_adelanto),
         ].map(([etiqueta, valor]) => {
           const fila = document.createElement('div');
           const dt = document.createElement('dt');
@@ -1672,7 +1675,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       );
       if (cubierta) {
         // RF-02: las horas cubren la sesion; no hay cuotas ni plazo.
-        nodo.querySelector('.aviso-titulo')!.textContent = `Reserva confirmada con tus horas de ${reserva.precio.a_cuenta.folio}.`;
+        nodo.querySelector('.aviso-titulo')!.textContent = `Reserva confirmada con tus horas de ${reserva.a_cuenta.folio}.`;
         const estado = nodo.querySelector('.indicador')!;
         estado.querySelector('.indicador-texto')!.textContent = 'CONFIRMADA';
         estado.classList.replace('indicador-pendiente', 'indicador-correcto');
@@ -1682,7 +1685,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
         nodo.querySelectorAll('.res-siguientes li:not([data-paso-1]):not(:last-child)').forEach((li) => li.remove());
       } else {
         nodo.querySelector('.indicador-dato')!.textContent = `${fechaHora(reserva.vence_pago)} · ${faltan(reserva.vence_pago)}`;
-        nodo.querySelector('[data-paso-1]')!.textContent = `Paga el anticipo de ${soles(reserva.precio.anticipo)} antes del ${fechaHora(reserva.vence_pago)}.`;
+        nodo.querySelector('[data-paso-1]')!.textContent = `Paga el anticipo de ${soles(precio.anticipo)} antes del ${fechaHora(reserva.vence_pago)}.`;
       }
       nodo.querySelector<HTMLAnchorElement>('[data-ver]')!.href = `/app/reservas/detalle?${new URLSearchParams({ id: reserva.id })}`;
       const correo = (await obtenerCliente().auth.getSession().catch(() => null))?.data?.session?.user?.email;
