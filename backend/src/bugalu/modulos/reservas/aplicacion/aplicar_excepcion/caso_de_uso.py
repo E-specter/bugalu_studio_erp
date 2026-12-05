@@ -14,3 +14,14 @@ class AplicarExcepcion:
     async def ejecutar(self, id_reserva: UUID, motivo: str) -> Reserva:
         await self._reservas.aplicar_excepcion(id_reserva, motivo)
         return await ObtenerReserva(self._reservas).ejecutar(id_reserva)
+
+
+class RevertirExcepcion:
+    """Precision 25 de RF-02: la reserva vuelve a su nivel regular (dinero y horas)."""
+
+    def __init__(self, reservas: RepositorioReservas) -> None:
+        self._reservas = reservas
+
+    async def ejecutar(self, id_reserva: UUID) -> Reserva:
+        await self._reservas.revertir_excepcion(id_reserva)
+        return await ObtenerReserva(self._reservas).ejecutar(id_reserva)

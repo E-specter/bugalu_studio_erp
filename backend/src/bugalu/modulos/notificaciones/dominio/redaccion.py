@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import Any
 
 from bugalu.modulos.notificaciones.dominio.formato import (
+    _exceso_aprobado,
     _fecha,
     _horario,
     _lima,
@@ -95,6 +96,11 @@ def _pago_registrado(datos: dict[str, Any]) -> tuple[str, str]:
         if coincide
         else f"El monto NO coincide con la cuota ({_soles(datos['monto_cuota'])})."
     )
+    if datos.get("excede"):
+        verificacion += (
+            f"\nEl pago EXCEDE lo que falta de la cuota en {_soles(datos['exceso'])}: al aprobarlo "
+            "decide si ese resto pasa a crédito del cliente o no se acepta."
+        )
     return (
         f"Pago por validar de la reserva {datos['folio']}",
         "Se registró un pago por validar.\n\n"
@@ -125,7 +131,8 @@ def _pago_aprobado(datos: dict[str, Any]) -> tuple[str, str]:
     return (
         f"Pago aprobado {_de(datos)} {datos['folio']}",
         f"Aprobamos tu pago de {_soles(datos['monto'])} ({_HITOS[datos['hito']]}) "
-        f"{_de(datos)} {datos['folio']}.\n{confirmada}{_habilitadas(datos)}",
+        f"{_de(datos)} {datos['folio']}.\n{confirmada}{_habilitadas(datos)}"
+        f"{_exceso_aprobado(datos)}",
     )
 
 

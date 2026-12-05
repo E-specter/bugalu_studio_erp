@@ -16,6 +16,7 @@ class NuevoPago:
     numero_operacion: str
     ruta_captura: str
     tipo_captura: str  # mime
+    excede: bool = False  # RF-02 precision 26: el monto pasa de lo que falta de la cuota
 
 
 @dataclass(frozen=True)
@@ -56,6 +57,9 @@ class Pago:
     cuota: CuotaResumen
     reserva: ReservaResumen
     cliente: ClienteResumen | None  # solo lo ve el administrador
+    excede: bool = False
+    monto_aceptado: Decimal | None = None  # lo que el administrador dio por recibido al aprobar
+    exceso: str | None = None  # credito | ninguno: el destino del exceso aprobado
 
     @property
     def monto_coincide(self) -> bool:
@@ -71,7 +75,7 @@ class CapturaFirmada:
 
 @dataclass(frozen=True)
 class OrigenCredito:
-    id_reserva: UUID
+    id_reserva: UUID  # con `tipo` "cotizacion", el id de la cotizacion
     folio: str
     tipo: str = "sala"  # sala | asesoria
 
@@ -85,6 +89,6 @@ class Credito:
     saldo: Decimal
     vence: datetime
     estado: str  # vigente | agotado | vencido
-    tipo: str  # nivel_1 | nivel_2 | reprogramacion | excepcion | cambio_tecnico | equipo
+    tipo: str  # nivel_1 | nivel_2 | reprogramacion | excepcion | cambio_tecnico | equipo | ...
     origen: OrigenCredito
     devolucion: Devolucion | None = None

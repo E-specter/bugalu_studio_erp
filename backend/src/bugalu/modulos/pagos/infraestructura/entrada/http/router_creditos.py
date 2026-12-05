@@ -2,12 +2,21 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
 
 from bugalu.compartido.autenticacion import obtener_claims
 from bugalu.compartido.base_datos import transaccion_con_identidad
 from bugalu.compartido.errores import NoAutenticado
 from bugalu.compartido.esquemas import RespuestaError
 from bugalu.compartido.roles import SOLO_CLIENTES
+from bugalu.modulos.cotizaciones.dominio.modelos import Cotizacion
+from bugalu.modulos.cotizaciones.infraestructura.entrada.http.esquemas import (
+    Cotizacion as CotizacionHttp,
+)
+from bugalu.modulos.cotizaciones.infraestructura.salida.repositorio_postgres import (
+    RepositorioCotizacionesPostgres,
+)
 from bugalu.modulos.pagos.aplicacion.creditos.caso_de_uso import (
     AplicarCredito,
     DecidirDevolucion,
@@ -82,19 +91,24 @@ async def listar_creditos(
 @router.post(
     "/cuotas/{id_cuota}/credito",
     dependencies=SOLO_CLIENTES,
-    response_model=Reserva,
-    response_model_exclude_unset=True,
-    summary="Aplica credito propio a una cuota, al momento y sin validacion (dueno)",
+    response_model=Reserva | CotizacionHttp,
+    summary="Aplica credito propio a una cuota de reserva, asesoria o cotizacion (dueno)",
     responses=_respuestas(401, 403, 404, 409, 422),
 )
 async def aplicar_credito(
     request: Request, claims: Claims, id_cuota: UUID, cuerpo: AplicacionCredito
-) -> Reserva:
+) -> JSONResponse:
     async with transaccion_con_identidad(_pool(request), claims) as conexion:
-        reserva = await AplicarCredito(
-            RepositorioCreditosPostgres(conexion), RepositorioReservasPostgres(conexion)
+        resultado = await AplicarCredito(
+            RepositorioCreditosPostgres(conexion),
+            RepositorioReservasPostgres(conexion),
+            RepositorioCotizacionesPostgres(conexion),
         ).ejecutar(id_cuota, cuerpo.monto, cuerpo.id_credito)
-    return Reserva.desde_dominio(reserva)
+    if isinstance(resultado, Cotizacion):  # la cuota era de una cotizacion
+        return JSONResponse(
+            jsonable_encoder(CotizacionHttp.desde_dominio(resultado), exclude_none=True)
+        )
+    return JSONResponse(jsonable_encoder(Reserva.desde_dominio(resultado), exclude_unset=True))
 
 
 @router.post(

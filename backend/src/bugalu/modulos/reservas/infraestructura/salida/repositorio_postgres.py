@@ -11,6 +11,7 @@ from psycopg.types.json import Jsonb
 
 from bugalu.compartido.errores import (
     AvisoInvalido,
+    CreditoYaUsado,
     DatosInvalidos,
     EleccionNoDisponible,
     EquipoNoDisponible,
@@ -19,10 +20,12 @@ from bugalu.compartido.errores import (
     EquipoYaDisponible,
     ErrorDeNegocio,
     ExcepcionNoAplicable,
+    ExcepcionNoAplicada,
     ExcepcionYaAplicada,
     FranjaSolapada,
     FueraDeHorario,
     FuncionNoAdmitida,
+    HorasYaUsadas,
     LimiteReprogramaciones,
     NivelCambiado,
     NoAplicable,
@@ -105,6 +108,8 @@ _NEGOCIO = {
     "tolerancia_no_cumplida": (ToleranciaNoCumplida, "Aun no pasa la tolerancia de inasistencia."),
     "excepcion_no_aplicable": (ExcepcionNoAplicable, "Esa reserva no admite el caso excepcional."),
     "excepcion_ya_aplicada": (ExcepcionYaAplicada, "El caso excepcional ya se aplico."),
+    "excepcion_no_aplicada": (ExcepcionNoAplicada, "La reserva no tiene caso excepcional."),
+    "credito_ya_usado": (CreditoYaUsado, "El credito de la excepcion ya se uso."),
 }
 _INVALIDOS = {
     "nota_invalida": ("La nota debe tener de 1 a 300 caracteres.", "nota"),
@@ -139,6 +144,9 @@ def _traducir(error: Error) -> ErrorDeNegocio:
     if codigo == "nivel_cambiado":
         vista = _vista(tuple(_detalle_vista(error.diag.message_detail or "{}")))
         return NivelCambiado("El nivel cambio: revisa la vista previa.", vista.a_json())
+    if codigo == "horas_ya_usadas":
+        horas = json.loads(error.diag.message_detail or "{}").get("horas")
+        return HorasYaUsadas("Las horas devueltas ya se usaron.", {"horas": horas})
     clase, mensaje = _NEGOCIO.get(
         codigo or "", (NoCancelable, "La reserva ya no se puede cancelar.")
     )
@@ -989,6 +997,12 @@ class RepositorioReservasPostgres:
             errors.RaiseException,
             errors.InvalidParameterValue,
         ) as e:
+            raise _traducir(e) from None
+
+    async def revertir_excepcion(self, id_reserva: UUID) -> None:
+        try:
+            await self._conexion.execute("select public.revertir_excepcion(%s)", (id_reserva,))
+        except (errors.NoDataFound, errors.InsufficientPrivilege, errors.RaiseException) as e:
             raise _traducir(e) from None
 
     async def ocupacion_excluyendo(

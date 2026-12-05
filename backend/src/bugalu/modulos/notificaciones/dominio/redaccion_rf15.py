@@ -3,7 +3,13 @@
 from collections.abc import Callable
 from typing import Any
 
-from bugalu.modulos.notificaciones.dominio.formato import _fecha, _horario, _lima, _soles
+from bugalu.modulos.notificaciones.dominio.formato import (
+    _exceso_aprobado,
+    _fecha,
+    _horario,
+    _lima,
+    _soles,
+)
 from bugalu.modulos.notificaciones.dominio.redaccion_rf16 import _MESES as _MESES_CORTOS
 from bugalu.modulos.notificaciones.dominio.redaccion_rf18 import (
     _costo_reprogramacion,
@@ -126,7 +132,8 @@ def _aprobada(datos: dict[str, Any]) -> tuple[str, str]:
     if not datos.get("reserva_confirmada"):  # pago parcial: aún no hay cita confirmada
         return (
             f"Pago aprobado de la asesoría {datos['folio']}",
-            f"Aprobamos tu pago de {_soles(datos['monto'])} de la asesoría {datos['folio']}.\n",
+            f"Aprobamos tu pago de {_soles(datos['monto'])} de la asesoría {datos['folio']}.\n"
+            + _exceso_aprobado(datos),
         )
     virtual = datos.get("modalidad") == "virtual"
     aviso = ""
@@ -142,7 +149,7 @@ def _aprobada(datos: dict[str, Any]) -> tuple[str, str]:
         "está confirmada.\n\n"
         f"Folio: {datos['folio']}\n"
         f"Fecha y hora: {_horario(datos)} (hora de Lima)\n"
-        f"Modalidad: {_modalidad(datos)}\n" + _encuentro(datos) + aviso,
+        f"Modalidad: {_modalidad(datos)}\n" + _encuentro(datos) + aviso + _exceso_aprobado(datos),
     )
 
 

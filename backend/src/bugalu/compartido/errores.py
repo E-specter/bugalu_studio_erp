@@ -171,6 +171,18 @@ class ExcepcionYaAplicada(Conflicto):
     codigo = "excepcion_ya_aplicada"
 
 
+class ExcepcionNoAplicada(Conflicto):
+    codigo = "excepcion_no_aplicada"
+
+
+class CreditoYaUsado(Conflicto):
+    codigo = "credito_ya_usado"
+
+
+class HorasYaUsadas(Conflicto):
+    codigo = "horas_ya_usadas"  # `detalles {horas}`: las horas devueltas que ya no estan
+
+
 class CreditoInsuficiente(Conflicto):
     codigo = "credito_insuficiente"
 
@@ -181,6 +193,18 @@ class NoPagable(Conflicto):
 
 class MontoInvalido(DatosInvalidos):
     codigo = "monto_invalido"
+
+
+class MontoExcede(DatosInvalidos):
+    codigo = "monto_excede"  # `detalles {maximo}`: lo que falta de la cuota
+
+
+class MontoAceptadoInvalido(DatosInvalidos):
+    codigo = "monto_aceptado_invalido"
+
+
+class ExcesoInvalido(DatosInvalidos):
+    codigo = "exceso_invalido"  # hay exceso y falta `exceso: credito | ninguno`
 
 
 class MotivoRequerido(DatosInvalidos):

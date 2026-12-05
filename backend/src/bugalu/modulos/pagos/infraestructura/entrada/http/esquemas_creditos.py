@@ -33,6 +33,7 @@ class Credito(BaseModel):
         "cambio_tecnico",
         "equipo",
         "cotizacion",
+        "sobrepago",
     ]
     origen: OrigenCredito
     devolucion: Devolucion | None = None

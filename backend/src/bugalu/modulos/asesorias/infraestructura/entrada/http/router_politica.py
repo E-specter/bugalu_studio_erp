@@ -23,6 +23,7 @@ from bugalu.modulos.asesorias.aplicacion.politica.caso_de_uso import (
     ElegirDevolucionAsesoria,
     MarcarInasistenciaAsesoria,
     ReprogramarAsesoria,
+    RevertirExcepcionAsesoria,
     SimularReprogramacionAsesoria,
     VistaCancelacionAsesoria,
 )
@@ -30,7 +31,10 @@ from bugalu.modulos.asesorias.infraestructura.entrada.http import esquemas_agend
 from bugalu.modulos.asesorias.infraestructura.salida.repositorio_agenda_postgres import (
     RepositorioAgendaPostgres,
 )
-from bugalu.modulos.reservas.aplicacion.aplicar_excepcion.caso_de_uso import AplicarExcepcion
+from bugalu.modulos.reservas.aplicacion.aplicar_excepcion.caso_de_uso import (
+    AplicarExcepcion,
+    RevertirExcepcion,
+)
 from bugalu.modulos.reservas.aplicacion.cancelar_reserva.caso_de_uso import CancelarReserva
 from bugalu.modulos.reservas.aplicacion.elegir_estudio.caso_de_uso import (
     ElegirDevolucionDelEstudio,
@@ -190,6 +194,23 @@ async def aplicar_excepcion(
         r = await AplicarExcepcion(RepositorioReservasPostgres(conexion)).ejecutar(
             id_reserva, cuerpo.motivo
         )
+        return await _reserva(conexion, claims, r)
+
+
+@router.delete(
+    "/reservas/{id_reserva}/excepcion",
+    response_model=Reserva | e.Asesoria,
+    summary="Revierte el caso excepcional: vuelve al nivel regular, dinero y horas (administrador)",
+    responses=_respuestas(401, 403, 404, 409),
+)
+async def revertir_excepcion(request: Request, claims: Claims, id_reserva: UUID) -> JSONResponse:
+    async with transaccion_con_identidad(_pool(request), claims) as conexion:
+        agenda = RepositorioAgendaPostgres(conexion)
+        if await _es_asesoria(agenda, id_reserva):
+            return _asesoria(
+                await RevertirExcepcionAsesoria(agenda).ejecutar(_sub(claims), id_reserva)
+            )
+        r = await RevertirExcepcion(RepositorioReservasPostgres(conexion)).ejecutar(id_reserva)
         return await _reserva(conexion, claims, r)
 
 

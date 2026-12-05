@@ -403,6 +403,9 @@ class RepositorioAgendaPostgres:
     async def aplicar_excepcion(self, id_reserva: UUID, motivo: str) -> None:
         await self._reservas.aplicar_excepcion(id_reserva, motivo)
 
+    async def revertir_excepcion(self, id_reserva: UUID) -> None:
+        await self._reservas.revertir_excepcion(id_reserva)
+
     async def elegir_devolucion_del_estudio(self, id_reserva: UUID) -> None:
         await self._reservas.elegir_estudio_devolucion(id_reserva)
 

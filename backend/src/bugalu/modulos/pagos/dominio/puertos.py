@@ -27,8 +27,11 @@ class RepositorioPagos(Protocol):
         por `validado_en` descendente."""
         ...
 
-    async def aprobar_pago(self, id_pago: UUID) -> None:
-        """Errores de la base ya traducidos (403, 404, pago_ya_validado)."""
+    async def aprobar_pago(
+        self, id_pago: UUID, monto_aceptado: Decimal | None, exceso: str | None
+    ) -> None:
+        """Errores de la base ya traducidos (403, 404, pago_ya_validado, monto_aceptado_invalido,
+        exceso_invalido)."""
         ...
 
     async def rechazar_pago(self, id_pago: UUID, motivo: str) -> None:
@@ -69,8 +72,8 @@ class RepositorioCreditos(Protocol):
 
     async def aplicar_credito(
         self, id_cuota: UUID, monto: Decimal, id_credito: UUID | None
-    ) -> UUID:
-        """Devuelve la reserva de la cuota."""
+    ) -> tuple[UUID | None, UUID | None]:
+        """Devuelve (reserva, cotizacion) de la cuota: exactamente una viene con valor."""
         ...
 
     async def solicitar_devolucion(self, id_credito: UUID, motivo: str) -> UUID: ...

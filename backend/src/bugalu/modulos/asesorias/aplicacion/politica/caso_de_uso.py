@@ -58,6 +58,15 @@ class AplicarExcepcionAsesoria:
         return await ObtenerAsesoria(self._repo).ejecutar(id_actor, id_asesoria)
 
 
+class RevertirExcepcionAsesoria:
+    def __init__(self, repo: RepositorioAgenda) -> None:
+        self._repo = repo
+
+    async def ejecutar(self, id_actor: UUID, id_asesoria: UUID) -> Asesoria:
+        await self._repo.revertir_excepcion(id_asesoria)
+        return await ObtenerAsesoria(self._repo).ejecutar(id_actor, id_asesoria)
+
+
 class ElegirDevolucionAsesoria:
     def __init__(self, repo: RepositorioAgenda) -> None:
         self._repo = repo

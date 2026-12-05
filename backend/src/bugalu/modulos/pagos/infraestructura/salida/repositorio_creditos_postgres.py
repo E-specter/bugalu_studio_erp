@@ -126,15 +126,15 @@ class RepositorioCreditosPostgres:
 
     async def aplicar_credito(
         self, id_cuota: UUID, monto: Decimal, id_credito: UUID | None
-    ) -> UUID:
-        filas = await self._filas("select id_reserva from public.cuota where id = %s", (id_cuota,))
-        if filas and filas[0][0] is None:  # la cuota de una cotizacion se paga con comprobante
-            raise NoPagable("La cuota no se puede pagar ahora.")
+    ) -> tuple[UUID | None, UUID | None]:
+        # RF-02 precision 24: el credito se aplica a cualquier cuota (reserva, asesoria, cotizacion)
+        filas = await self._filas(
+            "select id_reserva, id_cotizacion from public.cuota where id = %s", (id_cuota,)
+        )
         await self._llamar(
             "select public.aplicar_credito(%s, %s, %s)", (id_cuota, monto, id_credito)
         )
-        id_reserva: UUID = filas[0][0]
-        return id_reserva
+        return (filas[0][0], filas[0][1]) if filas else (None, None)
 
     async def solicitar_devolucion(self, id_credito: UUID, motivo: str) -> UUID:
         filas = await self._llamar(

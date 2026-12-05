@@ -1,3 +1,4 @@
+import json
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -8,7 +9,10 @@ from bugalu.compartido.errores import (
     CuotaNoPagable,
     CuotaPagada,
     DatosInvalidos,
+    ExcesoInvalido,
     MetodoNoDisponible,
+    MontoAceptadoInvalido,
+    MontoExcede,
     MontoInvalido,
     NoEncontrado,
     OperacionDuplicada,
@@ -45,7 +49,8 @@ _PAGO = (
     "coalesce(r.id, k.id), coalesce(r.folio, k.folio), coalesce(r.inicio, k.emitida_en), "
     "coalesce(r.estado, k.estado), p.id_cliente, u.nombre, "
     "coalesce(r.parametros_aplicados->>'porcentaje_igv', k.impuesto->>'porcentaje'), "
-    "coalesce(r.tipo, 'cotizacion') "  # RF-02: la cuota puede ser de una cotizacion
+    "coalesce(r.tipo, 'cotizacion'), "  # RF-02: la cuota puede ser de una cotizacion
+    "p.excede, p.monto_aceptado, p.exceso "
     "from public.comprobante_pago p join public.cuota c on c.id = p.id_cuota "
     "left join public.reserva r on r.id = c.id_reserva "
     "left join public.cotizacion k on k.id = c.id_cotizacion "
@@ -67,8 +72,8 @@ class RepositorioPagosPostgres:
         try:
             await self._conexion.execute(
                 "insert into public.comprobante_pago (id, id_cuota, id_cliente, metodo, monto, "
-                "numero_operacion, ruta_captura, tipo_captura) "
-                "values (%s, %s, %s, %s, %s, %s, %s, %s)",
+                "numero_operacion, ruta_captura, tipo_captura, excede) "
+                "values (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
                 (
                     nuevo.id,
                     nuevo.id_cuota,
@@ -78,9 +83,16 @@ class RepositorioPagosPostgres:
                     nuevo.numero_operacion,
                     nuevo.ruta_captura,
                     nuevo.tipo_captura,
+                    nuevo.excede,
                 ),
             )
         except errors.RaiseException as error:
+            if error.diag.message_primary == "monto_excede":  # `detail` lleva {"maximo"}
+                maximo = json.loads(error.diag.message_detail or "{}").get("maximo")
+                raise MontoExcede(
+                    "El monto pasa de lo que falta de la cuota.",
+                    {"campo": "monto", "maximo": maximo},
+                ) from None
             clase, mensaje = _NEGOCIO.get(error.diag.message_primary or "", (None, ""))
             if clase is None:
                 raise
@@ -121,6 +133,9 @@ class RepositorioPagosPostgres:
             CuotaResumen(*fila[10:13]),
             ReservaResumen(fila[13], fila[14], fila[15], fila[16], Decimal(fila[19]), fila[20]),
             cliente,
+            fila[21],
+            fila[22],
+            fila[23],
         )
 
     async def obtener_pago(self, id_pago: UUID) -> Pago | None:
@@ -154,13 +169,28 @@ class RepositorioPagosPostgres:
             raise SinPermiso("Solo el administrador valida pagos.") from None
         except errors.NoDataFound:
             raise NoEncontrado("No existe el pago.") from None
-        except errors.InvalidParameterValue:
+        except errors.InvalidParameterValue as error:
+            codigo = error.diag.message_primary
+            if codigo == "monto_aceptado_invalido":
+                raise MontoAceptadoInvalido(
+                    "El monto aceptado debe ser mayor que cero y no pasar del pago.",
+                    {"campo": "monto_aceptado"},
+                ) from None
+            if codigo == "exceso_invalido":
+                raise ExcesoInvalido(
+                    "El pago pasa de lo que falta: indica `exceso` (credito o ninguno).",
+                    {"campo": "exceso"},
+                ) from None
             raise DatosInvalidos(
                 "El motivo debe tener de 1 a 300 caracteres.", {"campo": "motivo"}
             ) from None
 
-    async def aprobar_pago(self, id_pago: UUID) -> None:
-        await self._validar("select public.aprobar_pago(%s)", (id_pago,))
+    async def aprobar_pago(
+        self, id_pago: UUID, monto_aceptado: Decimal | None, exceso: str | None
+    ) -> None:
+        await self._validar(
+            "select public.aprobar_pago(%s, %s, %s)", (id_pago, monto_aceptado, exceso)
+        )
 
     async def rechazar_pago(self, id_pago: UUID, motivo: str) -> None:
         await self._validar("select public.rechazar_pago(%s, %s)", (id_pago, motivo))

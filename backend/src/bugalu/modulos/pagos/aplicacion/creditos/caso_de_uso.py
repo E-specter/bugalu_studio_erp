@@ -2,6 +2,9 @@ from decimal import Decimal
 from uuid import UUID
 
 from bugalu.compartido.errores import DatosInvalidos, NoEncontrado, SinPermiso
+from bugalu.modulos.cotizaciones.aplicacion.casos_de_uso import ficha
+from bugalu.modulos.cotizaciones.dominio.modelos import Cotizacion
+from bugalu.modulos.cotizaciones.dominio.puertos import RepositorioCotizaciones
 from bugalu.modulos.pagos.dominio.modelos import Credito
 from bugalu.modulos.pagos.dominio.puertos import RepositorioCreditos
 from bugalu.modulos.reservas.dominio.modelos import Devolucion, Reserva
@@ -30,15 +33,27 @@ class ListarCreditos:
 
 
 class AplicarCredito:
-    """CA-06: aplica credito a una cuota propia y devuelve la reserva ya actualizada."""
+    """CA-06: aplica credito a una cuota propia; devuelve la reserva o la cotizacion actualizada."""
 
-    def __init__(self, creditos: RepositorioCreditos, reservas: RepositorioReservas) -> None:
+    def __init__(
+        self,
+        creditos: RepositorioCreditos,
+        reservas: RepositorioReservas,
+        cotizaciones: RepositorioCotizaciones,
+    ) -> None:
         self._creditos = creditos
         self._reservas = reservas
+        self._cotizaciones = cotizaciones
 
-    async def ejecutar(self, id_cuota: UUID, monto: Decimal, id_credito: UUID | None) -> Reserva:
-        id_reserva = await self._creditos.aplicar_credito(id_cuota, monto, id_credito)
-        reserva = await self._reservas.obtener_reserva(id_reserva)
+    async def ejecutar(
+        self, id_cuota: UUID, monto: Decimal, id_credito: UUID | None
+    ) -> Reserva | Cotizacion:
+        id_reserva, id_cotizacion = await self._creditos.aplicar_credito(
+            id_cuota, monto, id_credito
+        )
+        if id_cotizacion is not None:
+            return await ficha(self._cotizaciones, id_cotizacion)
+        reserva = await self._reservas.obtener_reserva(id_reserva) if id_reserva else None
         if reserva is None:
             raise NoEncontrado("No existe la reserva.")
         return reserva

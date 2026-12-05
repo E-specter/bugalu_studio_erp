@@ -33,3 +33,16 @@ def _horario(datos: dict[str, Any]) -> str:
 
 def _soles(valor: Any) -> str:
     return formatear_soles(Decimal(str(valor)))
+
+
+def _exceso_aprobado(datos: dict[str, Any]) -> str:
+    """RF-02 precision 26: lo que pasaba de la cuota y su destino (vacio si no hubo exceso)."""
+    exceso = datos.get("exceso")
+    if not exceso:
+        return ""
+    destino = (
+        "quedó como crédito a tu favor"
+        if exceso["destino"] == "credito"
+        else "no se aplicó a la cuota"
+    )
+    return f"\nDel pago, {_soles(exceso['monto'])} pasaban de la cuota y {destino}.\n"

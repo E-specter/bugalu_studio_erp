@@ -1,3 +1,4 @@
+from decimal import Decimal
 from uuid import UUID
 
 from bugalu.compartido.errores import SinPermiso
@@ -24,8 +25,10 @@ class AprobarPago:
     def __init__(self, pagos: RepositorioPagos) -> None:
         self._pagos = pagos
 
-    async def ejecutar(self, id_pago: UUID) -> Pago:
-        await self._pagos.aprobar_pago(id_pago)
+    async def ejecutar(
+        self, id_pago: UUID, monto_aceptado: Decimal | None = None, exceso: str | None = None
+    ) -> Pago:
+        await self._pagos.aprobar_pago(id_pago, monto_aceptado, exceso)
         return await pago_visible(self._pagos, id_pago)
 
 

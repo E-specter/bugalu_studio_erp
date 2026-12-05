@@ -230,6 +230,10 @@ class RepositorioReservas(Protocol):
         """NoEncontrado, SinPermiso, ExcepcionNoAplicable, ExcepcionYaAplicada o DatosInvalidos."""
         ...
 
+    async def revertir_excepcion(self, id_reserva: UUID) -> None:
+        """NoEncontrado, SinPermiso, ExcepcionNoAplicada, CreditoYaUsado o HorasYaUsadas."""
+        ...
+
     async def ocupacion_excluyendo(
         self, id_sala: UUID, desde: datetime, hasta: datetime, excluir: UUID
     ) -> list[Tramo]:

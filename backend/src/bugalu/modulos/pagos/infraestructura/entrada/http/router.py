@@ -29,6 +29,7 @@ from bugalu.modulos.pagos.aplicacion.validar_pago.caso_de_uso import (
 from bugalu.modulos.pagos.dominio.captura import LIMITE_BYTES
 from bugalu.modulos.pagos.dominio.instrucciones import Instruccion
 from bugalu.modulos.pagos.infraestructura.entrada.http.esquemas import (
+    Aprobacion,
     Captura,
     Contacto,
     InstruccionEntrada,
@@ -90,6 +91,7 @@ async def registrar_pago(
     monto: Annotated[str, Form(pattern=r"^\d{1,8}(\.\d{1,2})?$")],
     numero_operacion: Annotated[str, Form(pattern=r"^[A-Za-z0-9-]{4,40}$")],
     captura: Annotated[UploadFile, File()],
+    enviar_a_revision: Annotated[bool, Form()] = False,
 ) -> Pago:
     importe = Decimal(monto)
     if importe <= 0:
@@ -101,7 +103,13 @@ async def registrar_pago(
             pago = await RegistrarPago(
                 RepositorioPagosPostgres(conexion), _almacen(token)
             ).ejecutar(
-                UUID(str(claims["sub"])), id_cuota, metodo, importe, numero_operacion, contenido
+                UUID(str(claims["sub"])),
+                id_cuota,
+                metodo,
+                importe,
+                numero_operacion,
+                contenido,
+                enviar_a_revision,
             )
     except Exception:
         if pago is not None:  # la captura ya esta subida y la confirmacion fallo
@@ -157,12 +165,17 @@ async def obtener_captura(request: Request, claims: Claims, token: Token, id_pag
 @router.post(
     "/pagos/{id_pago}/aprobar",
     response_model=Pago,
-    summary="Aprueba un pago en validacion (administrador)",
+    summary="Aprueba un pago en validacion; si pasa de la cuota, decide el exceso (administrador)",
     responses=_respuestas(401, 403, 404, 409, 422),
 )
-async def aprobar_pago(request: Request, claims: Claims, id_pago: UUID) -> Pago:
+async def aprobar_pago(
+    request: Request, claims: Claims, id_pago: UUID, cuerpo: Aprobacion | None = None
+) -> Pago:
+    cuerpo = cuerpo or Aprobacion()
     async with transaccion_con_identidad(_pool(request), claims) as conexion:
-        pago = await AprobarPago(RepositorioPagosPostgres(conexion)).ejecutar(id_pago)
+        pago = await AprobarPago(RepositorioPagosPostgres(conexion)).ejecutar(
+            id_pago, cuerpo.monto_aceptado, cuerpo.exceso
+        )
     return Pago.desde_dominio(pago)
 
 

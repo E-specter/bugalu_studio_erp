@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
@@ -52,6 +52,9 @@ class Pago(BaseModel):
     cuota: CuotaDelPago
     reserva: ReservaDelPago
     impuesto: ImpuestoDelPago
+    excede: bool
+    monto_aceptado: Decimal | None = None
+    exceso: Literal["credito", "ninguno"] | None = None
     cliente: ClienteDelPago | None = None
 
     @model_serializer(mode="wrap")
@@ -59,8 +62,9 @@ class Pago(BaseModel):
         self, siguiente: SerializerFunctionWrapHandler
     ) -> dict[str, Any]:
         datos: dict[str, Any] = siguiente(self)
-        if datos.get("cliente") is None:
-            datos.pop("cliente", None)
+        for opcional in ("cliente", "monto_aceptado", "exceso"):
+            if datos.get(opcional) is None:
+                datos.pop(opcional, None)
         return datos
 
     @classmethod
@@ -85,6 +89,9 @@ class Pago(BaseModel):
                 estado=p.reserva.estado,
             ),
             impuesto=ImpuestoDelPago(porcentaje=p.reserva.porcentaje_igv, base=base, monto=monto),
+            excede=p.excede,
+            monto_aceptado=p.monto_aceptado,
+            exceso=p.exceso,
             cliente=ClienteDelPago(id=p.cliente.id, nombre=p.cliente.nombre) if p.cliente else None,
         )
 
@@ -98,6 +105,16 @@ class Captura(BaseModel):
 class Rechazo(BaseModel):
     model_config = ConfigDict(extra="forbid")
     motivo: Annotated[TextoLargo, Field(max_length=300)]
+
+
+class Aprobacion(BaseModel):
+    """RF-02 precision 26: sin cuerpo se acepta todo el pago; si pasa de lo que falta, `exceso`."""
+
+    model_config = ConfigDict(extra="forbid")
+    monto_aceptado: Annotated[Decimal, Field(gt=0, allow_inf_nan=False, max_digits=12)] | None = (
+        None
+    )
+    exceso: Literal["credito", "ninguno"] | None = None
 
 
 class InstruccionPago(BaseModel):

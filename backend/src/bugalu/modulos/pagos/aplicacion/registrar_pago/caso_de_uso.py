@@ -20,6 +20,7 @@ class RegistrarPago:
         monto: Decimal,
         numero_operacion: str,
         captura: bytes,
+        enviar_a_revision: bool = False,
     ) -> Pago:
         if len(captura) > LIMITE_BYTES:
             raise ArchivoMuyGrande("La captura pesa mas de 5 MB.")
@@ -39,6 +40,7 @@ class RegistrarPago:
                 numero_operacion.upper(),
                 ruta,
                 tipo.mime,
+                enviar_a_revision,
             )
         )
         # shortcut: la reserva queda bloqueada durante la subida a Storage (<= 10 s de espera para
