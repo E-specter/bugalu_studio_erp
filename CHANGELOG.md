@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-05
+
+- **RF-02 Cotización a medida (implementada; auditoría aprobada en ronda 3, `6f541a1`):** borrador del profesional desde su asesoría, revisión y emisión del Administrador, folio `COT-AAAA-NNNN`, plan de cuotas a medida, aceptación que crea el proyecto, horas a cuenta por línea (mismo servicio, cualquier sala, 12 meses) con descuento acotado a la duración de la reserva y reserva confirmada sin cuotas cuando la cubren del todo, caducidad que pasa lo pagado a crédito. Precisiones 23 a 27: un solo saldo de crédito, revertir la excepción, pago mayor a lo pendiente con revisión del Administrador, y ningún crédito se devuelve en dinero (salvo la cancelación del estudio, RF-18 CA-13). Migraciones `20270107100000` a `20270107200000`. Backend b151e51, dd4159e, aefe33b; frontend c657b67, a172817, aaa4083, 7668f6b, ee148ad; pruebas 429d343, ad0709d, 956f2f6, 6f541a1. Contrato y precisiones en `docs/03-requerimientos/RF-02.md`.
+
 ## 2026-12-04
 
 - **RF-08 Ficha de proyecto musical (implementada; auditoría aprobada en ronda 2, `9c97dbb`):** proyectos con folio `P-AAAA-NNNNN` y estado `propuesto`/`activo`/`rechazado`; el cliente propone el suyo y el Administrador lo acepta o lo rechaza con motivo; fases configurables con plantilla, temas con avance por fase, rondas de corrección por RF-20 (cambio sensible) y reservas vinculadas al proyecto. Migraciones `20270106100000` a `20270106140000`. Migración 1263c73, pruebas pgTAP 2dbc83e, backend c061e53, avisos 2b95128, frontend 2319e3e. Contrato y precisiones en `docs/03-requerimientos/RF-08.md`; modelo en `docs/01-arquitectura/modelo-datos-proyectos.md`.

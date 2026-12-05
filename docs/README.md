@@ -36,7 +36,7 @@ Orden de implementación (fase 7, revisado por el usuario el 2026-11-16 y el 202
 | RF | Título | Módulo | Estado |
 |---|---|---|---|
 | [RF-01](03-requerimientos/RF-01.md) | Autenticar usuario y gestionar perfil | `identidad` | implementado |
-| [RF-02](03-requerimientos/RF-02.md) | Simular precio y emitir cotización a medida | `catalogo` | borrador (CA-01…CA-05 implementados; CA-06 con RF-15) |
+| [RF-02](03-requerimientos/RF-02.md) | Simular precio y emitir cotización a medida | `catalogo`, `cotizaciones` | implementado |
 | [RF-03](03-requerimientos/RF-03.md) | Publicar y consultar franjas de sala | `reservas` | implementado (ampliación de aforo por sala implementada el 2026-11-18) |
 | [RF-04](03-requerimientos/RF-04.md) | Registrar reserva de sala | `reservas` | implementado |
 | [RF-05](03-requerimientos/RF-05.md) | Registrar y validar pagos | `pagos` | implementado |
@@ -92,6 +92,6 @@ Empresa: [requisitos-empresariales](06-operacion/requisitos-empresariales.md) (t
 | 4 | Esqueleto frontend (Astro, layouts, `tokens.css` desde el brief, componentes base, cliente API) | dev_frontend | Hecho |
 | 5 | Skills propias del proyecto ([herramientas-mcp](06-operacion/herramientas-mcp.md#skills-propias-del-proyecto)) | leader | Hecho |
 | 6 | Auditoría del esqueleto contra arquitectura, convenciones y brief | dev_audit (Opus) | Hecho |
-| 7 | Implementación por RF en el orden indicado arriba | todos | En curso: RF-01, RF-03, RF-04, RF-05, RF-06, RF-20, RF-17 (etapa A), RF-18, RF-16 y RF-15 (etapas A, B y C) hechos; RF-02 parcial |
+| 7 | Implementación por RF en el orden indicado arriba | todos | En curso: RF-01, RF-03, RF-04, RF-05, RF-06, RF-20, RF-17 (etapa A), RF-18, RF-16, RF-15 (etapas A, B y C), RF-08 y RF-02 hechos |
 
 Planes de implementación: `superpowers/plans/`. Spec original congelada: `superpowers/specs/PROYECTO-v0.2.md`.
