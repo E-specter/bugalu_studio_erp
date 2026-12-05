@@ -349,7 +349,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
   import { validarDocumento, faltaParaReservar } from '../servicios/perfil-datos.js';
   import { normalizarTelefono } from '../servicios/sesion.js';
   import { ponerError, quitarError } from '../servicios/formulario.js';
-  import { soles, porcentaje, filasPrecio, filaACuenta, diaMesAnio, fechaDe, horaDe, instante, nombreDia, diaMes, duracionReserva, pintarPartidas, esFecha, inicioValido, duracionValida } from '../servicios/formatos.js';
+  import { soles, porcentaje, filasPrecio, filaACuenta, diaMesAnio, fechaDe, horaDe, instante, nombreDia, diaMes, duracionReserva, pintarPartidas, horasACuenta, esFecha, inicioValido, duracionValida } from '../servicios/formatos.js';
 
   const RUTAS: Record<string, string> = { horario: '/reservar/', servicio: '/reservar/servicio/', cuenta: '/reservar/cuenta/', confirmar: '/reservar/confirmar/' };
   const ERROR_TERMINOS = 'Marca la casilla para aceptar los términos; sin ella no podemos activar tus reservas.';
@@ -1676,13 +1676,15 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       if (cubierta) {
         // RF-02: las horas cubren la sesion; no hay cuotas ni plazo.
         nodo.querySelector('.aviso-titulo')!.textContent = `Reserva confirmada con tus horas de ${reserva.a_cuenta.folio}.`;
+        nodo.querySelector('.aviso-titulo')!.after(Object.assign(document.createElement('p'), { className: 'aviso-texto', textContent: 'Tus horas cubren la sesión: no tienes nada que pagar.' }));
         const estado = nodo.querySelector('.indicador')!;
         estado.querySelector('.indicador-texto')!.textContent = 'CONFIRMADA';
         estado.classList.replace('indicador-pendiente', 'indicador-correcto');
         estado.querySelector('.indicador-dato')!.textContent = 'Sin cuotas por pagar';
-        nodo.querySelector('[data-paso-1]')!.textContent = 'Tus horas cubren la sesión: no tienes nada que pagar.';
-        nodo.querySelector('.res-siguientes')!.append(Object.assign(document.createElement('li'), { textContent: 'Te esperamos en la sala a la hora acordada.' }));
-        nodo.querySelectorAll('.res-siguientes li:not([data-paso-1]):not(:last-child)').forEach((li) => li.remove());
+        const { folio, horas, horas_restantes } = reserva.a_cuenta;
+        nodo.querySelector('[data-paso-1]')!.textContent = `Usamos ${horasACuenta({ horas })} de tu cotización ${folio}; te quedan ${horasACuenta({ horas: horas_restantes })}.`;
+        nodo.querySelectorAll('.res-siguientes li:not([data-paso-1])').forEach((li) => li.remove());
+        nodo.querySelector('.res-siguientes')!.append(...[`Te esperamos el ${diaMesAnio(fechaDe(reserva.inicio))} a las ${horaDe(reserva.inicio)}.`, 'Si necesitas cancelar o cambiar la fecha, hazlo desde tu reserva.'].map((textContent) => Object.assign(document.createElement('li'), { textContent })));
       } else {
         nodo.querySelector('.indicador-dato')!.textContent = `${fechaHora(reserva.vence_pago)} · ${faltan(reserva.vence_pago)}`;
         nodo.querySelector('[data-paso-1]')!.textContent = `Paga el anticipo de ${soles(precio.anticipo)} antes del ${fechaHora(reserva.vence_pago)}.`;

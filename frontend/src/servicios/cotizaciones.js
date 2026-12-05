@@ -43,7 +43,9 @@ export const plazo = (v) => `${fechaTexto(v)} · faltan ${diasHasta(v)} d`;
 // Horas de sala en texto: "12 h 30 min"; sin horas, "0 h".
 export const horasTexto = (h) => { const min = Math.round(Number(h) * 60); return min ? duracionReserva(min) : '0 h'; };
 export const cantidadTexto = (l) => (l.unidad === 'hora' ? horasTexto(l.cantidad) : String(Number(l.cantidad)));
-export const precioUnitarioTexto = (l) => `${soles(l.precio_unitario)} por ${l.unidad}`;
+// Decision 11: solo las lineas de catalogo traen `monto_sesion_adicional` (sin IGV, como `monto`).
+export const sesionAdicionalTexto = (l) => l.monto_sesion_adicional && `Incluye 1 sesión; cada sesión adicional: ${soles(l.monto_sesion_adicional)}`;
+export const precioUnitarioTexto =(l) => `${soles(l.precio_unitario)} por ${l.unidad}`;
 export const ordinal = (n) => `${n}.ª`;
 export const cuandoTexto = (c) => (c.hito ? HITOS[c.hito] : `El ${fechaTexto(c.vence)}`);
 export const cuotaTexto = (c) => `${ordinal(c.orden)} · ${cuandoTexto(c)}`;

@@ -5,7 +5,7 @@ import { quitarError, mostrarAviso, enfocarAviso, limpiarAvisos } from './formul
 import { soles, partidasPrecio } from './formatos.js';
 import {
   obtenerCotizacion, enviarCotizacion, emitirCotizacion, anularCotizacion, aceptarCotizacion, rechazarCotizacion,
-  ESTADOS, ESTADOS_CUOTA, estadoVisto, fechaTexto, plazo, horasTexto, cantidadTexto, precioUnitarioTexto, cuotaTexto, pie,
+  ESTADOS, ESTADOS_CUOTA, estadoVisto, fechaTexto, plazo, horasTexto, cantidadTexto, precioUnitarioTexto, sesionAdicionalTexto,cuotaTexto, pie,
 } from './cotizaciones.js';
 import { TEXTOS } from './cotizaciones-lista.js';
 
@@ -162,7 +162,7 @@ export const metodosFicha = {
   panelC2() {
     const { c } = this;
     const nodo = this.pieza('c2');
-    const filas = c.lineas.map((l) => fila(cabeza(l.concepto, el('br'), el('span', 'cot-secundario', precioUnitarioTexto(l))), celda('Cantidad', cantidadTexto(l)), celda('Importe', soles(l.monto))));
+    const filas = c.lineas.map((l) => fila(cabeza(l.concepto, el('br'), el('span', 'cot-secundario', precioUnitarioTexto(l)), ...(sesionAdicionalTexto(l) ? [el('br'), el('span', 'cot-secundario', sesionAdicionalTexto(l))] : [])), celda('Cantidad', cantidadTexto(l)), celda('Importe', soles(l.monto))));
     nodo.querySelector('[data-tabla]').append(this.tablaPartidas('Líneas', filas, pie(c)));
     return nodo;
   },

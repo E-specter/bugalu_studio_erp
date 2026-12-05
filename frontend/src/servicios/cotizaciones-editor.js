@@ -10,7 +10,7 @@ import { ponerError, quitarError, mostrarAviso, enfocarAviso, limpiarAvisos } fr
 import { soles, leerImporte, hoyLima } from './formatos.js';
 import { nombreCliente } from './proyectos.js';
 import {
-  obtenerCotizacion, calcularCotizacion, crearCotizacion, guardarCotizacion, ESTADOS, dia, fechaTexto, cantidadTexto, cuotaTexto, pie,
+  obtenerCotizacion, calcularCotizacion, crearCotizacion, guardarCotizacion, ESTADOS, dia, fechaTexto, cantidadTexto, sesionAdicionalTexto, cuotaTexto, pie,
   centimos, deCentimos, plantilla5050, fechaMaxCuota,
 } from './cotizaciones.js';
 import { TEXTOS } from './cotizaciones-lista.js';
@@ -452,7 +452,7 @@ export const metodosEditor = {
     if (estado === 'ok') {
       const r = this.calculo;
       importes.forEach((o, i) => { o.textContent = r.lineas[i] ? soles(r.lineas[i].monto) : '—'; });
-      const filas = r.lineas.map((l) => this.filaPartida(l.concepto, cantidadTexto(l), soles(l.monto)));
+      const filas = r.lineas.map((l) => this.filaPartida(l.concepto, cantidadTexto(l), soles(l.monto), sesionAdicionalTexto(l)));
       const t = this.pieza('tabla-partidas');
       t.querySelector('caption').textContent = 'Precio';
       t.querySelector('tbody').append(...filas);
@@ -484,9 +484,10 @@ export const metodosEditor = {
     this.actualizarSuma();
   },
 
-  filaPartida(concepto, cantidad, importe) {
+  filaPartida(concepto, cantidad, importe, nota) {
     const f = this.pieza('fila-partida');
     f.querySelector('th').textContent = concepto;
+    if (nota) f.querySelector('th').append(document.createElement('br'), Object.assign(document.createElement('span'), { className: 'cot-secundario', textContent: nota }));
     const [c, i] = f.querySelectorAll('td');
     c.textContent = cantidad;
     i.textContent = importe;

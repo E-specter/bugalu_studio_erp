@@ -109,13 +109,15 @@ export const filasPrecio = (precio, adelanto = precio.porcentaje_adelanto) => {
     ...cierre(precio, adelanto),
   ];
 };
+// Importe que resta: "− S/ 260,00", venga el monto con o sin signo ("-260.00" o "260.00").
+const descuento = (monto) => String(monto).startsWith('-') ? `− ${soles(String(monto).slice(1))}` : soles(monto);
 // Simulacion -> { filas: [[concepto, cantidad, importe]], pie: [[etiqueta, importe, esImpuesto?]] }; solo formatea, nunca suma.
 export function partidasPrecio(precio, adelanto = precio.porcentaje_adelanto) {
   const i = precio.impuesto;
   const igv = i && [`${i.incluido ? 'Incluye IGV' : 'IGV'} (${porcentaje(i.porcentaje)})`, soles(i.monto), true];
   return {
     filas: [
-      ...precio.lineas.map((l) => [l.concepto, cantidadPartida(l.cantidad, l.unidad), soles(l.monto)]),
+      ...precio.lineas.map((l) => [l.concepto, cantidadPartida(l.cantidad, l.unidad), descuento(l.monto)]),
       ...precio.recargos.map((r) => [RECARGOS[r.tipo] ?? 'Recargo', `${r.bloques} × 30 min`, soles(r.monto)]),
     ],
     pie: [
