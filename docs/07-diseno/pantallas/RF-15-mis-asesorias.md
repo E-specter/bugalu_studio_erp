@@ -92,7 +92,7 @@ Amplía [créditos](RF-18-creditos.md):
 
 
 - ORIGEN con `origen.tipo = "asesoria"`: folio `A-…` enlazado a `/app/asesorias/detalle?id=`; tipo debajo con "· asesoría".
-- Sin "Pedir devolución" en créditos nacidos de una asesoría (CA-10 a); en su lugar, en la celda: "Sin devolución: nació de una asesoría." Un 409 `devolucion_no_permitida` muestra ese texto en un aviso Información.
+- Ningún crédito ofrece devolución en dinero ([precisión 27 de RF-02](../../03-requerimientos/RF-02.md#precisiones-de-leader-para-la-cotización-2026-12-04-sobre-preguntas-de-las-specs)): la celda no lleva nota de devolución.
 
 ## Copy
 

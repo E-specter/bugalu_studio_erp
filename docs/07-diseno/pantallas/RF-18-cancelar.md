@@ -78,7 +78,7 @@ Permisos: "Solicitar cancelación" y "Reprogramar" son del dueño. El personal v
 |---|---|
 | Nivel (panel y D4) | Sin pagos: "Sin pagos: cancelas gratis." · "Nivel 1: avisas con más de {h1} h." · "Nivel 2: avisas entre {h2} y {h1} h antes." · "Nivel 3: avisas con {h2} h o menos." |
 | Consecuencias, sin pagos | La de RF-04: "El horario se libera al momento y no se te cobra nada. No se puede deshacer: si quieres ese horario otra vez, tendrás que reservarlo de nuevo si sigue libre." |
-| Consecuencias, nivel 1 | "Todo lo que pagaste pasa a crédito para otra reserva tuya. Si prefieres el dinero, puedes pedir la devolución desde Mis créditos. El horario se libera al momento y la cancelación no se puede deshacer." |
+| Consecuencias, nivel 1 | "Todo lo que pagaste pasa a crédito para otra reserva tuya, sin devolución en dinero. El horario se libera al momento y la cancelación no se puede deshacer." |
 | Consecuencias, nivel 2 | "Se retiene una penalización del {p} % del total. El resto pasa a crédito para otra reserva tuya, sin devolución. El horario se libera al momento y la cancelación no se puede deshacer." |
 | Consecuencias, nivel 3 | "Se retiene todo lo que pagaste y no hay crédito. El horario se libera al momento y la cancelación no se puede deshacer." |
 | Pago en validación (si > 0) | Nivel 1 y 2: "Tienes {en_validacion} en validación. Si el estudio lo aprueba, se sumará a tu crédito." · Nivel 3: "… Si el estudio lo aprueba, también se retendrá." |

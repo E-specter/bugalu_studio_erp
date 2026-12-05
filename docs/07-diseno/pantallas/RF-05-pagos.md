@@ -2,7 +2,7 @@
 id: pantalla-rf-05-pagos
 titulo: Pantalla — Pagos por validar y datos para pagar (Administrador)
 estado: borrador
-depende_de: [RF-05, ADR-010, RN-04, RN-18, RN-22, diseno-brief, patron-estructura-app, patron-tablas-y-tableros, patron-formularios, patron-estados-sistema, comp-tabla, comp-panel, comp-campo, comp-casilla, comp-archivo, comp-barra-acciones, comp-indicador-estado, comp-aviso, comp-boton, comp-etiqueta-tecnica]
+depende_de: [RF-05, ADR-010, RN-04, RN-18, RN-22, diseno-brief, patron-estructura-app, patron-tablas-y-tableros, patron-formularios, patron-estados-sistema, comp-tabla, comp-panel, comp-campo, comp-casilla, comp-archivo, comp-barra-acciones, comp-indicador-estado, comp-aviso, comp-boton, comp-etiqueta-tecnica, RF-02]
 ---
 
 # Pagos
@@ -31,14 +31,14 @@ depende_de: [RF-05, ADR-010, RN-04, RN-18, RN-22, diseno-brief, patron-estructur
 | Reserva y cuota | `reserva.folio`, `cuota.hito` | Folio en `fuente-familia-tecnica` (celda principal) con la cuota debajo ("Al reservar") |
 | Cliente | `cliente.nombre` | Tal cual; `null` → "Sin nombre" (solo cambia a `color-texto-secundario`; mismo tamaño que un nombre) |
 | Método | `metodo` | Transferencia · Yape · Plin · Tarjeta |
-| Monto | `monto`, `monto_coincide`, `cuota.monto` | `S/ 225,00` a la derecha; si no coincide, debajo [etiqueta](../componentes/etiqueta-tecnica.md) Alerta NO COINCIDE |
+| Monto | `monto`, `monto_coincide`, `excede`, `cuota.monto` | `S/ 225,00` a la derecha; debajo, [etiqueta](../componentes/etiqueta-tecnica.md) Aviso EXCEDE LO PENDIENTE si `excede`; si no, Alerta NO COINCIDE cuando no coincide |
 | Operación | `numero_operacion` | `fuente-familia-tecnica`, también en V2 |
 | Registrado / validado | `registrado_en`, `validado_en` | Relativa < 7 días con absoluta en `title`; si no, `D MMM, HH:mm` |
 | Estado del pago | `estado` | EN VALIDACIÓN (Aviso) · APROBADO (Éxito) · RECHAZADO (Alerta) + `motivo_rechazo` |
 | Pago a revisar | `GET /pagos/{id}` | — |
 | Captura | `GET /pagos/{id}/captura` → `{url, expira_en}` | Imagen: `<img>` al ancho del panel, alto natural. PDF: [archivo](../componentes/archivo.md) Lectura (`file`) con nombre `comprobante.pdf` y metadato "PDF" → enlace "Abrir comprobante.pdf (pestaña nueva)" |
 | Reserva del pago | `reserva.{folio, inicio, estado}` | Folio enlazado a `/app/reservas/detalle?id=`; `D MMM AAAA, HH:mm`; etiqueta de estado de reserva |
-| Aprobar / rechazar | `POST /pagos/{id}/aprobar` · `POST /pagos/{id}/rechazar {motivo}` → 200 `Pago` | Motivo: [campo](../componentes/campo.md) Área, 1–300 caracteres (`maxlength="300"`) |
+| Aprobar / rechazar | `POST /pagos/{id}/aprobar` (con `{monto_aceptado, exceso?}` si `excede`) · `POST /pagos/{id}/rechazar {motivo}` → 200 `Pago` | Motivo: [campo](../componentes/campo.md) Área, 1–300 caracteres (`maxlength="300"`) |
 | Datos para pagar | `GET /instrucciones-pago` (al Administrador, los cuatro) · `PUT /instrucciones-pago [{metodo, texto, activo}]` | Por método: Área DATOS PARA PAGAR + [casilla](../componentes/casilla.md) ACTIVO |
 | Contacto del estudio | `GET /contacto-estudio` · `PUT /contacto-estudio {texto}` ([RF-05](../../03-requerimientos/RF-05.md)) | Área MENSAJE DE CONTACTO, ≤ 500 (`maxlength="500"`); el cliente lo ve tal cual al cancelar con pagos y sin métodos activos |
 
@@ -62,6 +62,23 @@ depende_de: [RF-05, ADR-010, RN-04, RN-18, RN-22, diseno-brief, patron-estructur
 **Captura caducada:** la URL dura pocos minutos. Al pasar `expira_en`, o si la imagen no carga, V1 muestra "La vista de la captura caducó." + Secundario "Cargar captura de nuevo" (pide otra URL) y oculta "Abrir en una pestaña nueva".
 
 Patrones: [tablas y tableros](../patrones/tablas-y-tableros.md), [formularios](../patrones/formularios.md). Adaptabilidad: < `punto-quiebre-escritorio`, la tabla pasa a tarjetas y los laterales van **después** del principal (primero se mira la captura, luego se decide). La barra de V4 usa la variante Móvil a cualquier ancho: en un panel Lateral dos botones grandes no caben en fila ([barra de acciones](../componentes/barra-acciones.md#variantes)). Los folios no se parten (`white-space: nowrap`) en títulos y descripciones. Sin búsqueda ni paginación: el contrato no las ofrece.
+
+## Pago que excede lo pendiente
+
+[Precisión 26 de RF-02](../../03-requerimientos/RF-02.md#precisiones-de-leader-para-la-cotización-2026-12-04-sobre-preguntas-de-las-specs). Un pago con `excede` (el cliente lo envió a revisión) se aprueba indicando cuánto se acepta y qué pasa con el resto. Nunca queda pagado más que la cuota.
+
+| Dónde | Forma y texto |
+|---|---|
+| Lista y V2 | Junto al monto, etiqueta Aviso EXCEDE LO PENDIENTE (sustituye a NO COINCIDE y a "La cuota es de…") |
+| V4, en validación | Antes del párrafo de consecuencias: [campo](../componentes/campo.md) importe MONTO ACEPTADO (S/), prellenado con `monto` |
+| V4, si lo aceptado supera `cuota.falta` | `<fieldset>` QUÉ HACER CON EL RESTO con [casillas](../componentes/casilla.md) Radio sin valor por defecto: "Pasar a crédito del cliente" ("El resto queda a su favor para sus próximos pagos.") · "Solo cobrar la cuota" ("El resto no se registra: lo gestionas fuera de la app."). Con lo aceptado ≤ `cuota.falta`, el grupo no aparece y se desmarca |
+| V4, consecuencias | Aceptado ≥ `cuota.falta`: "Al aprobar, la cuota queda pagada{, la reserva se confirma} y avisamos al cliente." + según la opción: "{resto} pasan a crédito del cliente." · "El resto no se registra." · sin opción: "Elige qué hacer con el resto." ({resto} = aceptado − `cuota.falta`). Aceptado < `cuota.falta`: "Al aprobar, se aplican {aceptado} a la cuota y aún faltarán {falta − aceptado}. Avisamos al cliente." Siempre termina en "No se puede deshacer." |
+| Validación local | Bajo MONTO ACEPTADO: "Escribe un monto entre S/ 0,00 y {monto}." · Bajo el grupo: "Elige qué hacer con lo que pasa de lo pendiente." + resumen |
+| 422 `monto_aceptado_invalido` | El mismo error bajo MONTO ACEPTADO |
+| 422 `exceso_invalido` | El servidor sabe que lo aceptado pasa de lo que falta: se muestra el grupo (aunque la pantalla no lo pidiera) con su error |
+| Ya aprobado con exceso | V2 suma la fila MONTO ACEPTADO tras MONTO: "{monto_aceptado} · {monto − monto_aceptado} pasaron a crédito del cliente" (`exceso = credito`) o "{monto_aceptado} · solo se cobró la cuota" (`ninguno`) |
+
+Rechazar un pago que excede es igual que cualquier otro. Accesibilidad: el grupo aparece justo después de MONTO ACEPTADO y es `<fieldset>` + `<legend>`; el párrafo de consecuencias cambia sin anunciarse (la opción marcada ya lo dice).
 
 ## Estados
 
@@ -98,7 +115,7 @@ Consecuencias en V4: "Al aprobar, la cuota queda pagada{, la reserva se confirma
 
 - `<h1>` del encabezado; cada panel `<section>` con `<h2>`; tablas con `<caption>` y el folio como `<th scope="row">`; NO COINCIDE dice el hecho en texto, no solo color.
 - Filtros: enlaces con `aria-current="true"`. Datos: cada método es `<fieldset>` + `<legend>`.
-- Orden de foco en Revisar: "Abrir en una pestaña nueva" → folio de V3 → "Rechazar pago" → "Aprobar pago". Al abrir el rechazo, el foco va a su título; "Volver" lo devuelve a "Rechazar pago".
+- Orden de foco en Revisar: "Abrir en una pestaña nueva" → folio de V3 → (si excede) MONTO ACEPTADO → QUÉ HACER CON EL RESTO → "Rechazar pago" → "Aprobar pago". Al abrir el rechazo, el foco va a su título; "Volver" lo devuelve a "Rechazar pago".
 - Región `role="status"` estable: anuncia la carga ("3 pagos por validar") y cada resultado; al fallar un envío, el foco va al aviso.
 - El enlace a la pestaña nueva lo dice en su texto.
 

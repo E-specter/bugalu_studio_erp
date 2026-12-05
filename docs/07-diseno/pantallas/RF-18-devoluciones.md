@@ -9,13 +9,15 @@ depende_de: [RF-18, ADR-015, pantalla-rf-05-pagos, pantalla-rf-18-creditos, dise
 
 | Campo | Valor |
 |---|---|
-| Requerimiento | [RF-18](../../03-requerimientos/RF-18.md): CA-07 (decidir y marcar realizada), CA-13 (devolución del estudio y su plazo), CA-16 |
+| Requerimiento | [RF-18](../../03-requerimientos/RF-18.md): CA-13 (devolución del estudio y su plazo), CA-16; CA-07 retirado por la precisión de 2026-12-05 |
 | Actores | Administrador |
 | Estructura | App, panel interno ([estructura de app](../patrones/estructura-app.md#app)) |
 | Ruta | `/app/pagos/devoluciones?estado=pendiente\|aprobada\|realizada\|rechazada` (sin `estado`: pendientes), `/app/pagos/devoluciones/revisar?id=`. URL: `estado`, `id`, `aviso` |
 | Isla | `<bugalu-pagos vista="devoluciones\|devolucion">` (vistas nuevas de la isla de [pagos](RF-05-pagos.md)) |
 
 **Decisión del brief: subruta de PAGOS, no destino nuevo.** "DEVOLUCIONES" pasa de 9 caracteres ([navegación táctil](../componentes/navegacion-tactil.md)) y es trabajo de cobros, poco frecuente. Se llega desde la lista de [pagos](RF-05-pagos.md#composición): la ranura `acciones` suma "Devoluciones" (Secundario como enlace) junto a "Editar datos para pagar", y si hay trabajo, un [aviso](../componentes/aviso.md) Información sobre la tabla: "Tienes 2 devoluciones por decidir y 1 por hacer." + "Ver devoluciones" (se pide `GET /devoluciones?estado=pendiente` y `?estado=aprobada` al cargar la lista; error → sin aviso). También desde el correo de CA-14.
+
+**Ajuste por la precisión 27 de [RF-02](../../03-requerimientos/RF-02.md) (2026-12-05):** el cliente ya no pide devoluciones de créditos. Las nuevas son solo de tipo `estudio` y llegan aprobadas: el trabajo diario es APROBADAS → "Marcar como realizada". PENDIENTES, V2 DECISIÓN y el tipo `nivel_1` quedan solo para las solicitudes anteriores a la precisión.
 
 ## Recorrido
 
@@ -58,7 +60,7 @@ Sin confirmación aparte, como "Aprobar pago" ([pagos](RF-05-pagos.md#composici�
 
 | Vista | Situación | Forma y texto |
 |---|---|---|
-| Lista | Vacío (pendientes) | "No hay devoluciones por decidir" + "Cuando un cliente pida la devolución de un crédito, aparecerá aquí." Sin acción |
+| Lista | Vacío (pendientes) | "No hay devoluciones por decidir" + "Las devoluciones de cancelaciones del estudio llegan aprobadas: están en APROBADAS." Sin acción |
 | Lista | Vacío (otros filtros) | "Aún no hay devoluciones aprobadas." / "… realizadas." / "… rechazadas." + "Ver pendientes" (Secundario) |
 | Ambas | Carga | Panel "Cargando…", `aria-busy` |
 | Revisar | 404 o `id` no válido | Panel `[404] DEVOLUCIÓN NO ENCONTRADA` + aviso Información "No encontramos esta devolución." + "Volver a devoluciones" |
@@ -77,10 +79,10 @@ Claves `aviso` (lista cerrada): las dos de la tabla.
 | Elemento | Texto |
 |---|---|
 | Lista: ruta e índice | Inicio / Pagos / Devoluciones · `[A11] COBROS / DEVOLUCIONES` |
-| Lista: título y descripción | DEVOLUCIONES · "Devoluciones que pidieron los clientes y las de cancelaciones del estudio. Decide cada una y márcala cuando hayas devuelto el dinero." |
+| Lista: título y descripción | DEVOLUCIONES · "Devoluciones de las reservas que canceló el estudio. Márcalas como hechas cuando hayas devuelto el dinero." |
 | Revisar: ruta, título y descripción | Inicio / Pagos / Devoluciones / {folio} · REVISAR DEVOLUCIÓN · "{cliente} · {tipo} de la reserva {folio}" |
 | Consecuencias de decidir | Total: "El crédito queda en S/ 0,00 y avisamos al cliente. Luego haces la devolución fuera de la app y la marcas como hecha." · Parcial: "Se descuenta {monto} del crédito; el resto sigue como crédito. Avisamos al cliente." · Rechazo: "El crédito sigue igual y el cliente verá tu motivo." Ninguna decisión se deshace |
-| Consecuencias de realizada | "El cliente recibe tu nota por correo y la ve en Mis créditos. No se puede deshacer." |
+| Consecuencias de realizada | "El cliente recibe tu nota por correo y la ve en su reserva. No se puede deshacer." |
 | Ayudas | Motivo: "El cliente lo verá. Obligatorio si devuelves una parte o rechazas." · Nota: "Medio y número de operación. Por ejemplo: «Yape, operación 12345678»." |
 | Columnas | RESERVA · CLIENTE · MONTO · SOLICITADA / PLAZO / DECIDIDA / REALIZADA |
 
