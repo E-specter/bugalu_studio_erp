@@ -17,7 +17,7 @@ export const consecuenciaCancelarAsesoria = (nivel, p) =>
   : 'El horario se libera al momento y no se te cobra nada. No se puede deshacer: tendrás que agendarla de nuevo si sigue libre.';
 
 export const consecuenciaCancelar = (nivel, p) =>
-  nivel === 1 ? `Todo lo que pagaste pasa a crédito para otra reserva tuya. Si prefieres el dinero, puedes pedir la devolución desde Mis créditos. ${FIN}`
+  nivel === 1 ? `Todo lo que pagaste pasa a crédito para otra reserva tuya, sin devolución en dinero. ${FIN}`
   : nivel === 2 ? `Se retiene una penalización${p?.porcentaje_penalizacion_nivel_2 ? ` del ${porcentaje(p.porcentaje_penalizacion_nivel_2)} del total` : ''}. El resto pasa a crédito para otra reserva tuya, sin devolución. ${FIN}`
   : nivel === 3 ? `Se retiene todo lo que pagaste y no hay crédito. ${FIN}`
   : 'El horario se libera al momento y no se te cobra nada. No se puede deshacer: si quieres ese horario otra vez, tendrás que reservarlo de nuevo si sigue libre.';

@@ -134,7 +134,7 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
             <div data-panel="decidir">
               <Panel codigo="V4" titulo="Decisión" variante="lateral">
                 <div class="pagos-decision" data-decidir>
-                  <!-- Precision 25 de RF-02: un pago que excede lo pendiente se aprueba con el monto aceptado y el destino del resto. -->
+                  <!-- Precision 26 de RF-02: un pago que excede lo pendiente se aprueba con el monto aceptado y el destino del resto. -->
                   <div class="pagos-aceptacion" data-aceptacion hidden>
                     <Campo id="acepta-monto" nombre="monto_aceptado" etiqueta="Monto aceptado (S/)" inputmode="decimal" autocomplete="off" ayuda=" " />
                     <div class="campo" data-exceso-destino hidden>
@@ -512,7 +512,7 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
         const pendientes = estado === 'pendiente';
         this.querySelector('[data-vacio-titulo]').textContent = pendientes ? 'No hay devoluciones por decidir' : `Aún no hay devoluciones ${varios}.`;
         if (pendientes) {
-          this.querySelector('[data-vacio-texto]').textContent = 'Cuando un cliente pida la devolución de un crédito, aparecerá aquí.';
+          this.querySelector('[data-vacio-texto]').textContent = 'Las devoluciones de cancelaciones del estudio llegan aprobadas: están en APROBADAS.';
           this.querySelector('[data-ver-pendientes]').remove();
         } else this.querySelector('[data-vacio-texto]').remove();
         return pendientes ? 'No hay devoluciones por decidir' : `Aún no hay devoluciones ${varios}`;
@@ -736,6 +736,7 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
       campo('estado').append(this.sello(variante, textoEstado));
       campo('cuota').textContent = `${cuota} · ${soles(p.cuota.monto)}`;
       const confirma = p.cuota.hito === 'al_reservar' && p.reserva.estado === 'pre_reservada';
+      this.confirmaSesion = confirma ? `, la ${ases ? 'asesoría' : 'reserva'} se confirma` : '';
       if (p.excede && p.estado === 'pendiente_validacion') {
         this.querySelector('[data-aceptacion]').hidden = false;
         this.querySelector('#acepta-monto').value = mostrarImporte(p.monto);
@@ -870,7 +871,10 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
       const elegido = this.querySelector('input[name="exceso"]:checked')?.value;
       const resto = aceptado === null ? 0 : Math.max(centimos(aceptado) - centimos(this.pago.cuota.falta), 0);
       const frases = { credito: ` ${soles(decimal(resto))} pasan a crédito del cliente.`, ninguno: ' El resto no se registra.' };
-      this.querySelector('[data-consecuencias]').textContent = `Al aprobar, la cuota queda pagada y avisamos al cliente.${sobra ? (frases[elegido] ?? ' Elige qué hacer con el resto.') : ''} No se puede deshacer.`;
+      const falta = centimos(this.pago.cuota.falta);
+      const consecuencias = this.querySelector('[data-consecuencias]');
+      if (aceptado !== null && centimos(aceptado) < falta) consecuencias.textContent = `Al aprobar, se aplican ${soles(aceptado)} a la cuota y aún faltarán ${soles(decimal(falta - centimos(aceptado)))}. Avisamos al cliente. No se puede deshacer.`;
+      else consecuencias.textContent = `Al aprobar, la cuota queda pagada${this.confirmaSesion ?? ''} y avisamos al cliente.${sobra ? (frases[elegido] ?? ' Elige qué hacer con el resto.') : ''} No se puede deshacer.`;
     }
 
     rechazar(formulario) {

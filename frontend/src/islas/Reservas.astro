@@ -328,7 +328,7 @@ const filtros = [
               </Panel>
             </div>
 
-            <!-- Precision 25 de RF-02: deshacer el caso excepcional (solo Administrador), con confirmacion en el mismo lateral. -->
+            <!-- Precision 26 de RF-02: deshacer el caso excepcional (solo Administrador), con confirmacion en el mismo lateral. -->
             <div data-panel="revertir" hidden>
               <Panel titulo="Revertir excepción" variante="lateral" id="revertir">
                 <form novalidate class="gestion-formulario" data-accion="revertir">
@@ -409,6 +409,7 @@ const filtros = [
                 <div data-fila="sala"><dt>Sala</dt><dd data-campo="sala"></dd></div>
                 <div data-fila="modalidad"><dt>Modalidad</dt><dd data-campo="modalidad"></dd></div>
                 <div data-fila="encuentro"><dt data-etiqueta-encuentro>Lugar</dt><dd class="reservas-texto" data-campo="encuentro"></dd></div>
+                <div data-fila="a-cuenta" hidden><dt>A cuenta</dt><dd><a class="reservas-enlace" data-a-cuenta href="#"></a></dd></div>
                 <div data-fila="cliente"><dt>Cliente</dt><dd data-campo="cliente"></dd></div>
                 <div data-fila="condiciones"><dt>Condiciones</dt><dd data-campo="condiciones"></dd></div>
               </dl>
@@ -424,6 +425,7 @@ const filtros = [
             <div data-d3>
             <Panel codigo="D3" titulo="Cuotas">
               <div data-cuotas><Tabla titulo="Cuotas" columnas={['Cuota', 'Importe', 'Estado']} variante="partidas" numericas={[1]} /></div>
+              <p class="gestion-ayuda" data-sin-cuotas hidden></p>
             </Panel>
             </div>
             <div data-d4 hidden>
@@ -585,7 +587,7 @@ const filtros = [
   import { listarCotizaciones, ESTADOS as ESTADOS_COTIZACION } from '../servicios/cotizaciones.js';
   import { PanelTecnicos } from '../servicios/tecnicos-reserva.js';
   import { actorDe, noDisponible, puedeCambiar, urlStack, claveStack, alquilerDe, detalleTipo, avisoStackActualizado } from '../servicios/stack-reserva.js';
-  import { fechaDe, horaDe, diaMes, diaMesAnio, nombreDia, soles, porcentaje, duracionReserva, instante, pintarPartidas } from '../servicios/formatos.js';
+  import { fechaDe, horaDe, diaMes, diaMesAnio, nombreDia, soles, porcentaje, duracionReserva, instante, pintarPartidas, horasACuenta } from '../servicios/formatos.js';
   import { mostrarAviso as mostrarAvisoBase, enfocarAviso, llenarAviso as llenarAvisoBase, quitarError, limpiarAvisos } from '../servicios/formulario.js';
 
   // RF-15: la misma pantalla sirve a la asesoria; "reserva" pasa a "asesoria" en los textos de los avisos.
@@ -1073,6 +1075,16 @@ const filtros = [
         this.querySelector('[data-d3]').hidden = true;
       }
       this.llenarCuotas(r);
+      // RF-02: reserva a cuenta. D1 enlaza la cotizacion; sin cuotas, D3 lo explica en vez de mostrar la tabla vacia.
+      const aCuenta = !ASES && r.a_cuenta;
+      const filaCuenta = this.querySelector('[data-fila="a-cuenta"]');
+      filaCuenta.hidden = !aCuenta;
+      if (aCuenta) Object.assign(filaCuenta.querySelector('[data-a-cuenta]'), { textContent: `${aCuenta.folio} · ${horasACuenta(aCuenta)}`, href: `/app/cotizaciones/detalle?${new URLSearchParams({ id: aCuenta.id_cotizacion })}` });
+      const sinCuotas = this.querySelector('[data-sin-cuotas]');
+      const vacio = aCuenta && !(r.cuotas ?? []).length;
+      sinCuotas.hidden = !vacio;
+      this.querySelector('[data-cuotas]').hidden = !!vacio;
+      if (vacio) sinCuotas.textContent = `Sin cuotas: tus horas de ${aCuenta.folio} cubren esta sesión.`;
       this.pintarCancelacion(r);
       this.pintarReprogramaciones(r);
       for (const [panel, texto] of Object.entries(TITULOS)) this.querySelector(`[data-panel="${panel}"] .panel-titulo`)?.replaceChildren(T(texto), folioTitulo(r.folio));
@@ -1543,7 +1555,7 @@ const filtros = [
       if (accion === 'revertir' && error.estado === 409) {
         const horas = error.detalles?.horas;
         const TEXTOS = {
-          credito_ya_usado: 'No se puede revertir: el cliente ya usó o pidió devolver el crédito del caso excepcional.',
+          credito_ya_usado: 'No se puede revertir: el cliente ya usó el crédito del caso excepcional.',
           horas_ya_usadas: `No se puede revertir: el cliente ya usó ${horas === undefined ? 'las horas' : `${horas} h`} devueltas.`,
         };
         if (TEXTOS[error.codigo]) {

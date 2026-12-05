@@ -91,7 +91,7 @@ export const porcentaje = (p) => `${Number(p)} %`.replace('.', ',');
 // El porcentaje del adelanto lo dicta el backend (`porcentaje_adelanto` de la simulacion o de los parametros aplicados de la reserva).
 const etiquetaAnticipo = (adelanto) => `Anticipo ${porcentaje(adelanto)}`;
 // RF-02: una reserva a cuenta lleva `a_cuenta` ({folio, horas, monto}) y `por_pagar`; el anticipo solo existe si queda algo por pagar.
-const horasACuenta = (a) => duracionReserva(Math.round(Number(a.horas) * 60));
+export const horasACuenta = (a) => duracionReserva(Math.round(Number(a.horas) * 60));
 export const filaACuenta = (precio) => precio.a_cuenta && ['A cuenta', `${horasACuenta(precio.a_cuenta)} de ${precio.a_cuenta.folio}`];
 const cierre = (precio, adelanto) => precio.a_cuenta
   ? [['Por pagar', soles(precio.por_pagar)], ...(Number(precio.por_pagar) > 0 ? [[etiquetaAnticipo(adelanto), soles(precio.anticipo)]] : [])]

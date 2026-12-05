@@ -15,7 +15,7 @@ export const obtenerDevolucion = (idDevolucion) => pedir(`/api/v1/devoluciones/$
 export const decidirDevolucion = (idDevolucion, cuerpo) => pedir(`/api/v1/devoluciones/${id(idDevolucion)}/decidir`, { method: 'POST', cuerpo });
 export const marcarRealizada = (idDevolucion, nota) => pedir(`/api/v1/devoluciones/${id(idDevolucion)}/realizada`, { method: 'POST', cuerpo: { nota } });
 
-export const TIPOS_CREDITO = { nivel_1: 'Cancelación (nivel 1)', nivel_2: 'Cancelación (nivel 2)', reprogramacion: 'Diferencia al reprogramar', excepcion: 'Caso excepcional', cotizacion: 'Cotización caducada', sobrepago: 'Pago de más' };
+export const TIPOS_CREDITO = { nivel_1: 'Cancelación (nivel 1)', nivel_2: 'Cancelación (nivel 2)', reprogramacion: 'Diferencia al reprogramar', excepcion: 'Caso excepcional', cambio_tecnico: 'Cambio de técnico', equipo: 'Alquiler de equipo', cotizacion: 'Cotización caducada', sobrepago: 'Pago de más' };
 // Pantalla del origen del crédito: {id_reserva, folio, tipo: 'sala'|'asesoria'} o {id_cotizacion, folio, tipo: 'cotizacion'}.
 const DESTINOS = { sala: '/app/reservas/detalle', asesoria: '/app/asesorias/detalle', cotizacion: '/app/cotizaciones/detalle' };
 export const enlaceOrigen = (o) => `${DESTINOS[o.tipo]}?id=${encodeURIComponent(o.id_cotizacion ?? o.id_reserva)}`;
