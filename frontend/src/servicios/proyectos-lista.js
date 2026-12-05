@@ -42,6 +42,8 @@ export const metodosLista = {
     document.querySelector('.encabezado-indice').textContent = textos.indice;
     this.encabezado(textos.descripcion);
     this.accionEncabezado(null);
+    // RF-02: el cliente y el Administrador llegan a las cotizaciones desde aqui; el ingeniero no las ve.
+    document.querySelector('[data-cotizaciones]')?.toggleAttribute('hidden', !(cliente || admin));
 
     // Filtros de la URL: solo los que el rol usa. Los de cliente e ingeniero con forma de id (o `ninguno`) se piden ya, a la vez que las listas
     // que los validan; si resultan no estar en ellas, se vuelve a pedir sin el filtro.

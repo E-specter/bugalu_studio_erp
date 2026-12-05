@@ -77,6 +77,16 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
                   <p class="res-ayuda">El ingeniero de sonido viene incluido.</p>
                   <div data-lista-especialistas class="res-lista"></div>
                 </fieldset>
+                <!-- RF-02: horas de una cotizacion aceptada; nace oculto y la isla lo muestra solo si el cliente tiene horas. -->
+                <fieldset class="res-grupo" data-horas hidden>
+                  <legend>Horas cotizadas</legend>
+                  <p class="res-ayuda" data-horas-nota hidden></p>
+                  <div data-lista-horas class="res-lista"></div>
+                  <div data-horas-error hidden>
+                    <p class="res-ayuda">No pudimos cargar tus horas cotizadas. Puedes reservar pagando aparte o volver a intentarlo.</p>
+                    <Boton variante="secundario" data-reintentar-horas>Reintentar</Boton>
+                  </div>
+                </fieldset>
                 <section class="res-quien" data-quien hidden>
                   <h2 id="quien" class="res-titulo-seccion">Quién te acompaña</h2>
                   <p class="res-ayuda">Deja Cualquiera y el estudio asigna a alguien libre, o elige a quien prefieras: pagas su adicional y queda apartado para tu sesión.</p>
@@ -196,6 +206,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
     </Aviso>
   </template>
   <template data-plantilla="servicio"><Casilla tipo="radio" nombre="servicio" valor="" etiqueta=" " detalle=" " /></template>
+  <template data-plantilla="horas"><Casilla tipo="radio" nombre="horas" valor="" etiqueta=" " detalle=" " /></template>
   <template data-plantilla="especialista"><Casilla nombre="especialista" valor="" etiqueta=" " detalle=" " /></template>
   <template data-plantilla="tecnico"><TarjetaOpcion nombre="tecnico" titulo=" " descripcion=" " metadato=" " detalle=" " ficha="#" textoFicha=" " /></template>
   <template data-plantilla="tecnicos-error">
@@ -324,6 +335,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
   import { obtenerToken, obtenerCliente } from '../servicios/sesion.js';
   import { listarSalas, crearReserva, obtenerReserva } from '../servicios/reservas.js';
   import { listarProyectosActivos } from '../servicios/proyectos.js';
+  import { listarHorasCotizadas } from '../servicios/cotizaciones.js';
   import { lineaAforo, personas, certificado } from '../servicios/aforo.js';
   import { listarTecnicosDisponibles } from '../servicios/tecnicos-publicos.js';
   import { listarEquiposDisponibles, detalleEquipoReserva } from '../servicios/equipos.js';
@@ -337,7 +349,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
   import { validarDocumento, faltaParaReservar } from '../servicios/perfil-datos.js';
   import { normalizarTelefono } from '../servicios/sesion.js';
   import { ponerError, quitarError } from '../servicios/formulario.js';
-  import { soles, porcentaje, filasPrecio, fechaDe, horaDe, instante, nombreDia, diaMes, duracionReserva, pintarPartidas, esFecha, inicioValido, duracionValida } from '../servicios/formatos.js';
+  import { soles, porcentaje, filasPrecio, filaACuenta, diaMesAnio, fechaDe, horaDe, instante, nombreDia, diaMes, duracionReserva, pintarPartidas, esFecha, inicioValido, duracionValida } from '../servicios/formatos.js';
 
   const RUTAS: Record<string, string> = { horario: '/reservar/', servicio: '/reservar/servicio/', cuenta: '/reservar/cuenta/', confirmar: '/reservar/confirmar/' };
   const ERROR_TERMINOS = 'Marca la casilla para aceptar los términos; sin ella no podemos activar tus reservas.';
@@ -378,6 +390,9 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
     servicios: any[] = [];
     especialistas: any[] = [];
     sim: any = null;
+    horas: any[] | null = null; // GET /cotizaciones/horas (RF-02)
+    horasFallo = false;
+    horasDescartadas = false;
     simEstado = 'vacio';
     ciclo = 0;
     temporizador: any = null;
@@ -490,6 +505,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
         vista: ['semana', 'mes'].includes(vista ?? '') ? vista : null,
         id: id(p.get('id')),
         proy: id(p.get('proy')),
+        linea: id(p.get('linea')),
       };
     }
     url(paso: string, extra: Record<string, any> = {}, aviso?: string) {
@@ -504,6 +520,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       if (tec.length) p.set('tec', tec.join(','));
       if (e.eq?.length) p.set('eq', e.eq.join(','));
       if (e.proy) p.set('proy', e.proy);
+      if (e.linea) p.set('linea', e.linea);
       if (e.fecha) p.set('fecha', e.fecha);
       if (e.vista) p.set('vista', e.vista);
       if (aviso) p.set('aviso', aviso);
@@ -605,6 +622,8 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
         ['Equipos', { equipos: e.eq.map((id: string) => ({ texto: this.nombresEq[id] ?? 'Equipo elegido', alquiler: Boolean(this.eqs.lista.find((x) => x.id === id)?.precio) })) }, 'servicio'],
         ...(proyecto ? [['Proyecto', `${proyecto.folio} · ${proyecto.nombre}`, 'servicio'] as [string, string, string]] : []),
       ];
+      const cuenta = this.sim && this.simEstado === 'ok' ? filaACuenta(this.sim) : null;
+      if (cuenta) filas.push([cuenta[0], cuenta[1]]);
       const precio = (this.sim && this.simEstado === 'ok' ? filasPrecio(this.sim) : this.paso === 'servicio' || this.paso === 'horario' ? [['Total', '—']] : []) as [string, string][];
       filas.push(...precio);
       for (const destino of [this.q('[data-resumen]'), this.q('[data-revision]')]) {
@@ -690,6 +709,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       if (reintento) return void this.cargarTecnicos(reintento.closest<HTMLElement>('[data-grupo]')!.dataset.grupo!);
       if (o.closest('[data-reintentar-equipos]')) return void this.cargarEquipos();
       if (o.closest('[data-reintentar-precio]')) return void this.calcular();
+      if (o.closest('[data-reintentar-horas]')) return void this.reintentarHoras();
       if (o.closest('[data-reintentar-condiciones]')) return void this.cargarCondiciones();
       if (o.closest('[data-reintentar-textos]')) return void this.reintentarCuenta();
       const casilla = o.closest<HTMLInputElement>('input[aria-disabled="true"]');
@@ -710,11 +730,17 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
         this.resumen();
       } else if (o.name === 'servicio') {
         this.e.servicio = o.value;
+        const lineaElegida = this.horas?.find((l: any) => l.id_linea === this.e.linea);
+        if (lineaElegida && lineaElegida.id_servicio !== o.value) this.e.linea = null;
+        this.pintarHoras();
         const defecto = this.servicios.find((s) => s.id === o.value)?.especialistas_por_defecto ?? [];
         this.e.esp = this.e.esp.filter((id: string) => !defecto.includes(id));
         this.sinAviso();
         this.pintarEspecialistas();
         this.sincronizarTecnicos();
+        this.cambioPrecio();
+      } else if (o.name === 'horas') {
+        this.e.linea = o.value || null;
         this.cambioPrecio();
       } else if (o.name === 'especialista') {
         this.e.esp = [...this.q('[data-lista-especialistas]')!.querySelectorAll<HTMLInputElement>('input:checked:not([aria-disabled])')].map((x) => x.value);
@@ -792,8 +818,10 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       salida.replaceChildren();
       this.q('[data-datos]')!.hidden = false;
       if (this.paso === 'servicio') {
+        await this.cargarHoras();
         this.pintarServicios();
         this.pintarEspecialistas();
+        this.pintarHoras();
       }
       if (this.paso === 'confirmar') {
         this.q('[data-confirmar]')!.setAttribute('disabled', '');
@@ -810,6 +838,89 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       if (this.e.servicio) this.calcular();
       else this.pintarPrecio('vacio');
       if (this.paso !== 'listo' && this.paso !== 'horario' && !this.q('h1:focus')) this.titulo().focus();
+      if (this.horasDescartadas) {
+        this.horasDescartadas = false;
+        this.aviso('Esas horas ya no están disponibles. Elige otra opción.', undefined, null, true);
+      }
+    }
+
+    // --- Horas de una cotizacion (RF-02) ---
+
+    // Solo con sesion; un fallo no bloquea: se puede reservar pagando aparte. Una `linea` de la URL que no sirve se descarta.
+    async cargarHoras() {
+      this.horas = null;
+      this.horasFallo = false;
+      if (!(await obtenerToken())) {
+        this.e.linea = null;
+        return;
+      }
+      try {
+        const lista = await listarHorasCotizadas();
+        if (!Array.isArray(lista)) throw new Error('horas');
+        this.horas = lista;
+      } catch {
+        this.horasFallo = true;
+      }
+      if (!this.e.linea) return;
+      const linea = this.horas?.find((l: any) => l.id_linea === this.e.linea);
+      if (linea && (!this.e.servicio || this.e.servicio === linea.id_servicio)) this.e.servicio = linea.id_servicio;
+      else {
+        this.e.linea = null;
+        this.horasDescartadas = !this.horasFallo;
+      }
+      this.guardarUrl();
+    }
+    pintarHoras() {
+      const caja = this.q<HTMLElement>('[data-horas]');
+      if (!caja) return;
+      const nota = caja.querySelector<HTMLElement>('[data-horas-nota]')!;
+      const lista = caja.querySelector<HTMLElement>('[data-lista-horas]')!;
+      const error = caja.querySelector<HTMLElement>('[data-horas-error]')!;
+      lista.replaceChildren();
+      nota.hidden = true;
+      error.hidden = !this.horasFallo;
+      const lineas: any[] = this.horas ?? [];
+      caja.hidden = !this.horasFallo && !lineas.length;
+      if (caja.hidden || this.horasFallo) return;
+      const propias = lineas.filter((l) => l.id_servicio === this.e.servicio);
+      if (!propias.length) {
+        const resto = lineas.map((l) => `Tus horas de ${l.folio} son para ${this.servicios.find((s) => s.id === l.id_servicio)?.nombre ?? 'otro servicio'}. Elige ese servicio para usarlas.`);
+        nota.textContent = [...new Set(resto)].join(' ');
+        nota.hidden = false;
+        return;
+      }
+      nota.textContent = 'Si la sesión dura más que tus horas, o cae en horario con recargo, pagas solo la diferencia.';
+      nota.hidden = false;
+      const opcion = (valor: string, etiqueta: string, detalle: string) => {
+        const nodo = this.plantilla('horas');
+        const entrada = nodo.querySelector<HTMLInputElement>('input')!;
+        entrada.value = valor;
+        entrada.checked = valor === (this.e.linea ?? '');
+        nodo.querySelector('.casilla-etiqueta')!.textContent = etiqueta;
+        const d = nodo.querySelector('.casilla-detalle')!;
+        if (detalle) d.textContent = detalle;
+        else d.remove();
+        return nodo;
+      };
+      lista.replaceChildren(
+        opcion('', 'Pagar esta sesión aparte', ''),
+        ...propias.map((l) => opcion(l.id_linea, `Usar horas de ${l.folio}`, `quedan ${duracionReserva(Math.round(Number(l.horas_restantes) * 60))} · vencen el ${diaMesAnio(fechaDe(l.horas_vencen))}`)),
+      );
+    }
+    async reintentarHoras() {
+      await this.cargarHoras();
+      this.pintarHoras();
+      this.cambioPrecio();
+    }
+    // 422 linea_no_valida: se vuelven a pedir las horas, la opcion vuelve a "Pagar aparte" y se recalcula; lo demas se conserva.
+    async lineaNoValida() {
+      this.e.linea = null;
+      if (this.paso === 'servicio') {
+        await this.cargarHoras();
+        this.pintarHoras();
+      }
+      this.guardarUrl();
+      this.aviso('Ya no puedes usar esas horas: se agotaron, vencieron o aún no se habilitan. Elige otra opción; lo demás se conserva.', { etiqueta: 'Cambiar servicio', href: this.url('servicio') });
     }
     ayudaIgv({ porcentaje_igv, precios_incluyen_igv }: { porcentaje_igv: string; precios_incluyen_igv: boolean }) {
       const ayuda = this.q('[data-ayuda-igv]')!;
@@ -852,7 +963,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
 
     cuerpoStack() {
       const tecnicos = Object.entries(this.e.tec).map(([id_especialista, id_personal]) => ({ id_especialista, id_personal }));
-      return { ...(tecnicos.length && { tecnicos }), ...(this.e.eq.length && { equipos: this.e.eq }) };
+      return { ...(tecnicos.length && { tecnicos }), ...(this.e.eq.length && { equipos: this.e.eq }), ...(this.e.linea && { id_linea_cotizacion: this.e.linea }) };
     }
 
     // --- Equipos (RF-07 etapa C1) ---
@@ -1096,10 +1207,14 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
         if (ciclo !== this.ciclo) return;
         this.sim = sim;
         this.pintarPrecio('ok');
-        const texto = `Total ${soles(sim.total)}, anticipo ${soles(sim.anticipo)}`;
+        const texto = sim.a_cuenta ? `Total ${soles(sim.total)}. A cuenta ${duracionReserva(Math.round(Number(sim.a_cuenta.horas) * 60))}, por pagar ${soles(sim.por_pagar)}` : `Total ${soles(sim.total)}, anticipo ${soles(sim.anticipo)}`;
         if (texto !== this.ultimoAnuncio) this.q('[data-anuncio]')!.textContent = this.ultimoAnuncio = texto;
       } catch (error) {
         if (ciclo !== this.ciclo) return;
+        if (error instanceof ErrorApi && error.estado === 422 && error.codigo === 'linea_no_valida') {
+          await this.lineaNoValida();
+          return void this.calcular();
+        }
         if ((await this.tecnicosCaidos(error)) || (await this.equiposCaidos(error))) return void this.calcular();
         this.sim = null;
         this.pintarPrecio('error', error);
@@ -1124,6 +1239,12 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
     tablaPrecio() {
       const nodo = this.plantilla('precio');
       pintarPartidas(nodo.querySelector('.tabla')!, this.sim);
+      const a = this.sim.a_cuenta;
+      if (a && this.paso === 'confirmar') {
+        const parrafo = (texto: string) => Object.assign(document.createElement('p'), { className: 'res-ayuda', textContent: texto });
+        if (Number(this.sim.por_pagar) === 0) nodo.append(parrafo('Tus horas cubren toda la sesión: la reserva queda confirmada al momento, sin pagos.'));
+        nodo.append(parrafo(`Esta sesión usa horas de tu cotización ${a.folio}. Si la cancelas, aplicamos la política por niveles sobre el valor de esas horas: en el nivel 1 vuelven todas a tu saldo; en el nivel 2 vuelven menos la penalización, redondeadas a la media hora; en el nivel 3 se pierden. Lo que pagues aparte sigue la política de siempre.`));
+      }
       return nodo;
     }
     errorPrecio(error: unknown) {
@@ -1256,6 +1377,13 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
         this.revisar('servicio');
         const { texto, enlace } = this.equipoNoLibre(error as ErrorApi);
         return this.aviso(texto, enlace);
+      }
+      if (estado === 422 && codigo === 'linea_no_valida') {
+        this.revisar('servicio');
+        this.e.linea = null;
+        this.guardarUrl();
+        this.aviso('Ya no puedes usar esas horas: se agotaron, vencieron o aún no se habilitan. Elige otra opción; lo demás se conserva.', cambiarServicio);
+        return void this.calcular();
       }
       if (estado === 409 && codigo === 'tramo_no_disponible') {
         this.revisar('horario');
@@ -1519,6 +1647,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
       }
       const nodo = this.plantilla('listo');
       nodo.querySelector('.panel-titulo')!.lastChild!.textContent = ` Reserva ${reserva.folio}`;
+      const cubierta = reserva.precio?.a_cuenta && Number(reserva.precio.por_pagar) === 0 && reserva.estado === 'confirmada';
       nodo.querySelector('[data-datos-listo]')!.replaceChildren(
         ...[
           ['Fecha', `${nombreDia(fechaDe(reserva.inicio))} ${diaMes(fechaDe(reserva.inicio))}`],
@@ -1526,6 +1655,7 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
           ['Sala', reserva.sala],
           ['Servicio', reserva.servicio],
           ...(reserva.proyecto ? [['Proyecto', reserva.proyecto]] : []),
+          ...(filaACuenta(reserva.precio) ? [filaACuenta(reserva.precio)] : []),
           ...filasPrecio(reserva.precio, reserva.parametros_aplicados?.porcentaje_adelanto),
         ].map(([etiqueta, valor]) => {
           const fila = document.createElement('div');
@@ -1540,8 +1670,20 @@ const tiposDocumento = [['dni', 'DNI'], ['ce', 'Carné de extranjería'], ['pasa
           return fila;
         }),
       );
-      nodo.querySelector('.indicador-dato')!.textContent = `${fechaHora(reserva.vence_pago)} · ${faltan(reserva.vence_pago)}`;
-      nodo.querySelector('[data-paso-1]')!.textContent = `Paga el anticipo de ${soles(reserva.precio.anticipo)} antes del ${fechaHora(reserva.vence_pago)}.`;
+      if (cubierta) {
+        // RF-02: las horas cubren la sesion; no hay cuotas ni plazo.
+        nodo.querySelector('.aviso-titulo')!.textContent = `Reserva confirmada con tus horas de ${reserva.precio.a_cuenta.folio}.`;
+        const estado = nodo.querySelector('.indicador')!;
+        estado.querySelector('.indicador-texto')!.textContent = 'CONFIRMADA';
+        estado.classList.replace('indicador-pendiente', 'indicador-correcto');
+        estado.querySelector('.indicador-dato')!.textContent = 'Sin cuotas por pagar';
+        nodo.querySelector('[data-paso-1]')!.textContent = 'Tus horas cubren la sesión: no tienes nada que pagar.';
+        nodo.querySelector('.res-siguientes')!.append(Object.assign(document.createElement('li'), { textContent: 'Te esperamos en la sala a la hora acordada.' }));
+        nodo.querySelectorAll('.res-siguientes li:not([data-paso-1]):not(:last-child)').forEach((li) => li.remove());
+      } else {
+        nodo.querySelector('.indicador-dato')!.textContent = `${fechaHora(reserva.vence_pago)} · ${faltan(reserva.vence_pago)}`;
+        nodo.querySelector('[data-paso-1]')!.textContent = `Paga el anticipo de ${soles(reserva.precio.anticipo)} antes del ${fechaHora(reserva.vence_pago)}.`;
+      }
       nodo.querySelector<HTMLAnchorElement>('[data-ver]')!.href = `/app/reservas/detalle?${new URLSearchParams({ id: reserva.id })}`;
       const correo = (await obtenerCliente().auth.getSession().catch(() => null))?.data?.session?.user?.email;
       const nota = nodo.querySelector<HTMLElement>('[data-correo]')!;

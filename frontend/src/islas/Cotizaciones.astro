@@ -1,0 +1,500 @@
+---
+// <bugalu-cotizaciones vista="lista|detalle|nueva|editar">: cotizacion a medida (RF-02; specs RF-02-cotizaciones, RF-02-cotizacion y RF-02-editar-cotizacion).
+// Una sola isla para el Administrador, el profesional de la asesoria y el cliente: el rol sale de /perfil y decide lo que se pinta.
+// La logica de cada vista vive en servicios/cotizaciones-*.js; aqui, el marcado y los <template> con los componentes del catalogo.
+import Panel from '../componentes/Panel.astro';
+import Aviso from '../componentes/Aviso.astro';
+import Boton from '../componentes/Boton.astro';
+import Campo from '../componentes/Campo.astro';
+import Casilla from '../componentes/Casilla.astro';
+import Tabla from '../componentes/Tabla.astro';
+import EtiquetaTecnica from '../componentes/EtiquetaTecnica.astro';
+import BarraAcciones from '../componentes/BarraAcciones.astro';
+import PlantillasFormulario from '../componentes/internos/PlantillasFormulario.astro';
+import EstilosGestion from '../componentes/internos/EstilosGestion.astro';
+
+interface Props {
+  vista: 'lista' | 'detalle' | 'nueva' | 'editar';
+}
+const { vista } = Astro.props;
+const principal = { lista: 'Cotizaciones', detalle: 'Cotización', nueva: 'Nueva cotización', editar: 'Editar cotización' }[vista];
+const carga = { lista: 'Cargando cotizaciones…', detalle: 'Cargando cotización…', nueva: 'Cargando…', editar: 'Cargando…' }[vista];
+const sinJs = vista === 'detalle' ? 'Esta ficha necesita JavaScript. Actívalo en tu navegador y recarga la página.' : 'Esta sección necesita JavaScript. Actívalo en tu navegador y recarga la página.';
+const estados = [['', 'Todos'], ['en_revision', 'En revisión'], ['borrador', 'Borrador'], ['emitida', 'Emitida'], ['aceptada', 'Aceptada'], ['rechazada', 'Rechazada'], ['vencida', 'Vencida'], ['anulada', 'Anulada'], ['caducada', 'Caducada']];
+---
+
+<EstilosGestion />
+
+<bugalu-cotizaciones class="cotizaciones" data-gestion vista={vista}>
+  <div data-avisos></div>
+  <!-- Region viva estable: anuncia cada carga y resultado una sola vez. -->
+  <p class="visualmente-oculto" role="status" data-anuncio></p>
+  <div data-salida><div aria-busy="true"><Panel titulo={principal}><p class="panel-cargando">{carga}</p></Panel></div></div>
+
+  <template data-estado="cargando"><div aria-busy="true"><Panel titulo={principal}><p class="panel-cargando">{carga}</p></Panel></div></template>
+  <template data-estado="no-autenticado">
+    <Panel titulo={principal}><Aviso variante="aviso" titulo=" " texto=" " accion={{ etiqueta: 'Ir al acceso', href: '/acceso/interno' }} /></Panel>
+  </template>
+  <template data-estado="sin-permiso">
+    <Panel codigo="[403]" titulo="Sin permiso"><Aviso variante="error" titulo=" " texto=" " accion={{ etiqueta: 'Volver al inicio', href: '/app/' }} /></Panel>
+  </template>
+  <template data-estado="error">
+    <Panel titulo={principal}>
+      <Aviso variante="error" titulo=" " texto=" "><div class="cot-accion"><Boton variante="secundario" data-reintentar>Reintentar</Boton></div></Aviso>
+    </Panel>
+  </template>
+  <template data-estado="no-encontrada">
+    <Panel codigo="[404]" titulo="Cotización no encontrada"><Aviso variante="informacion" titulo=" " texto=" " accion={{ etiqueta: 'Volver a cotizaciones', href: '/app/cotizaciones/' }} /></Panel>
+  </template>
+  <PlantillasFormulario />
+  <!-- Playwright no lee el texto de un <noscript>: el aviso vive fuera, oculto, y sin JS un <noscript> con estilo lo muestra. -->
+  <div data-sin-js style="display: none"><Panel titulo={principal}><Aviso variante="informacion" titulo={sinJs} /></Panel></div>
+  <noscript><style is:inline>[data-salida] { display: none; } [data-sin-js] { display: block !important; }</style></noscript>
+
+  <!-- Piezas sueltas que la isla clona y rellena. -->
+  <template data-pieza="aviso-informacion"><Aviso variante="informacion" titulo=" " texto=" " /></template>
+  <template data-pieza="aviso-aviso"><Aviso variante="aviso" titulo=" " texto=" " /></template>
+  <template data-pieza="aviso-error"><Aviso variante="error" titulo=" " texto=" " /></template>
+  <template data-pieza="etiqueta"><EtiquetaTecnica texto=" " /></template>
+  <template data-pieza="folio"><EtiquetaTecnica variante="invertida" texto=" " /></template>
+  <template data-pieza="enlace-sec"><Boton variante="secundario" href="#">Enlace</Boton></template>
+  <template data-pieza="enlace-pri"><Boton href="#">Enlace</Boton></template>
+  <template data-pieza="boton-sec"><Boton variante="secundario">Acción</Boton></template>
+  <template data-pieza="boton-pri"><Boton>Acción</Boton></template>
+  <template data-pieza="boton-pel"><Boton variante="peligro">Acción</Boton></template>
+  <template data-pieza="vacio"><div class="cot-vacio"><Aviso variante="informacion" titulo=" " texto=" "><div class="cot-accion"><Boton href="#">Acción</Boton></div></Aviso></div></template>
+  <template data-pieza="tabla-partidas"><Tabla titulo="Partidas" columnas={['Concepto', 'Cantidad', 'Importe']} variante="partidas" numericas={[1, 2]} /></template>
+  <template data-pieza="tabla-plan"><Tabla titulo="Plan de pagos" columnas={['Cuota', 'Importe', 'Estado']} variante="partidas" numericas={[1]} /></template>
+  <template data-pieza="tabla-plan-sin"><Tabla titulo="Plan de pagos" columnas={['Cuota', 'Importe']} variante="partidas" numericas={[1]} /></template>
+  <template data-pieza="detalles"><details class="cot-detalle"><summary></summary></details></template>
+  <template data-pieza="fila-partida"><tr><th scope="row"></th><td class="tabla-num" data-etiqueta="Cantidad"></td><td class="tabla-num" data-etiqueta="Importe"></td></tr></template>
+
+  {vista === 'lista' && (
+    <>
+      <template data-estado="datos">
+        <div class="cot-controles" data-controles>
+          <form class="cot-selectores" method="get" data-formulario="filtros">
+            <Campo tipo="selector" nombre="estado" etiqueta="Estado">{estados.map(([valor, nombre]) => <option value={valor}>{nombre}</option>)}</Campo>
+            <div data-campo-cliente><Campo tipo="selector" nombre="cliente" etiqueta="Cliente"><option value="">Todos los clientes</option></Campo></div>
+            <Boton tipo="submit" variante="secundario">Filtrar</Boton>
+          </form>
+          <div data-aviso-filtros></div>
+        </div>
+        <div data-resultado></div>
+      </template>
+      <template data-pieza="panel-administrador"><Panel titulo="Cotizaciones"><Tabla titulo="Cotizaciones" columnas={['Cotización', 'Cliente', 'Profesional', 'Total', 'Vigencia', 'Estado', '']} numericas={[3]} /></Panel></template>
+      <template data-pieza="panel-profesional"><Panel titulo="Mis cotizaciones"><Tabla titulo="Cotizaciones" columnas={['Cotización', 'Cliente', 'Total', 'Estado', '']} numericas={[2]} /></Panel></template>
+      <template data-pieza="panel-cliente"><Panel titulo="Mis cotizaciones"><Tabla titulo="Cotizaciones" columnas={['Cotización', 'Total', 'Vigencia', 'Estado', '']} numericas={[1]} /></Panel></template>
+      <template data-pieza="fila">
+        <tr>
+          <th scope="row"><span class="cot-doble"><span data-folio></span><span class="cot-titulo" data-titulo></span></span></th>
+          <td data-etiqueta="Cliente" data-c="cliente"></td>
+          <td data-etiqueta="Profesional" data-c="profesional"></td>
+          <td data-etiqueta="Total" data-c="total" class="tabla-num"></td>
+          <td data-etiqueta="Vigencia" data-c="vigencia"></td>
+          <td data-etiqueta="Estado" data-c="estado"></td>
+          <td data-c="accion"><Boton variante="secundario" href="#" data-revisar>Revisar<span class="visualmente-oculto"></span></Boton></td>
+        </tr>
+      </template>
+    </>
+  )}
+
+  {vista === 'detalle' && (
+    <>
+      <template data-estado="datos">
+        <div class="gestion-rejilla cot-rejilla">
+          <div class="gestion-principal" data-principal></div>
+          <div class="gestion-lateral" data-lateral></div>
+        </div>
+      </template>
+      <template data-pieza="c1">
+        <Panel codigo="C1" titulo="Cotización" variante="lateral">
+          <dl class="gestion-datos">
+            <div><dt>Estado</dt><dd data-d="estado"></dd></div>
+            <div><dt>Cliente</dt><dd data-d="cliente"></dd></div>
+            <div><dt>Profesional</dt><dd data-d="profesional"></dd></div>
+            <div><dt>Asesoría</dt><dd data-d="asesoria"></dd></div>
+            <div><dt>Emitida</dt><dd data-d="emitida"></dd></div>
+            <div><dt>Vigencia</dt><dd data-d="vigencia"></dd></div>
+            <div><dt>Total</dt><dd data-d="total" class="cot-total"></dd></div>
+            <div><dt>Proyecto</dt><dd data-d="proyecto"></dd></div>
+          </dl>
+        </Panel>
+      </template>
+      <template data-pieza="c0">
+        <Panel codigo="C0" titulo="Tu respuesta" variante="destacado">
+          <div class="gestion-formulario">
+            <p data-plazo></p>
+            <p class="gestion-ayuda" data-consecuencias></p>
+            <BarraAcciones variante="decision">
+              <Boton slot="secundaria" variante="peligro" data-abrir="rechazar">Rechazar cotización</Boton>
+              <Boton slot="principal" data-abrir="aceptar">Aceptar cotización</Boton>
+            </BarraAcciones>
+          </div>
+        </Panel>
+      </template>
+      <template data-pieza="aceptar">
+        <Panel titulo="Aceptar cotización">
+          <form novalidate method="post" class="gestion-formulario" data-formulario="aceptar">
+            <Campo nombre="nombre_proyecto" etiqueta="Nombre del proyecto" maxlength="120" autocomplete="off" ayuda="Opcional. Si lo dejas vacío, usamos el título de la cotización." />
+            <p class="gestion-ayuda" data-consecuencias></p>
+            <BarraAcciones variante="formulario">
+              <Boton slot="secundaria" variante="secundario" data-volver data-envio>Volver a la cotización</Boton>
+              <Boton slot="principal" tipo="submit" data-envio>Aceptar y crear proyecto</Boton>
+            </BarraAcciones>
+          </form>
+        </Panel>
+      </template>
+      <template data-pieza="rechazar">
+        <Panel titulo="Rechazar cotización">
+          <form novalidate method="post" class="gestion-formulario" data-formulario="rechazar">
+            <Campo tipo="area" nombre="motivo" etiqueta="Motivo" maxlength="300" rows="4" ayuda="Opcional." />
+            <p class="gestion-ayuda" data-consecuencias></p>
+            <BarraAcciones variante="formulario">
+              <Boton slot="secundaria" variante="secundario" data-volver data-envio>Volver a la cotización</Boton>
+              <Boton slot="principal" tipo="submit" variante="peligro" data-envio>Rechazar cotización</Boton>
+            </BarraAcciones>
+          </form>
+        </Panel>
+      </template>
+      <template data-pieza="enviar">
+        <Panel titulo="Enviar a revisión">
+          <form novalidate method="post" class="gestion-formulario" data-formulario="enviar">
+            <p class="gestion-ayuda" data-consecuencias></p>
+            <BarraAcciones variante="formulario">
+              <Boton slot="secundaria" variante="secundario" data-volver data-envio>Volver a la cotización</Boton>
+              <Boton slot="principal" tipo="submit" data-envio>Enviar a revisión</Boton>
+            </BarraAcciones>
+          </form>
+        </Panel>
+      </template>
+      <template data-pieza="emitir">
+        <Panel titulo="Emitir cotización">
+          <form novalidate method="post" class="gestion-formulario" data-formulario="emitir">
+            <p class="gestion-ayuda" data-consecuencias></p>
+            <BarraAcciones variante="formulario">
+              <Boton slot="secundaria" variante="secundario" data-volver data-envio>Volver a la cotización</Boton>
+              <Boton slot="principal" tipo="submit" data-envio>Emitir y enviar</Boton>
+            </BarraAcciones>
+          </form>
+        </Panel>
+      </template>
+      <template data-pieza="anular">
+        <Panel titulo="Anular cotización">
+          <form novalidate method="post" class="gestion-formulario" data-formulario="anular">
+            <Campo tipo="area" nombre="motivo" etiqueta="Motivo" obligatorio maxlength="300" rows="4" ayuda="Lo verá el cliente si ya la tenía." />
+            <p class="gestion-ayuda" data-consecuencias></p>
+            <BarraAcciones variante="formulario">
+              <Boton slot="secundaria" variante="secundario" data-volver data-envio>Volver a la cotización</Boton>
+              <Boton slot="principal" tipo="submit" variante="peligro" data-envio>Anular cotización</Boton>
+            </BarraAcciones>
+          </form>
+        </Panel>
+      </template>
+      <template data-pieza="c2"><Panel codigo="C2" titulo="Líneas"><div data-tabla></div></Panel></template>
+      <template data-pieza="c3">
+        <Panel codigo="C3" titulo="Desglose">
+          <div class="gestion-formulario">
+            <p class="gestion-ayuda">Lo ven el estudio y el profesional. El cliente ve solo el importe de cada línea.</p>
+            <div class="cot-detalles" data-detalles></div>
+          </div>
+        </Panel>
+      </template>
+      <template data-pieza="c4">
+        <Panel codigo="C4" titulo="Plan de pagos">
+          <div class="gestion-formulario">
+            <div data-tabla></div>
+            <div data-pagar hidden>
+              <p class="gestion-ayuda" data-aviso-pago></p>
+              <div class="cot-accion"><Boton href="#" data-registrar-pago>Registrar pago</Boton></div>
+            </div>
+          </div>
+        </Panel>
+      </template>
+      <template data-pieza="c5">
+        <Panel codigo="C5" titulo="Horas de sala">
+          <div class="gestion-formulario">
+            <p data-estado-horas></p>
+            <Tabla titulo="Horas de sala" columnas={['Línea', 'Cotizadas', 'Usadas', 'Quedan', '']} numericas={[1, 2, 3]} />
+            <p class="gestion-ayuda">Reserva fechas con estas horas sin volver a pagarlas. Sirven para el mismo servicio en cualquier sala que lo admita; pagas aparte la diferencia de sala, los recargos de horario y los especialistas que no estaban en la línea.</p>
+          </div>
+        </Panel>
+      </template>
+      <template data-pieza="fila-horas">
+        <tr>
+          <th scope="row" data-linea></th>
+          <td data-etiqueta="Cotizadas" class="tabla-num" data-cotizadas></td>
+          <td data-etiqueta="Usadas" class="tabla-num" data-usadas></td>
+          <td data-etiqueta="Quedan" class="tabla-num" data-quedan></td>
+          <td data-accion></td>
+        </tr>
+      </template>
+      <template data-pieza="c6"><Panel codigo="C6" titulo="Nota" variante="sin-borde"><p class="cot-nota" data-nota></p></Panel></template>
+    </>
+  )}
+
+  {(vista === 'nueva' || vista === 'editar') && (
+    <>
+      <template data-estado="datos">
+        <form novalidate method="post" class="gestion-formulario cot-formulario" data-formulario="cotizacion">
+          <div data-aviso-asesoria></div>
+          <div data-panel-e="1">
+            <Panel codigo="E1" titulo="Cliente y título">
+              <div class="gestion-formulario">
+                <div data-avisos-clientes></div>
+                <div data-bloque="cliente"><Campo tipo="selector" nombre="cliente" etiqueta="Cliente" obligatorio><option value="">Elige un cliente</option></Campo></div>
+                <dl class="gestion-datos" data-bloque="cliente-fijo" hidden>
+                  <div><dt>Cliente</dt><dd data-d="cliente"></dd></div>
+                  <div data-d-fila="asesoria"><dt>Asesoría</dt><dd data-d="asesoria"></dd></div>
+                </dl>
+                <Campo nombre="titulo" etiqueta="Título" obligatorio maxlength="120" autocomplete="off" ayuda="Lo verá el cliente. Por ejemplo «EP de 5 temas: grabación, mezcla y máster»." />
+              </div>
+            </Panel>
+          </div>
+          <div data-panel-e="2">
+            <Panel codigo="E2" titulo="Líneas">
+              <fieldset class="gestion-grupo">
+                <legend>Líneas</legend>
+                <p class="gestion-ayuda">Horas de sala del catálogo y partidas libres (mezcla o máster por tema, arreglos, producción). Todas llevan IGV y suman al total.</p>
+                <div data-avisos-listas></div>
+                <div class="cot-filas" data-filas="linea"></div>
+                <p class="gestion-ayuda cot-mensaje" data-mensaje="linea" hidden></p>
+                <div class="cot-anadir">
+                  <Boton variante="secundario" data-anadir="horas">Añadir horas de sala</Boton>
+                  <Boton variante="secundario" data-anadir="libre">Añadir partida libre</Boton>
+                </div>
+              </fieldset>
+            </Panel>
+          </div>
+          <div data-panel-e="3">
+            <Panel codigo="E3" titulo="Precio">
+              <div class="gestion-formulario">
+                <div data-precio aria-live="off"></div>
+                <p class="gestion-ayuda">Horas a tarifa normal, sin recargos de horario. El cliente ve el importe de cada línea, no su desglose.</p>
+              </div>
+            </Panel>
+          </div>
+          <div data-panel-e="4">
+            <Panel codigo="E4" titulo="Plan de pagos">
+              <div class="gestion-formulario">
+                <div data-plan-aviso></div>
+                <fieldset class="gestion-grupo" data-plan-admin hidden>
+                  <legend>Cómo se paga</legend>
+                  <p class="gestion-ayuda">Las cuotas deben sumar exactamente el total. Con fecha o con hito.</p>
+                  <Casilla tipo="radio" nombre="plan" valor="plantilla" etiqueta="Plantilla: 50 % al aceptar y 50 % al aprobar la versión final" marcada />
+                  <Casilla tipo="radio" nombre="plan" valor="medida" etiqueta="Plan a medida" />
+                </fieldset>
+                <div data-plan-medida hidden>
+                  <div class="cot-filas" data-filas="cuota"></div>
+                  <p class="gestion-ayuda cot-mensaje" data-mensaje="cuota" hidden></p>
+                  <div class="cot-anadir"><Boton variante="secundario" data-anadir="cuota">Añadir cuota</Boton></div>
+                  <p class="cot-suma" data-suma></p>
+                </div>
+                <div data-plan-texto hidden>
+                  <ul class="cot-plan-lista" data-plan-lista></ul>
+                  <p class="gestion-ayuda">El Administrador puede cambiarlo al revisarla.</p>
+                </div>
+              </div>
+            </Panel>
+          </div>
+          <div data-panel-e="5">
+            <Panel codigo="E5" titulo="Vigencia y nota">
+              <div class="gestion-formulario">
+                <div data-bloque="vigencia"><Campo tipo="number" nombre="vigencia" etiqueta="Vigencia" min="1" max="60" step="1" inputmode="numeric" value="15" ayuda="Días para que el cliente responda, desde que la emites. De 1 a 60." /></div>
+                <dl class="gestion-datos" data-bloque="vigencia-fija" hidden><div><dt>Vigencia</dt><dd>15 días desde que se emite. La fija el Administrador.</dd></div></dl>
+                <Campo tipo="area" nombre="nota" etiqueta="Nota" maxlength="2000" rows="4" ayuda="Opcional. Condiciones o lo que el cliente deba saber." />
+              </div>
+            </Panel>
+          </div>
+          <BarraAcciones variante="formulario">
+            <Boton slot="secundaria" variante="secundario" href="/app/cotizaciones/" data-cancelar>Cancelar</Boton>
+            <Boton slot="principal" tipo="submit" data-envio>Guardar borrador</Boton>
+          </BarraAcciones>
+        </form>
+      </template>
+      <template data-pieza="casilla"><Casilla nombre="especialista" valor="" etiqueta=" " detalle=" " /></template>
+      <template data-pieza="fila-horas">
+        <div class="cot-fila" role="group" aria-label="Línea" data-fila="linea" data-tipo="catalogo">
+          <div class="cot-fila-cabeza"><p class="cot-numero" data-numero>01</p><EtiquetaTecnica texto="HORAS DE SALA" /></div>
+          <div class="cot-fila-campos">
+            <Campo tipo="selector" nombre="servicio" etiqueta="Servicio" obligatorio data-f="servicio"><option value="">Elige un servicio</option></Campo>
+            <div data-bloque-sala>
+              <Campo tipo="selector" nombre="sala" etiqueta="Sala" obligatorio data-f="sala"><option value="">Elige una sala</option></Campo>
+              <dl class="gestion-datos" hidden><div><dt>Sala</dt><dd data-sala-nombre></dd></div></dl>
+            </div>
+            <Campo nombre="horas" etiqueta="Horas" obligatorio inputmode="decimal" autocomplete="off" data-f="horas" ayuda="En pasos de media hora. El cliente las reserva después contra su saldo." />
+          </div>
+          <fieldset class="gestion-grupo cot-especialistas" data-especialistas><legend>Especialistas</legend><div class="cot-lista-esp" data-lista-esp></div></fieldset>
+          <div class="cot-fila-pie">
+            <p class="cot-importe"><span class="cot-rotulo">Importe</span> <output data-importe aria-live="off">—</output></p>
+            <div class="cot-botones">
+              <Boton variante="secundario" icono="arrow-up" data-subir><span class="visualmente-oculto">Subir línea</span></Boton>
+              <Boton variante="secundario" icono="arrow-down" data-bajar><span class="visualmente-oculto">Bajar línea</span></Boton>
+              <Boton variante="secundario" icono="x" data-quitar><span class="visualmente-oculto">Quitar línea</span></Boton>
+            </div>
+          </div>
+        </div>
+      </template>
+      <template data-pieza="fila-libre">
+        <div class="cot-fila" role="group" aria-label="Línea" data-fila="linea" data-tipo="libre">
+          <div class="cot-fila-cabeza"><p class="cot-numero" data-numero>01</p><EtiquetaTecnica texto="PARTIDA LIBRE" /></div>
+          <div class="cot-fila-campos">
+            <Campo nombre="concepto" etiqueta="Concepto" obligatorio maxlength="120" autocomplete="off" data-f="concepto" ayuda="Por ejemplo «Mezcla por tema», 4 unidades." />
+            <Campo tipo="number" nombre="cantidad" etiqueta="Cantidad" obligatorio min="1" max="999" step="1" inputmode="numeric" data-f="cantidad" />
+            <Campo tipo="number" nombre="precio" etiqueta="Precio unitario (S/)" obligatorio min="0.01" max="99999.99" step="0.01" inputmode="decimal" data-f="precio" />
+          </div>
+          <div class="cot-fila-pie">
+            <p class="cot-importe"><span class="cot-rotulo">Importe</span> <output data-importe aria-live="off">—</output></p>
+            <div class="cot-botones">
+              <Boton variante="secundario" icono="arrow-up" data-subir><span class="visualmente-oculto">Subir línea</span></Boton>
+              <Boton variante="secundario" icono="arrow-down" data-bajar><span class="visualmente-oculto">Bajar línea</span></Boton>
+              <Boton variante="secundario" icono="x" data-quitar><span class="visualmente-oculto">Quitar línea</span></Boton>
+            </div>
+          </div>
+        </div>
+      </template>
+      <template data-pieza="fila-cuota">
+        <div class="cot-fila cot-fila-cuota" role="group" aria-label="Cuota" data-fila="cuota" data-tipo="cuota">
+          <p class="cot-numero" data-numero>01</p>
+          <div class="cot-fila-campos">
+            <Campo tipo="selector" nombre="cuando" etiqueta="Cuándo" data-f="cuando">
+              <option value="al_aceptar">Al aceptar</option>
+              <option value="al_aprobar_version">Al aprobar la versión final</option>
+              <option value="fecha">En una fecha</option>
+            </Campo>
+            <div data-bloque-fecha hidden><Campo tipo="date" nombre="fecha" etiqueta="Fecha" data-f="fecha" /></div>
+            <Campo tipo="number" nombre="monto" etiqueta="Monto (S/)" min="0.01" max="99999.99" step="0.01" inputmode="decimal" data-f="monto" />
+          </div>
+          <div class="cot-botones">
+            <Boton variante="secundario" icono="arrow-up" data-subir><span class="visualmente-oculto">Subir cuota</span></Boton>
+            <Boton variante="secundario" icono="arrow-down" data-bajar><span class="visualmente-oculto">Bajar cuota</span></Boton>
+            <Boton variante="secundario" icono="x" data-quitar><span class="visualmente-oculto">Quitar cuota</span></Boton>
+          </div>
+        </div>
+      </template>
+    </>
+  )}
+</bugalu-cotizaciones>
+
+<script>
+  // @ts-nocheck
+  import { IslaGestion } from '../servicios/isla-gestion.js';
+  import { metodosLista } from '../servicios/cotizaciones-lista.js';
+  import { metodosFicha } from '../servicios/cotizaciones-ficha.js';
+  import { metodosEditor } from '../servicios/cotizaciones-editor.js';
+
+  class BugaluCotizaciones extends IslaGestion {
+    iniciar() {
+      const para = { lista: 'ver tus cotizaciones', detalle: 'ver esta cotización', nueva: 'guardar tu cotización', editar: 'guardar tu cotización' }[this.vista];
+      this.textosEstado = {
+        'no-autenticado': ['Tu sesión no es válida', `Inicia sesión para ${para}.`],
+        'sin-permiso': ['No tienes permiso', 'Las cotizaciones las ven el Administrador, los profesionales de asesoría y sus clientes.'],
+      };
+      this.noEncontrada = ['No encontramos esta cotización.'];
+      this.iniciarEventos();
+    }
+
+    // Una pieza suelta: el primer elemento de su <template>, ya clonado.
+    pieza(nombre) {
+      return this.querySelector(`template[data-pieza="${nombre}"]`).content.firstElementChild.cloneNode(true);
+    }
+
+    // El aviso ?aviso= necesita datos de la cotizacion (folio, fecha): se guarda la clave y la pinta la vista al cargar.
+    avisoDeUrl() {
+      const url = new URL(location.href);
+      this.claveAviso = url.searchParams.get('aviso');
+      if (this.claveAviso === null) return;
+      url.searchParams.delete('aviso');
+      history.replaceState(null, '', url);
+    }
+
+    // Sin texto propio la region viva repetiria el aviso visible: se le da una frase corta distinta.
+    anunciar(texto) {
+      super.anunciar(texto ?? 'Revisa el aviso de esta pantalla.');
+    }
+
+    iniciarEventos() {
+      this.addEventListener('click', (e) => {
+        const boton = e.target.closest('button, a');
+        if (!boton || !this.contains(boton)) return;
+        if (boton.matches('[data-abrir]')) this.abrir(boton.dataset.abrir);
+        else if (boton.matches('[data-volver]')) this.volver();
+        else if (boton.matches('[data-subir]')) this.mover(boton, -1);
+        else if (boton.matches('[data-bajar]')) this.mover(boton, 1);
+        else if (boton.matches('[data-quitar]')) this.quitar(boton);
+        else if (boton.matches('[data-anadir]')) this.anadir(boton.dataset.anadir);
+        else if (boton.matches('[data-reintentar-calculo]')) this.programar(0);
+        else if (boton.matches('[data-reintentar-catalogos]')) this.cargar(true);
+        else if (boton.matches('[data-cancelar][aria-disabled="true"]')) e.preventDefault();
+      });
+      this.addEventListener('keydown', (e) => e.key === 'Escape' && this.accion && this.volver());
+      this.addEventListener('change', (e) => this.alCambiar?.(e));
+      this.addEventListener('input', (e) => this.alEscribir?.(e));
+    }
+
+    alEnviar(formulario) {
+      const acciones = { cotizacion: 'guardar', filtros: 'filtrar', aceptar: 'pedirAceptar', rechazar: 'pedirRechazar', enviar: 'pedirEnviar', emitir: 'pedirEmitir', anular: 'pedirAnular' };
+      const metodo = acciones[formulario.dataset.formulario];
+      if (metodo) this[metodo](formulario);
+    }
+
+    // 404 de la API (o sin id): el estado "no encontrada"; lo demas, como en el resto de islas de gestion.
+    fallo(error) {
+      if (error.estado === 404) this.mostrar('no-encontrada');
+      else super.fallo(error);
+    }
+  }
+  Object.defineProperties(BugaluCotizaciones.prototype, { ...Object.getOwnPropertyDescriptors(metodosLista), ...Object.getOwnPropertyDescriptors(metodosFicha), ...Object.getOwnPropertyDescriptors(metodosEditor) });
+  customElements.define('bugalu-cotizaciones', BugaluCotizaciones);
+</script>
+
+<style is:global>
+  /* Global bajo .cotizaciones: las piezas que la isla crea en JS no llevan el scope de Astro. */
+  .cotizaciones .cot-controles { display: flex; flex-direction: column; gap: var(--espacio-4); margin-block-end: var(--espacio-4); }
+  .cotizaciones .cot-selectores { display: grid; gap: var(--espacio-3); align-items: end; }
+  .cotizaciones .cot-selectores .boton { justify-self: start; }
+  .cotizaciones .cot-accion { margin-block-start: var(--espacio-2); }
+  .cotizaciones .cot-vacio { margin-block-start: var(--espacio-4); }
+  .cotizaciones .cot-doble { display: flex; flex-direction: column; align-items: flex-start; gap: var(--espacio-1); }
+  .cotizaciones .cot-doble .etiqueta { white-space: nowrap; }
+  .cotizaciones .cot-titulo { font-weight: var(--fuente-peso-titulo); overflow-wrap: anywhere; }
+  .cotizaciones .cot-secundario { color: var(--color-texto-secundario); font-size: var(--fuente-tamano-pequeno); }
+  .cotizaciones td[data-c="total"], .cotizaciones .cot-total, .cotizaciones .tabla-num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .cotizaciones .cot-total { font-weight: var(--fuente-peso-titulo); }
+  .cotizaciones .cot-nota { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+  .cotizaciones .cot-detalles { display: flex; flex-direction: column; gap: var(--espacio-3); }
+  .cotizaciones .cot-detalle summary { min-block-size: var(--medida-control-tactil); display: flex; align-items: center; cursor: pointer; font-weight: var(--fuente-peso-titulo); }
+  .cotizaciones .cot-acciones { display: flex; flex-direction: column; align-items: stretch; gap: var(--espacio-3); }
+  .cotizaciones .cot-acciones .boton { inline-size: 100%; }
+  .cotizaciones .cot-rejilla > .gestion-lateral { order: -1; }
+  .cotizaciones .cot-filas { display: flex; flex-direction: column; gap: var(--espacio-4); }
+  .cotizaciones .cot-fila { display: grid; gap: var(--espacio-3); padding-block-end: var(--espacio-4); border-block-end: var(--borde-grosor-fino) solid var(--color-borde-tecnico); }
+  .cotizaciones .cot-fila-cabeza { display: flex; align-items: center; gap: var(--espacio-3); }
+  .cotizaciones .cot-numero { margin: 0; font-family: var(--fuente-familia-tecnica); color: var(--color-texto-secundario); }
+  .cotizaciones .cot-fila-campos { display: grid; gap: var(--espacio-3); grid-template-columns: minmax(0, 1fr); }
+  .cotizaciones .cot-fila-pie { display: flex; flex-direction: column; gap: var(--espacio-3); }
+  .cotizaciones .cot-importe { margin: 0; display: flex; gap: var(--espacio-2); align-items: baseline; font-variant-numeric: tabular-nums; }
+  .cotizaciones .cot-importe output { color: var(--color-texto-principal); font-weight: var(--fuente-peso-titulo); white-space: nowrap; }
+  .cotizaciones .cot-rotulo { color: var(--color-texto-secundario); font-family: var(--fuente-familia-tecnica); font-size: var(--fuente-tamano-micro); text-transform: uppercase; }
+  .cotizaciones .cot-botones { display: flex; gap: var(--espacio-2); }
+  .cotizaciones .cot-botones .boton { min-block-size: var(--medida-control-tactil); min-inline-size: var(--medida-control-tactil); }
+  .cotizaciones .cot-anadir { display: flex; flex-direction: column; gap: var(--espacio-3); align-items: stretch; }
+  .cotizaciones .cot-especialistas { margin: 0; }
+  .cotizaciones .cot-lista-esp { display: grid; gap: var(--espacio-2); }
+  .cotizaciones .cot-suma { margin: 0; font-weight: var(--fuente-peso-titulo); color: var(--color-texto-principal); }
+  .cotizaciones .cot-suma[data-desajuste] { color: var(--color-texto-alerta); }
+  .cotizaciones .cot-plan-lista { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--espacio-2); }
+  .cotizaciones .cot-mensaje { color: var(--color-texto-alerta); }
+  .cotizaciones [hidden] { display: none; }
+  @media (min-width: 37.5em) { /* punto-quiebre-tableta */
+    .cotizaciones .cot-selectores { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
+    .cotizaciones .cot-fila-pie { flex-direction: row; justify-content: space-between; align-items: center; }
+    .cotizaciones .cot-anadir { flex-direction: row; }
+  }
+  @media (min-width: 64em) { /* punto-quiebre-escritorio */
+    .cotizaciones .cot-rejilla > .gestion-lateral { order: 0; }
+    .cotizaciones .cot-fila-campos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cotizaciones .cot-fila-cuota .cot-fila-campos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cotizaciones .cot-fila-cuota { grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; }
+  }
+</style>

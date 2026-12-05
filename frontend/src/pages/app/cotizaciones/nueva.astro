@@ -1,0 +1,16 @@
+---
+import LayoutApp from '../../../layouts/LayoutApp.astro';
+import EncabezadoPantalla from '../../../componentes/EncabezadoPantalla.astro';
+import Cotizaciones from '../../../islas/Cotizaciones.astro';
+---
+
+<LayoutApp titulo="Nueva cotización">
+  <!-- La isla ajusta título, índice, ruta y descripción según el rol y la cotización. -->
+  <EncabezadoPantalla
+    titulo="NUEVA COTIZACIÓN"
+    indice="PRODUCCIÓN / COTIZACIONES"
+    ruta={[{ etiqueta: 'Inicio', href: '/app/' }, { etiqueta: 'Cotizaciones', href: '/app/cotizaciones/' }, { etiqueta: 'Nueva cotización' }]}
+    descripcion="Arma el precio del proyecto con horas de sala y partidas libres."
+  />
+  <Cotizaciones vista="nueva" />
+</LayoutApp>

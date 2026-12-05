@@ -1,0 +1,19 @@
+---
+import LayoutApp from '../../../layouts/LayoutApp.astro';
+import EncabezadoPantalla from '../../../componentes/EncabezadoPantalla.astro';
+import Boton from '../../../componentes/Boton.astro';
+import Cotizaciones from '../../../islas/Cotizaciones.astro';
+---
+
+<LayoutApp titulo="Cotizaciones">
+  <!-- Título, índice y descripción dependen del rol: la isla los ajusta al conocerlo. La acción nace oculta. -->
+  <EncabezadoPantalla
+    titulo="COTIZACIONES"
+    indice="PRODUCCIÓN / COTIZACIONES"
+    ruta={[{ etiqueta: 'Inicio', href: '/app/' }, { etiqueta: 'Cotizaciones' }]}
+    descripcion="Las cotizaciones a medida del estudio y su respuesta."
+  >
+    <Boton slot="acciones" href="/app/cotizaciones/nueva" data-accion hidden>Nueva cotización</Boton>
+  </EncabezadoPantalla>
+  <Cotizaciones vista="lista" />
+</LayoutApp>

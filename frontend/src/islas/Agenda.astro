@@ -151,6 +151,7 @@ const principal = { codigo: 'E3', titulo: 'Asesorías' };
       }
       const admin = yo.rol === 'administrador';
       if (admin) this.encabezadoAdmin();
+      else document.querySelector('[data-cotizaciones]')?.removeAttribute('hidden');
       const profesionales = admin ? await listarProfesionales({ anonimo: false }) : [];
 
       // Parámetros de la URL: uno inválido cae en su valor por defecto y se avisa.

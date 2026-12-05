@@ -187,6 +187,20 @@ const filtros = [
               <p class="gestion-ayuda" id="reservas-ayuda-inasistencia" data-ayuda-na hidden></p>
             </div>
             <div data-pagar hidden><Boton href="#">Registrar pago</Boton></div>
+            <!-- RF-02: cotizaciones de la asesoria realizada, para el profesional y el Administrador. -->
+            {asesoria && (
+              <div data-cotizaciones hidden>
+                <Panel titulo="Cotizaciones" variante="lateral">
+                  <div class="gestion-formulario">
+                    <ul class="reservas-cot-lista" data-cot-lista></ul>
+                    <p class="gestion-ayuda" data-cot-estado hidden></p>
+                    <div data-cot-reintentar hidden><Boton variante="secundario">Reintentar</Boton></div>
+                    <p class="gestion-ayuda" data-cot-ayuda></p>
+                    <Boton variante="secundario" href="#" data-cot-crear>Crear cotización</Boton>
+                  </div>
+                </Panel>
+              </div>
+            )}
             <!-- Constancia emitida: el cliente la tiene de Primario; el profesional y el Administrador, de Secundario. -->
             {asesoria && <div data-constancia hidden><Boton href="#">Ver constancia</Boton></div>}
             <!-- Asesoría virtual con enlace: entrar a la videollamada (pestaña nueva); si falta el lugar o el enlace, quién lo confirma. -->
@@ -554,6 +568,7 @@ const filtros = [
   import { listarMisReservas, obtenerReserva, cancelarReserva, verCancelacion, marcarInasistencia, aplicarExcepcion, simularReprogramacion, reprogramarReserva, elegirDevolucionEstudio, absoluta, faltan, textoCuota, ultimoRechazo, tienePagos } from '../servicios/reservas.js';
   import { consecuenciaCancelarAsesoria, FRANJA_ASESORIA, nivelTexto, consecuenciaCancelar, avisoValidacion, filasVista, anticipacionTexto, entradaReprogramar, nivelReprogramacion, sinReprogramar, FRANJA } from '../servicios/cancelacion.js';
   import { obtenerPerfil } from '../servicios/api.js';
+  import { listarCotizaciones, ESTADOS as ESTADOS_COTIZACION } from '../servicios/cotizaciones.js';
   import { PanelTecnicos } from '../servicios/tecnicos-reserva.js';
   import { actorDe, noDisponible, puedeCambiar, urlStack, claveStack, alquilerDe, detalleTipo, avisoStackActualizado } from '../servicios/stack-reserva.js';
   import { fechaDe, horaDe, diaMes, diaMesAnio, nombreDia, soles, porcentaje, duracionReserva, instante, pintarPartidas } from '../servicios/formatos.js';
@@ -849,6 +864,38 @@ const filtros = [
       if (avisos.length) this.querySelector('[data-anuncio]').textContent = avisos.join(' ');
     }
 
+    // RF-02: bloque COTIZACIONES de la asesoria realizada (profesional y Administrador). "Crear cotizacion" no depende de la lista.
+    async cotizaciones(r) {
+      const caja = this.querySelector('[data-cotizaciones]');
+      const dirigida = persona(r.cliente);
+      caja.querySelector('[data-cot-crear]').href = `/app/cotizaciones/nueva?asesoria=${encodeURIComponent(r.id)}`;
+      caja.querySelector('[data-cot-ayuda]').textContent = this.rol === 'administrador' ? 'Se guarda como borrador; la emites desde su ficha.' : `Arma el precio de lo que conversaron. El Administrador la revisa antes de enviarla a ${dirigida}.`;
+      caja.hidden = false;
+      const lista = caja.querySelector('[data-cot-lista]');
+      const estado = caja.querySelector('[data-cot-estado]');
+      const reintento = caja.querySelector('[data-cot-reintentar]');
+      reintento.onclick = () => this.cotizaciones(r);
+      let datos;
+      try {
+        datos = await listarCotizaciones({ id_asesoria: r.id });
+      } catch {
+        lista.replaceChildren();
+        estado.hidden = false;
+        reintento.hidden = false;
+        estado.textContent = 'No pudimos cargar las cotizaciones.';
+        return;
+      }
+      reintento.hidden = true;
+      estado.hidden = datos.length > 0;
+      estado.textContent = 'Aún no hay cotizaciones de esta asesoría.';
+      lista.replaceChildren(...datos.map((c) => {
+        const li = document.createElement('li');
+        const enlace = Object.assign(document.createElement('a'), { href: `/app/cotizaciones/detalle?id=${encodeURIComponent(c.id)}`, textContent: `${c.folio} · ${c.titulo}` });
+        li.append(enlace, Object.assign(document.createElement('span'), { className: 'reservas-nota', textContent: ` ${ESTADOS_COTIZACION[c.estado]?.[0] ?? c.estado}` }));
+        return li;
+      }));
+    }
+
     // --- Detalle ---
 
     async detalle() {
@@ -877,6 +924,7 @@ const filtros = [
       const asignar = new URL(location.href).searchParams.get('accion') === 'asignar'; // abrirDeUrl() lo quita de la URL
       this.mostrar('datos');
       this.pintar(validar(r));
+      if (ASES && r.estado === 'realizada' && ['administrador', 'profesional'].includes(this.rol)) this.cotizaciones(r);
       // RF-07: D6 carga por su cuenta; el resto del detalle no la espera.
       if (!ASES) new PanelTecnicos(this, r, this.rol, { asignar }).montar();
       const cita = `${fecha(r)}, ${horario(r)}`;
@@ -2323,4 +2371,5 @@ const filtros = [
   .reservas-rechazo {
     color: var(--color-texto-cuerpo);
   }
+  .reservas-cot-lista { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--espacio-2); }
 </style>

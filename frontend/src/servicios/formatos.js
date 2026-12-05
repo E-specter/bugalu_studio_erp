@@ -90,6 +90,12 @@ const cantidadPartida = (cantidad, unidad) =>
 export const porcentaje = (p) => `${Number(p)} %`.replace('.', ',');
 // El porcentaje del adelanto lo dicta el backend (`porcentaje_adelanto` de la simulacion o de los parametros aplicados de la reserva).
 const etiquetaAnticipo = (adelanto) => `Anticipo ${porcentaje(adelanto)}`;
+// RF-02: una reserva a cuenta lleva `a_cuenta` ({folio, horas, monto}) y `por_pagar`; el anticipo solo existe si queda algo por pagar.
+const horasACuenta = (a) => duracionReserva(Math.round(Number(a.horas) * 60));
+export const filaACuenta = (precio) => precio.a_cuenta && ['A cuenta', `${horasACuenta(precio.a_cuenta)} de ${precio.a_cuenta.folio}`];
+const cierre = (precio, adelanto) => precio.a_cuenta
+  ? [['Por pagar', soles(precio.por_pagar)], ...(Number(precio.por_pagar) > 0 ? [[etiquetaAnticipo(adelanto), soles(precio.anticipo)]] : [])]
+  : [[etiquetaAnticipo(adelanto), soles(precio.anticipo)]];
 // Desglose de IGV que dicta el backend (nunca se calcula aqui). `precio.impuesto` puede faltar: sin desglose.
 // Resumen: bajo el total, "Incluye IGV (18 %)" o "Más IGV (18 %)".
 // Sin IGV incluido: SUBTOTAL, MÁS IGV, TOTAL (el total ya suma el IGV); con IGV incluido: TOTAL, INCLUYE IGV.
@@ -100,7 +106,7 @@ export const filasPrecio = (precio, adelanto = precio.porcentaje_adelanto) => {
     ...(i && !i.incluido ? [['Subtotal', soles(i.base)], igv] : []),
     ['Total', soles(precio.total)],
     ...(i?.incluido ? [igv] : []),
-    [etiquetaAnticipo(adelanto), soles(precio.anticipo)],
+    ...cierre(precio, adelanto),
   ];
 };
 // Simulacion -> { filas: [[concepto, cantidad, importe]], pie: [[etiqueta, importe, esImpuesto?]] }; solo formatea, nunca suma.
@@ -116,7 +122,8 @@ export function partidasPrecio(precio, adelanto = precio.porcentaje_adelanto) {
       ...(i && !i.incluido ? [['Subtotal', soles(i.base)], igv] : []),
       ['Total', soles(precio.total)],
       ...(i?.incluido ? [igv] : []),
-      [etiquetaAnticipo(adelanto), soles(precio.anticipo)],
+      ...(precio.a_cuenta ? [[`A cuenta de ${precio.a_cuenta.folio} (${horasACuenta(precio.a_cuenta)})`, `− ${soles(precio.a_cuenta.monto)}`]] : []),
+      ...cierre(precio, adelanto),
     ],
   };
 }
