@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(117);
+select plan(118);
 
 -- RF-02 (TAREA-RF02-5): pagos de cuotas de cotizacion (precisiones 1 y 20), saldo de horas (CA-10..CA-12, precisiones
 -- 7, 15 y 19), procesar_cotizaciones() (precision 17) y precisiones 21 y 22. Escritas desde RF-02, no desde el codigo.
@@ -122,7 +122,8 @@ select is(public.t02_cuota('k1', 2) || '/' || coalesce(public.t02_k('k1', 'horas
 select lives_ok($$select public.aprobar_pago(public.t02('pg1'))$$, 'aprueba el pago parcial de la primera');
 select is(public.t02_cuota('k1', 1) || '/' || coalesce(public.t02_k('k1', 'horas_habilitadas_en'), '-'), 'pendiente/300.00/-', 'un pago parcial no habilita las horas');
 select public.t02_como('c1');
-select is(public.t02_err($$select public.t02_pago(public.t02_q('k1', 1), 291)$$), 'P0001 monto_invalido', 'el resto debe ser exacto');
+select is(public.t02_err($$select public.t02_pago(public.t02_q('k1', 1), 291)$$), 'P0001 monto_excede {"maximo": "290.00"}', 'precision 26: mas de lo que falta, monto_excede con el maximo');
+select is(public.t02_err($$select public.t02_pago(public.t02_q('k1', 1), 289)$$), 'P0001 monto_invalido', 'tras un pago parcial, el resto debe ser exacto');
 select isnt(set_config('t02.pg3', public.t02_pago(public.t02_q('k1', 1), 290)::text, true), null, 'paga el resto');
 select public.t02_como('ad');
 select lives_ok($$select public.aprobar_pago(public.t02('pg3'))$$, 'aprueba el resto');

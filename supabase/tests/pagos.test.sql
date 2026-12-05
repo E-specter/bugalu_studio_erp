@@ -28,7 +28,7 @@ insert into public.cuota (id, id_reserva, hito, monto) values
 
 select has_table('public', 'comprobante_pago', 'existe comprobante_pago');
 select has_table('public', 'instruccion_pago', 'existe instruccion_pago');
-select has_function('public', 'aprobar_pago', array['uuid'], 'existe aprobar_pago');
+select has_function('public', 'aprobar_pago', array['uuid', 'numeric', 'text'], 'existe aprobar_pago (RF-02 precision 26: monto aceptado y exceso)');
 select has_function('public', 'rechazar_pago', array['uuid', 'text'], 'existe rechazar_pago');
 select is((select count(*)::int from public.instruccion_pago), 4, 'cuatro metodos de pago');
 select is((select count(*)::int from public.instruccion_pago where metodo in ('transferencia', 'yape', 'plin', 'tarjeta')), 4, 'los cuatro metodos esperados');

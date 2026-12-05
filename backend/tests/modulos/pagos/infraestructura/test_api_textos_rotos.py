@@ -59,7 +59,7 @@ def _rechazado(r: Any, campo: str) -> None:
 
 
 async def _pago(cliente: AsyncClient, usuario: UsuarioDePrueba, cuota_de: Cuota) -> str:
-    r = await pagar(cliente, usuario, cuota_de(usuario), monto="30")
+    r = await pagar(cliente, usuario, cuota_de(usuario), monto="25")  # lo que falta
     assert r.status_code == 201, r.text
     return str(r.json()["id"])
 

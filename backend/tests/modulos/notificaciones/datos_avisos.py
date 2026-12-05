@@ -20,14 +20,96 @@ _T = {  # aviso al tecnico (RF-07): sin importes ni contacto del cliente
     "cliente": "Ana Torres",
 }
 
-_P = {"id_proyecto": "77777777-6666-5555-4444-333333333333", "folio": "P-2027-00012", "nombre": "Disco <Sol>"}
+_P = {
+    "id_proyecto": "77777777-6666-5555-4444-333333333333",
+    "folio": "P-2027-00012",
+    "nombre": "Disco <Sol>",
+}
 
 _FICHA = {  # lo que la base suma a cada aviso de proyecto (2b95128): nunca `notas`
-    "genero": "Salsa", "fecha_entrega": "2027-06-30", "nota": "", "cliente": "Ana Torres", "cliente_artistico": "La Ana",
-    "ingeniero": "Iván Ingeniero", "fases": ["Grabación", "Mezcla"], "temas": [{"nombre": "Uno", "duracion": 185}],
+    "genero": "Salsa",
+    "fecha_entrega": "2027-06-30",
+    "nota": "",
+    "cliente": "Ana Torres",
+    "cliente_artistico": "La Ana",
+    "ingeniero": "Iván Ingeniero",
+    "fases": ["Grabación", "Mezcla"],
+    "temas": [{"nombre": "Uno", "duracion": 185}],
+}
+
+_K = {  # lo que la base encola de una cotizacion (`datos_aviso_cotizacion`, RF-02 CA-14)
+    "id_cotizacion": "66666666-5555-4444-3333-222222222222",
+    "folio": "COT-2027-0007",
+    "titulo": "EP <Cinco> temas",
+    "estado": "emitida",
+    "nota": "Incluye coros.",
+    "subtotal": "1000.00",
+    "impuesto": {
+        "nombre": "IGV",
+        "porcentaje": "18.00",
+        "incluido": True,
+        "base": "847.46",
+        "monto": "152.54",
+    },
+    "total": "1000.00",
+    "emitida_en": "2027-03-01T15:00:00+00:00",
+    "fecha_vigencia": "2027-03-16",
+    "vigencia_dias": 15,
+    "cliente": "Ana Torres",
+    "cliente_artistico": "La Ana",
+    "profesional": "Pablo Profesional",
+    "motivo_rechazo": None,
+    "motivo_anulacion": None,
+    "horas_habilitadas_en": None,
+    "horas_vencen": None,
+    "lineas": [
+        {
+            "tipo": "catalogo",
+            "concepto": "Grabación de voces · Sala A · 4 h",
+            "cantidad": 4.0,
+            "unidad": "hora",
+            "precio_unitario": "130.00",
+            "monto": "520.00",
+            "horas_restantes": 4.0,
+        },
+        {
+            "tipo": "libre",
+            "concepto": "Mezcla por tema",
+            "cantidad": 4,
+            "unidad": "unidad",
+            "precio_unitario": "120.00",
+            "monto": "480.00",
+            "horas_restantes": None,
+        },
+    ],
+    "cuotas": [
+        {"orden": 1, "hito": "al_aceptar", "monto": "500.00"},
+        {"orden": 2, "vence": "2027-05-01", "monto": "500.00"},
+    ],
+    "primera_cuota": None,
+    "proyecto": None,
+    "para": "cliente",
 }
 
 DATOS_AVISOS: dict[str, dict[str, Any]] = {
+    "cotizacion_en_revision": {**_K, "estado": "en_revision", "para": "administrador"},
+    "cotizacion_emitida": _K,
+    "cotizacion_aceptada": {
+        **_K, "estado": "aceptada", "para": "administrador",
+        "primera_cuota": {"monto": "500.00", "vence": "2027-03-05T04:59:59+00:00"},
+        "proyecto": {"id_proyecto": "77777777-6666-5555-4444-333333333333", "folio": "P-2027-00012", "nombre": "EP"},
+    },
+    "cotizacion_rechazada": {**_K, "estado": "rechazada", "para": "profesional", "motivo_rechazo": "Se pasa del presupuesto."},
+    "cotizacion_caducada": {
+        **_K, "estado": "caducada", "credito": "500.00",
+        "proyecto_borrado": {"folio": "P-2027-00012", "nombre": "EP"},
+    },
+    "cotizacion_anulada": {**_K, "estado": "anulada", "motivo_anulacion": "Cambiamos el alcance."},
+    "horas_por_vencer": {
+        **_K, "estado": "aceptada", "horas_habilitadas_en": "2026-04-01T15:00:00+00:00",
+        "horas_vencen": "2027-04-01T15:00:00+00:00",
+        "lineas_con_saldo": [{"concepto": "Grabación de voces · Sala A · 4 h", "horas_restantes": 2.5}],
+    },
     "reserva_creada": {
         **_R, "servicio": "Grabación de voces", "total": 250, "vence_pago": "2027-03-08T20:30:00+00:00",
     },

@@ -21,7 +21,7 @@ Cuota = Callable[..., str]
 async def _registrar(
     cliente: AsyncClient, usuario: UsuarioDePrueba, cuota_de: Cuota, estado: str = "confirmada"
 ) -> dict[str, Any]:
-    r = await pagar(cliente, usuario, cuota_de(usuario, estado), monto="30")
+    r = await pagar(cliente, usuario, cuota_de(usuario, estado), monto="25")  # lo que falta
     assert r.status_code == 201, r.text
     return dict(r.json())
 
@@ -58,7 +58,7 @@ async def test_lista_los_pendientes_del_mas_antiguo_al_mas_reciente_con_cliente(
     mios = [p for p in await _listar(cliente, administrador) if p["id"] in (uno["id"], dos["id"])]
     assert [p["id"] for p in mios] == [uno["id"], dos["id"]]
     assert mios[0]["estado"] == "pendiente_validacion"
-    assert mios[0]["monto_coincide"] is False
+    assert mios[0]["monto_coincide"] is True  # paga lo que falta
     assert mios[0]["cliente"] == {"id": str(cliente_a.id), "nombre": "Ana Torres"}
 
 
@@ -137,7 +137,11 @@ async def test_dos_aprobaciones_o_una_aprobacion_y_un_rechazo_simultaneos_son_20
         url = f"{PAGOS}/{pago['id']}"
         a, b = await asyncio.gather(
             cliente.post(f"{url}/aprobar", headers=con(administrador)),
-            cliente.post(f"{url}/{segunda}", json={"motivo": "x"}, headers=con(administrador)),
+            cliente.post(  # aprobar no admite `motivo` (RF-05: cuerpo `{monto_aceptado?, exceso?}`)
+                f"{url}/{segunda}",
+                json={"motivo": "x"} if segunda == "rechazar" else None,
+                headers=con(administrador),
+            ),
         )
         assert sorted([a.status_code, b.status_code]) == [200, 409], (a.text, b.text)
 
@@ -148,7 +152,8 @@ async def test_un_cliente_no_valida_y_la_fila_queda_intacta(
     pago = await _registrar(cliente, cliente_a, cuota_de)
     url = f"{PAGOS}/{pago['id']}"
     for accion in ("aprobar", "rechazar"):
-        r = await cliente.post(f"{url}/{accion}", json={"motivo": "x"}, headers=con(cliente_a))
+        cuerpo = {"motivo": "x"} if accion == "rechazar" else None  # aprobar no admite `motivo`
+        r = await cliente.post(f"{url}/{accion}", json=cuerpo, headers=con(cliente_a))
         assert (r.status_code, codigo(r)) == (403, "sin_permiso")
     assert _estado_de(sql, pago["id"])[0] == "pendiente_validacion"
     assert (await cliente.post(f"{url}/aprobar")).status_code == 401
@@ -159,8 +164,10 @@ async def test_validar_un_pago_inexistente_es_404(
 ) -> None:
     inexistente = f"{PAGOS}/00000000-0000-0000-0000-00000000dead"
     for accion in ("aprobar", "rechazar"):
-        r = await cliente.post(
-            f"{inexistente}/{accion}", json={"motivo": "x"}, headers=con(administrador)
+        r = await cliente.post(  # aprobar no admite `motivo`
+            f"{inexistente}/{accion}",
+            json={"motivo": "x"} if accion == "rechazar" else None,
+            headers=con(administrador),
         )
         assert (r.status_code, codigo(r)) == (404, "no_encontrado")
 

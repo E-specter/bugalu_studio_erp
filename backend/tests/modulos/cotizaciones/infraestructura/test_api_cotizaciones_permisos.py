@@ -533,8 +533,8 @@ async def test_put_reemplaza_todo_y_sin_cuotas_vuelve_a_la_plantilla(
         [lin_libre("Produccion", "1", "1000.00")],
         cuotas=[
             {"orden": 1, "monto": "300.00", "hito": "al_aceptar"},
-            {"orden": 2, "monto": "700.00", "vence": "2099-01-01"},
-        ],
+            {"orden": 2, "monto": "700.00", "vence": str(hoy_lima() + timedelta(days=60))},
+        ],  # precision 6: de hoy (Lima) hasta la vigencia + 12 meses
     )
     assert [D(q["monto"]) for q in cot["cuotas"]] == [D("300.00"), D("700.00")]
     r = await ok(

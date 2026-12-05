@@ -90,9 +90,10 @@ async def ver(c: AsyncClient, quien: UsuarioDePrueba | None, id_: str) -> Respon
     return await c.get(f"{RUTA}/{id_}", headers=con(quien) if quien else None)
 
 
-async def ok(r: Response, estado: int = 200) -> dict[str, Any]:
+async def ok(r: Response, estado: int = 200) -> Any:
+    """El cuerpo de una respuesta con ese estado (objeto o lista, como lo da la ruta)."""
     assert r.status_code == estado, r.text
-    return dict(r.json())
+    return r.json()
 
 
 async def borrador(

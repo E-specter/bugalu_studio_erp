@@ -41,7 +41,7 @@ from tests.modulos.cotizaciones.infraestructura.ayudas import (
     simular,
     ver,
 )
-from tests.modulos.cotizaciones.infraestructura.conftest import columna_de, correr_procesos
+from tests.modulos.cotizaciones.infraestructura.conftest import correr_procesos
 from tests.modulos.reservas.infraestructura.conftest import Ejecutar, con
 from tests.modulos.reservas.infraestructura.test_api_reservar import dia  # noqa: F401 - franjas del 10 y el 11 de marzo
 from tests.modulos.reservas.infraestructura.test_api_reservar import reservar as reservar_api
@@ -335,7 +335,7 @@ async def test_un_especialista_que_no_estaba_en_la_linea_se_paga_aparte(
     )  # las horas si se descuentan
 
 
-async def test_otra_sala_del_mismo_servicio_con_diferencia_de_tarifa_se_paga_aparte(
+async def test_otra_sala_del_mismo_servicio_no_cambia_el_precio(
     cliente: AsyncClient,
     dia: str,
     cliente_a: UsuarioDePrueba,
@@ -343,13 +343,11 @@ async def test_otra_sala_del_mismo_servicio_con_diferencia_de_tarifa_se_paga_apa
     voces: str,
     sql: Ejecutar,
 ) -> None:
-    """Decision 9. El modelo actual no tiene tarifa por sala (solo `servicio.tarifa_hora`): ver la ambiguedad del informe."""
-    col = columna_de(
-        sql, "sala_tecnica", "tarifa"
-    )  # falla con el motivo si el contrato no definio donde vive la tarifa de sala
+    """Decision 9 con la precision 14: la tarifa es del servicio, no de la sala; otra sala que admite el servicio no
+    agrega diferencia (la reserva de 2 h sigue cubierta del todo)."""
     otra = str(
         sql(
-            f"insert into public.sala_tecnica (nombre, sede, {col}) values ('Prueba RF02 Sala cara', 'La Molina', 999) returning id"
+            "insert into public.sala_tecnica (nombre, sede) values ('Prueba RF02 Otra sala', 'La Molina') returning id"
         )[0][0]
     )
     sql(
@@ -359,10 +357,7 @@ async def test_otra_sala_del_mismo_servicio_con_diferencia_de_tarifa_se_paga_apa
     try:
         r = await a_cuenta(cliente, cliente_a, cotizada, otra, voces, *MIERCOLES)
         assert r.status_code == 201, r.text
-        assert (
-            r.json()["estado"] == "pre_reservada"
-            and sum(dinero(q["monto"]) for q in r.json()["cuotas"]) > 0
-        )
+        assert r.json()["estado"] == "confirmada" and r.json()["cuotas"] == []
         assert D(str(r.json()["a_cuenta"]["horas"])) == D("2")
     finally:
         sql("delete from public.reserva where id_sala = %s", otra)
@@ -562,37 +557,41 @@ async def test_lo_cubierto_nunca_excede_lo_cotizado_y_lo_cobrado_es_la_diferenci
     voces: str,
     ingeniero: str,
 ) -> None:
-    """Con los montos fijos del catalogo (sin `sin_fijos`): ninguna combinacion de reservas cubre mas que la linea."""
+    """Con los montos fijos del catalogo (sin `sin_fijos`): ninguna combinacion de reservas cubre mas que la linea.
+
+    Linea de 4 h: una reserva de 3 h (cubierta del todo), otra de 3 h (cubierta en parte: 1 h a cuenta) y una tercera
+    sin saldo, que da `linea_no_valida` (contrato) y no se crea."""
     cot = await habilitada(
         cliente, administrador, cliente_a, [lin_cat(sala, voces, "4", [ingeniero])]
     )
     cotizado = dinero(linea_cat(cot)["monto"])
     cubierto = D("0")
-    for h1, h2 in (
-        (8, 10),
-        (11, 13),
-        (14, 16),
-        (17, 19),
-    ):  # 4 reservas de 2 h sobre una linea de 4 h
-        s = await simular(
-            cliente,
-            cliente_a,
-            sala,
-            voces,
-            *tramo("10", h1, h2),
-            id_linea_cotizacion=linea_cat(cot)["id"],
+    for (h1, h2), horas in (((8, 11), D("3")), ((12, 15), D("1"))):
+        sim = await ok(
+            await simular(
+                cliente,
+                cliente_a,
+                sala,
+                voces,
+                *tramo("10", h1, h2),
+                id_linea_cotizacion=linea_cat(cot)["id"],
+            )
         )
-        sim = await ok(s)
         r = await a_cuenta(cliente, cliente_a, cot, sala, voces, *tramo("10", h1, h2))
         assert r.status_code == 201, r.text
         res = r.json()
-        a = dinero(sim["a_cuenta"]["monto"]) if sim.get("a_cuenta") else D("0")
+        assert (
+            D(str(res["a_cuenta"]["horas"])) == horas
+        )  # precision 23: nunca mas que la duracion ni el saldo
+        a = dinero(sim["a_cuenta"]["monto"])
         cubierto += a
         assert a <= dinero(sim["total"]) and dinero(sim["por_pagar"]) >= 0
         assert a + dinero(sim["por_pagar"]) == dinero(
             sim["total"]
-        )  # cubierto + cobrado = el valor de la sesion
+        )  # cubierto + cobrado = la sesion
         assert sum((dinero(q["monto"]) for q in res["cuotas"]), D("0")) == dinero(sim["por_pagar"])
+        assert dinero(res["por_pagar"]) == dinero(sim["por_pagar"])  # precision 19
         assert cubierto <= cotizado, (h1, cubierto, cotizado)  # nunca se cubre mas de lo cotizado
-    usadas, restantes = await linea_ahora(cliente, cliente_a, cot)
-    assert usadas == D("4") and restantes == D("0")
+    assert await linea_ahora(cliente, cliente_a, cot) == (D("4"), D("0"))
+    r = await a_cuenta(cliente, cliente_a, cot, sala, voces, *tramo("10", 16, 18))
+    assert (r.status_code, codigo(r)) == (422, "linea_no_valida")  # sin saldo

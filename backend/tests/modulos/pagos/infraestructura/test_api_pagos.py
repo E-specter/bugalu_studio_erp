@@ -118,8 +118,8 @@ async def test_registra_un_pdf_y_un_monto_distinto_no_coincide(
     cliente: AsyncClient, cliente_a: UsuarioDePrueba, cuota_de: Cuota, sql: Ejecutar
 ) -> None:
     r = await pagar(
-        cliente, cliente_a, cuota_de(cliente_a), PDF, "x.pdf", "application/pdf", monto="30"
-    )
+        cliente, cliente_a, cuota_de(cliente_a), PDF, "x.pdf", "application/pdf", monto="20"
+    )  # menos que la cuota (25): un monto mayor ya es `monto_excede` (RF-02 precision 26)
     assert r.status_code == 201, r.text
     assert r.json()["monto_coincide"] is False
     assert objetos(sql, cliente_a) == [f"{cliente_a.id}/{r.json()['id']}.pdf"]

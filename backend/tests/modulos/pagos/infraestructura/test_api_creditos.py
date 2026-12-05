@@ -177,7 +177,10 @@ async def test_el_pago_con_captura_tras_un_credito_parcial_exige_el_monto_restan
     await cliente.post(url, json={"monto": "30.00"}, headers=con(cliente_a))
     sql("update public.instruccion_pago set texto = 'x', activo = true where metodo = 'yape'")
     r = await pagar(cliente, cliente_a, cuota, monto="100.00")
-    assert (r.status_code, codigo(r)) == (422, "monto_invalido")
+    assert (r.status_code, codigo(r)) == (422, "monto_excede")  # RF-02 prec. 26
+    assert r.json()["error"]["detalles"] == {"campo": "monto", "maximo": "70.00"}
+    r = await pagar(cliente, cliente_a, cuota, monto="50.00")
+    assert (r.status_code, codigo(r)) == (422, "monto_invalido")  # resto exacto
     assert (await pagar(cliente, cliente_a, cuota, monto="70.00")).status_code == 201
 
 

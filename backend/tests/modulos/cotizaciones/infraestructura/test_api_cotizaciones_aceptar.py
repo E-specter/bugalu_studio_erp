@@ -241,9 +241,9 @@ async def test_el_proceso_no_vence_las_que_no_estan_emitidas(
 ) -> None:
     bor = await borrador(cliente, administrador, cliente_a, lineas)
     acep = await aceptada(cliente, administrador, cliente_a, lineas)
-    sql(
-        "update public.cotizacion set fecha_vigencia = now() - interval '2 days' where id = any(%s::uuid[])",
-        [bor["id"], acep["id"]],
+    sql(  # el borrador no tiene fecha_vigencia: se fija al emitir (precision 3, `cotizacion_emision_coherente`)
+        "update public.cotizacion set fecha_vigencia = now() - interval '2 days' where id = %s",
+        acep["id"],
     )
     correr_procesos(sql)
     assert (await ver(cliente, administrador, bor["id"])).json()["estado"] == "borrador"

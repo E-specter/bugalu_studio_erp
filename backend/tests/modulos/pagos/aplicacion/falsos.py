@@ -52,7 +52,9 @@ class PagosFalso:
     async def listar_pagos(self, estado: str) -> list[Pago]:
         return [p for p in self.pagos.values() if p.estado == estado]
 
-    async def aprobar_pago(self, id_pago: UUID) -> None:
+    async def aprobar_pago(
+        self, id_pago: UUID, monto_aceptado: Decimal | None = None, exceso: str | None = None
+    ) -> None:
         self.eventos.append("aprobar")
         self.pagos[id_pago] = replace(self.pagos[id_pago], estado="aprobado")
 

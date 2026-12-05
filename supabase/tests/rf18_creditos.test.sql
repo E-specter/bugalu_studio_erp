@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(61);
+select plan(62);
 
 -- RF-18 (parte A): credito, su uso al pagar (CA-05, CA-06), aviso y vencimiento por cron, inmutabilidad y RLS (CA-15).
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data)
@@ -74,7 +74,10 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
 select throws_ok($$insert into public.comprobante_pago (id_cuota, id_cliente, metodo, monto, numero_operacion, ruta_captura, tipo_captura)
   values ('cccccccc-0000-0000-0000-000000000001', auth.uid(), 'yape', 100, 'OP-CRED-1', auth.uid() || '/a.png', 'image/png')$$,
-  'P0001', 'monto_invalido', 'la captura debe ser por el monto restante');
+  'P0001', 'monto_excede', 'RF-02 precision 26: una captura mayor que el restante es monto_excede');
+select throws_ok($$insert into public.comprobante_pago (id_cuota, id_cliente, metodo, monto, numero_operacion, ruta_captura, tipo_captura)
+  values ('cccccccc-0000-0000-0000-000000000001', auth.uid(), 'yape', 50, 'OP-CRED-3', auth.uid() || '/c.png', 'image/png')$$,
+  'P0001', 'monto_invalido', 'la captura debe ser por el monto restante (menos no)');
 select lives_ok($$insert into public.comprobante_pago (id_cuota, id_cliente, metodo, monto, numero_operacion, ruta_captura, tipo_captura)
   values ('cccccccc-0000-0000-0000-000000000001', auth.uid(), 'yape', 70, 'OP-CRED-2', auth.uid() || '/b.png', 'image/png')$$, 'por el restante si');
 -- Con una captura en validacion no se aplica credito a esa cuota.
