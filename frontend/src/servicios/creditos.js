@@ -16,12 +16,9 @@ export const decidirDevolucion = (idDevolucion, cuerpo) => pedir(`/api/v1/devolu
 export const marcarRealizada = (idDevolucion, nota) => pedir(`/api/v1/devoluciones/${id(idDevolucion)}/realizada`, { method: 'POST', cuerpo: { nota } });
 
 export const TIPOS_CREDITO = { nivel_1: 'Cancelación (nivel 1)', nivel_2: 'Cancelación (nivel 2)', reprogramacion: 'Diferencia al reprogramar', excepcion: 'Caso excepcional', cotizacion: 'Cotización caducada', sobrepago: 'Pago de más' };
-// Pantalla del origen del crédito: reserva, asesoría o cotización (folio COT-…).
-export const enlaceOrigen = (o) => {
-  const cotizacion = o?.tipo === 'cotizacion' || Boolean(o?.id_cotizacion) || /^COT-/.test(o?.folio ?? '');
-  const destino = cotizacion ? '/app/cotizaciones/detalle' : o?.tipo === 'asesoria' ? '/app/asesorias/detalle' : '/app/reservas/detalle';
-  return `${destino}?id=${encodeURIComponent(o?.id_cotizacion ?? o?.id_reserva ?? o?.id ?? '')}`;
-};
+// Pantalla del origen del crédito: {id_reserva, folio, tipo: 'sala'|'asesoria'} o {id_cotizacion, folio, tipo: 'cotizacion'}.
+const DESTINOS = { sala: '/app/reservas/detalle', asesoria: '/app/asesorias/detalle', cotizacion: '/app/cotizaciones/detalle' };
+export const enlaceOrigen = (o) => `${DESTINOS[o.tipo]}?id=${encodeURIComponent(o.id_cotizacion ?? o.id_reserva)}`;
 const DIA = 864e5;
 const centimos = (monto) => Math.round(Number(monto) * 100);
 

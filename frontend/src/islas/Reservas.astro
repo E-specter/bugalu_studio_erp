@@ -332,7 +332,7 @@ const filtros = [
             <div data-panel="revertir" hidden>
               <Panel titulo="Revertir excepción" variante="lateral" id="revertir">
                 <form novalidate class="gestion-formulario" data-accion="revertir">
-                  <p data-consecuencia>La reserva vuelve al nivel que tenía: se quita el crédito del caso excepcional, se devuelve lo retenido y se reajustan las horas a cuenta. Solo es posible si el cliente no usó ni pidió devolver ese crédito. Queda registrado.</p>
+                  <p data-consecuencia>La reserva vuelve al nivel que tenía: se quita el crédito del caso excepcional, se devuelve lo retenido y se reajustan las horas a cuenta. Solo es posible si el cliente no usó ese crédito. Queda registrado.</p>
                   <BarraAcciones variante="decision">
                     <Boton slot="secundaria" variante="secundario" data-envio data-volver>{asesoria ? 'Volver a la asesoría' : 'Volver a la reserva'}</Boton>
                     <Boton slot="principal" variante="peligro" tipo="submit" data-envio>Revertir excepción</Boton>
