@@ -18,11 +18,11 @@ from pydantic import (
     model_validator,
 )
 
+from bugalu.compartido.a_cuenta import ACuenta
 from bugalu.compartido.esquemas import TextoCorto
 from bugalu.modulos.catalogo.dominio import cambios_sensibles as sensibles
 from bugalu.modulos.catalogo.dominio import precio
 from bugalu.modulos.catalogo.dominio.precio import Unidad
-from bugalu.modulos.cotizaciones.dominio.modelos import ACuenta
 
 # Decimales con la forma de numeric(10, 2) y numeric(5, 2): el 422 sale aqui, no de la base.
 Monto = Annotated[Decimal, Field(ge=0, max_digits=10, decimal_places=2, allow_inf_nan=False)]

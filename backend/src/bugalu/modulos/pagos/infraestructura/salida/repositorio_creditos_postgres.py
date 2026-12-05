@@ -48,7 +48,7 @@ _INVALIDOS: dict[str, tuple[type[DatosInvalidos], str, str]] = {
 _CREDITO = (
     "select k.id, k.monto, k.saldo, k.vence, "
     "case when k.estado = 'vigente' and k.vence <= now() and not k.congelado "
-    "then 'vencido' else k.estado end, k.tipo, coalesce(k.id_reserva, k.id_cotizacion), "
+    "then 'vencido' else k.estado end, k.tipo, k.id_reserva, k.id_cotizacion, "
     "coalesce(r.folio, q.folio), coalesce(r.tipo, 'cotizacion') "  # RF-02: nace de una cotizacion
     "from public.credito k left join public.reserva r on r.id = k.id_reserva "
     "left join public.cotizacion q on q.id = k.id_cotizacion "
@@ -118,7 +118,7 @@ class RepositorioCreditosPostgres:
                 f[3],
                 f[4],
                 f[5],
-                OrigenCredito(f[6], f[7], f[8]),
+                OrigenCredito(f[6], f[7], f[8], f[9]),
                 devoluciones.get(f[0]),
             )
             for f in filas
@@ -135,13 +135,6 @@ class RepositorioCreditosPostgres:
             "select public.aplicar_credito(%s, %s, %s)", (id_cuota, monto, id_credito)
         )
         return (filas[0][0], filas[0][1]) if filas else (None, None)
-
-    async def solicitar_devolucion(self, id_credito: UUID, motivo: str) -> UUID:
-        filas = await self._llamar(
-            "select public.solicitar_devolucion(%s, %s)", (id_credito, motivo)
-        )
-        id_devolucion: UUID = filas[0][0]
-        return id_devolucion
 
     async def obtener_devolucion(self, id_devolucion: UUID) -> Devolucion | None:
         filas = await self._filas(f"{DEVOLUCION}where d.id = %s", (id_devolucion,))

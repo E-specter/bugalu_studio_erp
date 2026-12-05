@@ -6,14 +6,17 @@ from pathlib import Path
 import pytest
 
 RAIZ = Path(__file__).resolve().parents[1] / "src" / "bugalu" / "modulos"
-# modulo -> modulos de los que puede importar (pagos -> reservas -> catalogo; sin ciclos)
+# modulo -> modulos de los que puede importar (pagos -> reservas -> cotizaciones -> catalogo)
 PERMITIDOS: dict[str, set[str]] = {
     "catalogo": set(),
     "identidad": set(),
     "notificaciones": set(),
     "reclamaciones": set(),
-    "reservas": {"catalogo"},
-    "pagos": {"catalogo", "reservas"},
+    "cotizaciones": {"catalogo"},
+    # excepcion autorizada (RF-02, decision de leader): descontar horas de una cotizacion y pagar
+    # sus cuotas; el codigo comun que `catalogo` necesita vive en `compartido/a_cuenta.py`
+    "reservas": {"catalogo", "cotizaciones"},
+    "pagos": {"catalogo", "reservas", "cotizaciones"},
     "asesorias": {"catalogo", "reservas"},
     # tecnicos: precio puro de catalogo; la foto va por compartido/almacen_fotos; el resto es SQL
     "personal": {"catalogo"},

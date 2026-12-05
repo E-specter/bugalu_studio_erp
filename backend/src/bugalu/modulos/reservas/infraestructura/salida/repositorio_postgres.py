@@ -9,6 +9,7 @@ from uuid import UUID
 from psycopg import AsyncConnection, Error, errors
 from psycopg.types.json import Jsonb
 
+from bugalu.compartido.a_cuenta import ACuenta
 from bugalu.compartido.errores import (
     AvisoInvalido,
     CreditoYaUsado,
@@ -48,7 +49,6 @@ from bugalu.compartido.errores import (
 from bugalu.compartido.errores_sql import traducir_error_sql
 from bugalu.compartido.zona import a_lima
 from bugalu.modulos.catalogo.dominio.precio import desglosar_igv_incluido
-from bugalu.modulos.cotizaciones.dominio.modelos import ACuenta
 from bugalu.modulos.reservas.dominio.disponibilidad import Tramo
 from bugalu.modulos.reservas.dominio.modelos import (
     PARAMETROS,
@@ -833,7 +833,7 @@ class RepositorioReservasPostgres:
         if not ids:
             return {}
         filas = await self._filas(
-            "select v.id_reserva, v.id_linea, c.id, c.folio, v.horas, v.monto "
+            "select v.id_reserva, v.id_linea, c.id, c.folio, v.horas, v.monto + v.igv "
             "from public.reserva_linea_cotizacion v "
             "join public.linea_cotizacion l on l.id = v.id_linea "
             "join public.cotizacion c on c.id = l.id_cotizacion where v.id_reserva = any(%s)",

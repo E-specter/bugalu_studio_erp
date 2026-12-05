@@ -4,7 +4,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from bugalu.modulos.cotizaciones.dominio.modelos import ACuenta
+from bugalu.compartido.a_cuenta import ACuenta
 from bugalu.modulos.reservas.dominio.disponibilidad import LIMA
 
 

@@ -69,15 +69,6 @@ async def devolucion_visible(creditos: RepositorioCreditos, id_devolucion: UUID)
     return devolucion
 
 
-class SolicitarDevolucion:
-    def __init__(self, creditos: RepositorioCreditos) -> None:
-        self._creditos = creditos
-
-    async def ejecutar(self, id_credito: UUID, motivo: str) -> Devolucion:
-        id_devolucion = await self._creditos.solicitar_devolucion(id_credito, motivo)
-        return await devolucion_visible(self._creditos, id_devolucion)
-
-
 class ObtenerDevolucion:
     def __init__(self, creditos: RepositorioCreditos) -> None:
         self._creditos = creditos

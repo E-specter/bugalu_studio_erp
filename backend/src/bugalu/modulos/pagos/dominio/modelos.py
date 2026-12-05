@@ -24,6 +24,11 @@ class CuotaResumen:
     id: UUID
     hito: str
     monto: Decimal
+    pagado: Decimal = Decimal("0.00")  # lo aplicado de captura y credito
+
+    @property
+    def falta(self) -> Decimal:
+        return max(self.monto - self.pagado, Decimal("0.00"))
 
 
 @dataclass(frozen=True)
@@ -75,9 +80,10 @@ class CapturaFirmada:
 
 @dataclass(frozen=True)
 class OrigenCredito:
-    id_reserva: UUID  # con `tipo` "cotizacion", el id de la cotizacion
+    id_reserva: UUID | None  # None si nace de una cotizacion
+    id_cotizacion: UUID | None
     folio: str
-    tipo: str = "sala"  # sala | asesoria
+    tipo: str = "sala"  # sala | asesoria | cotizacion
 
 
 @dataclass(frozen=True)

@@ -2,10 +2,10 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
+from bugalu.compartido.a_cuenta import ACuenta
 from bugalu.modulos.catalogo.dominio.precio import BLOQUE
 from bugalu.modulos.catalogo.dominio.puertos import RepositorioCatalogo
 from bugalu.modulos.cotizaciones.dominio.a_cuenta import horas_a_cuenta, valor_a_cuenta
-from bugalu.modulos.cotizaciones.dominio.modelos import ACuenta
 from bugalu.modulos.cotizaciones.dominio.puertos import RepositorioCotizaciones
 
 
@@ -33,11 +33,18 @@ class LineaACuenta:
         assert servicio is not None  # la linea es de ese servicio: existe
         especialistas = await self._catalogo.obtener_especialistas(linea.id_especialistas)
         horas = horas_a_cuenta(Decimal((fin - inicio) // BLOQUE) / 2, linea)
-        monto = valor_a_cuenta(servicio, especialistas, linea, horas, total)
-        return ACuenta(linea.id_linea, linea.id_cotizacion, linea.folio, horas, monto)
+        neto, monto = valor_a_cuenta(
+            servicio,
+            especialistas,
+            linea,
+            horas,
+            total,
+            await self._catalogo.obtener_impuestos(),
+        )
+        return ACuenta(linea.id_linea, linea.id_cotizacion, linea.folio, horas, monto, neto)
 
     async def consumir(self, id_reserva: UUID, a_cuenta: ACuenta) -> None:
-        """Descuenta las horas en la transaccion de la reserva; la base topa el monto."""
+        """Descuenta las horas en la transaccion; la base topa el neto y le suma el IGV."""
         await self._cotizaciones.consumir_horas(
-            id_reserva, a_cuenta.id_linea, a_cuenta.horas, a_cuenta.monto
+            id_reserva, a_cuenta.id_linea, a_cuenta.horas, a_cuenta.neto or a_cuenta.monto
         )

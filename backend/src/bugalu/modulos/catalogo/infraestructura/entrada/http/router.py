@@ -49,10 +49,6 @@ from bugalu.modulos.catalogo.infraestructura.entrada.http.esquemas import (
 from bugalu.modulos.catalogo.infraestructura.salida.repositorio_postgres import (
     RepositorioCatalogoPostgres,
 )
-from bugalu.modulos.cotizaciones.aplicacion.a_cuenta import LineaACuenta
-from bugalu.modulos.cotizaciones.infraestructura.salida.repositorio_postgres import (
-    RepositorioCotizacionesPostgres,
-)
 
 router = APIRouter(tags=["catalogo"])
 
@@ -287,9 +283,7 @@ async def simular_precio(
         )
         a_cuenta = None
         if cuerpo.id_linea_cotizacion is not None:
-            a_cuenta = await LineaACuenta(
-                RepositorioCotizacionesPostgres(conexion), catalogo
-            ).calcular(
+            a_cuenta = await request.app.state.calculador_a_cuenta(conexion, catalogo).calcular(
                 cuerpo.id_linea_cotizacion,
                 cuerpo.id_servicio,
                 cuerpo.inicio,

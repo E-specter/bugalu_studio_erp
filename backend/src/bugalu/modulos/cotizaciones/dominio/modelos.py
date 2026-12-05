@@ -119,16 +119,5 @@ class LineaACuenta:
     fijos_cubiertos: bool
 
 
-@dataclass(frozen=True)
-class ACuenta:
-    """Lo que una reserva descuenta de la linea: horas y su valor (precision 15)."""
-
-    id_linea: UUID
-    id_cotizacion: UUID
-    folio: str
-    horas: Decimal
-    monto: Decimal
-
-
 def es_estudio(rol: str | None) -> bool:
     return rol in ("administrador", "profesional")

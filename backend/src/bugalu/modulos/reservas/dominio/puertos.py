@@ -4,8 +4,8 @@ from decimal import Decimal
 from typing import Any, Protocol
 from uuid import UUID
 
+from bugalu.compartido.a_cuenta import ACuenta
 from bugalu.modulos.catalogo.dominio.precio import PedidoTecnico
-from bugalu.modulos.cotizaciones.dominio.modelos import ACuenta
 from bugalu.modulos.reservas.dominio.disponibilidad import Tramo
 from bugalu.modulos.reservas.dominio.modelos import (
     Cierre,

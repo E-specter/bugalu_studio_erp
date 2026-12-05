@@ -50,7 +50,7 @@ _PAGO = (
     "coalesce(r.estado, k.estado), p.id_cliente, u.nombre, "
     "coalesce(r.parametros_aplicados->>'porcentaje_igv', k.impuesto->>'porcentaje'), "
     "coalesce(r.tipo, 'cotizacion'), "  # RF-02: la cuota puede ser de una cotizacion
-    "p.excede, p.monto_aceptado, p.exceso "
+    "p.excede, p.monto_aceptado, p.exceso, c.pagado "
     "from public.comprobante_pago p join public.cuota c on c.id = p.id_cuota "
     "left join public.reserva r on r.id = c.id_reserva "
     "left join public.cotizacion k on k.id = c.id_cotizacion "
@@ -130,7 +130,7 @@ class RepositorioPagosPostgres:
             validado,
             ruta,
             tipo,
-            CuotaResumen(*fila[10:13]),
+            CuotaResumen(fila[10], fila[11], fila[12], fila[24]),
             ReservaResumen(fila[13], fila[14], fila[15], fila[16], Decimal(fila[19]), fila[20]),
             cliente,
             fila[21],

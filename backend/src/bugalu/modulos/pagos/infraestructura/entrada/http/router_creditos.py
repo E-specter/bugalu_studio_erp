@@ -24,14 +24,12 @@ from bugalu.modulos.pagos.aplicacion.creditos.caso_de_uso import (
     ListarDevoluciones,
     MarcarDevolucionRealizada,
     ObtenerDevolucion,
-    SolicitarDevolucion,
 )
 from bugalu.modulos.pagos.infraestructura.entrada.http.esquemas_creditos import (
     AplicacionCredito,
     Credito,
     DecisionDevolucion,
     NotaRealizada,
-    SolicitudDevolucion,
 )
 from bugalu.modulos.pagos.infraestructura.salida.repositorio_creditos_postgres import (
     RepositorioCreditosPostgres,
@@ -109,25 +107,6 @@ async def aplicar_credito(
             jsonable_encoder(CotizacionHttp.desde_dominio(resultado), exclude_none=True)
         )
     return JSONResponse(jsonable_encoder(Reserva.desde_dominio(resultado), exclude_unset=True))
-
-
-@router.post(
-    "/creditos/{id_credito}/devolucion",
-    dependencies=SOLO_CLIENTES,
-    response_model=Devolucion,
-    response_model_exclude_unset=True,
-    status_code=201,
-    summary="Pide la devolucion de un credito de nivel 1 o de excepcion (dueno)",
-    responses=_respuestas(401, 403, 404, 409, 422),
-)
-async def solicitar_devolucion(
-    request: Request, claims: Claims, id_credito: UUID, cuerpo: SolicitudDevolucion
-) -> Devolucion:
-    async with transaccion_con_identidad(_pool(request), claims) as conexion:
-        devolucion = await SolicitarDevolucion(RepositorioCreditosPostgres(conexion)).ejecutar(
-            id_credito, cuerpo.motivo
-        )
-    return Devolucion.desde_dominio(devolucion)
 
 
 @router.get(

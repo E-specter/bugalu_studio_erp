@@ -18,6 +18,8 @@ class CuotaDelPago(BaseModel):
     id: UUID
     hito: str
     monto: Decimal
+    pagado: Decimal
+    falta: Decimal
 
 
 class ReservaDelPago(BaseModel):
@@ -80,7 +82,13 @@ class Pago(BaseModel):
             registrado_en=p.registrado_en.astimezone(LIMA),
             validado_en=p.validado_en.astimezone(LIMA) if p.validado_en else None,
             monto_coincide=p.monto_coincide,
-            cuota=CuotaDelPago(id=p.cuota.id, hito=p.cuota.hito, monto=p.cuota.monto),
+            cuota=CuotaDelPago(
+                id=p.cuota.id,
+                hito=p.cuota.hito,
+                monto=p.cuota.monto,
+                pagado=p.cuota.pagado,
+                falta=p.cuota.falta,
+            ),
             reserva=ReservaDelPago(
                 id=p.reserva.id,
                 tipo=p.reserva.tipo,
@@ -111,9 +119,8 @@ class Aprobacion(BaseModel):
     """RF-02 precision 26: sin cuerpo se acepta todo el pago; si pasa de lo que falta, `exceso`."""
 
     model_config = ConfigDict(extra="forbid")
-    monto_aceptado: Annotated[Decimal, Field(gt=0, allow_inf_nan=False, max_digits=12)] | None = (
-        None
-    )
+    # sin `gt=0`: la base responde `monto_aceptado_invalido` para 0 y negativos
+    monto_aceptado: Annotated[Decimal, Field(allow_inf_nan=False, max_digits=12)] | None = None
     exceso: Literal["credito", "ninguno"] | None = None
 
 

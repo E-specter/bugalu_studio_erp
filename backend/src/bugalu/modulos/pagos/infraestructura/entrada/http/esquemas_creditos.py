@@ -14,9 +14,13 @@ from bugalu.modulos.reservas.infraestructura.entrada.http.esquemas import Devolu
 
 
 class OrigenCredito(BaseModel):
-    id_reserva: UUID
+    """Nace de una reserva o asesoria (`id_reserva`) o de una cotizacion (`id_cotizacion`);
+    solo viene el id que corresponde."""
+
+    id_reserva: UUID | None = None
+    id_cotizacion: UUID | None = None
     folio: str
-    tipo: str
+    tipo: Literal["sala", "asesoria", "cotizacion"]
 
 
 class Credito(BaseModel):
@@ -47,8 +51,13 @@ class Credito(BaseModel):
             "vence": c.vence.astimezone(LIMA),
             "estado": c.estado,
             "tipo": c.tipo,
-            "origen": OrigenCredito(
-                id_reserva=c.origen.id_reserva, folio=c.origen.folio, tipo=c.origen.tipo
+            "origen": OrigenCredito.model_validate(
+                {
+                    **({"id_reserva": c.origen.id_reserva} if c.origen.id_reserva else {}),
+                    **({"id_cotizacion": c.origen.id_cotizacion} if c.origen.id_cotizacion else {}),
+                    "folio": c.origen.folio,
+                    "tipo": c.origen.tipo,
+                }
             ),
         }
         if c.devolucion:  # opcional: solo si alguna vez se pidio
@@ -62,11 +71,6 @@ class AplicacionCredito(BaseModel):
     model_config = ConfigDict(extra="forbid")
     monto: Annotated[Decimal, Field(allow_inf_nan=False, max_digits=12)]
     id_credito: UUID | None = None
-
-
-class SolicitudDevolucion(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    motivo: Annotated[TextoLargo, Field(min_length=10)]
 
 
 class DecisionDevolucion(BaseModel):
