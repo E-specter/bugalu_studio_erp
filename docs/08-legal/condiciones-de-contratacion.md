@@ -72,13 +72,14 @@ El saldo se paga hasta 48 horas después de terminar la sesión. Mientras no lo 
 
 | Cuándo nos avisas | Si cancelas | Si reprogramas |
 |---|---|---|
-| Nivel 1: más de 48 horas antes | Todo lo pagado pasa a crédito. Puedes pedir la devolución en la plataforma, con su motivo; el Administrador la decide (total, parcial o rechazo con motivo) y el dinero se devuelve fuera de la plataforma | Sin costo, hasta 2 veces por reserva |
+| Nivel 1: más de 48 horas antes | Todo lo pagado pasa a crédito, sin devolución en dinero | Sin costo, hasta 2 veces por reserva |
 | Nivel 2: 48 horas antes o menos, y más de 24 | Se retiene una penalización del 25 % del valor de la reserva, que el adelanto del 50 % siempre cubre; el resto de lo pagado pasa a crédito, sin devolución | Una sola vez, con la misma penalización del 25 % |
 | Nivel 3: 24 horas antes o menos | Se retiene todo lo pagado | No hay reprogramación gratuita |
 | Inasistencia: no llegas dentro de los primeros 15 minutos | Se retiene lo pagado, sin crédito ni cobro adicional [verificar proporcionalidad] | No aplica |
 
 - **Reprogramaciones:** a un horario libre; hasta 2 veces por reserva en el nivel 1 y una sola en el nivel 2.
-- **Crédito:** equivale a lo pagado menos la penalización del nivel. Lo usas en cualquier reserva de sala o asesoría durante 30 días desde la cancelación; te avisamos 7 días antes de que venza. Es solo para ti, no se transfiere, y al vencer se pierde [verificar].
+- **Crédito:** equivale a lo pagado menos la penalización del nivel. Lo usas para pagar cualquier cuota de tus reservas de sala, asesorías o cotizaciones. Los créditos de reservas y asesorías vencen a los 30 días desde que se generan, y los de cotizaciones (y los sobrepagos de una cotización) a los 12 meses; te avisamos 7 días antes de que venza. Es solo para ti, no se transfiere, y al vencer se pierde [verificar].
+- **Sin devolución en dinero de créditos:** ningún crédito se devuelve en dinero a tu pedido, sea cual sea su origen. La única devolución en dinero es cuando cancelamos nosotros (ver "Si el estudio cancela").
 - **Cómo avisas:** desde "Mis reservas", con el botón "Solicitar cancelación", que aplica esta política. Si la plataforma no te muestra la opción, escríbenos por cualquiera de nuestros canales: la fecha y hora de tu mensaje cuentan como el momento del aviso.
 - **Si llegas tarde,** la sesión termina a la hora reservada, porque la sala tiene otros compromisos; el tiempo no usado no se recupera [verificar].
 - Podemos ajustar los plazos de 48 y 24 horas, pero solo para reservas nuevas.
