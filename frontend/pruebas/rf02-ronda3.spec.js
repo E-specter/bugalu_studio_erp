@@ -68,7 +68,7 @@ for (const t of tamanos) {
 test('mis reservas, D2 de una reserva a cuenta: la línea "A cuenta de" sale de precio.lineas, en negativo', async ({ page }) => {
   await detalle(page, aCuentaSinCuotas());
   await expect(page.getByRole('region', { name: /D2/ })).toContainText(/A cuenta de COT-2026-0002/);
-  await expect(page.getByRole('region', { name: /D2/ })).toContainText(/-260,00/); // signo visible (el formato "− S/ 260,00" es el del paso 02)
+  await expect(page.getByRole('region', { name: /D2/ })).toContainText('− S/ 260,00'); // spec RF-02-reservar-a-cuenta (Accesibilidad): signo "−" visible, el del paso 02
 });
 
 test('mis reservas, a cuenta con resto: D1 enlaza la cotización y D3 muestra la tabla de cuotas, sin el texto de "Sin cuotas"', async ({ page }) => {

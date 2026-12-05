@@ -285,8 +285,17 @@ test('5. reserva a cuenta cubierta del todo: nace confirmada, sin cuotas, y Mis 
   await comprobar('listo-sin-anticipo', () => expect(listo).not.toContainText(/anticipo/i, CORTO));
   await comprobar('listo-fila-a-cuenta', () => expect(listo).toContainText(new RegExp(`A CUENTA[\\s\\S]*${folioCot}`, 'i'), CORTO));
   await comprobar('listo-sala-servicio', () => expect(listo).not.toContainText('[object Object]', CORTO));
+  // Ronda 4: "1. Usamos {horas} de tu cotización {folio}; te quedan {horas_restantes}. 2. Te esperamos el {fecha} a las {HH:mm}. 3. ..." (spec, Copy)
+  await comprobar('listo-pasos', async () => {
+    const pasos = listo.locator('.res-siguientes li');
+    await expect(pasos).toHaveCount(3, CORTO);
+    await expect(pasos.nth(0)).toHaveText(`Usamos 2 h de tu cotización ${folioCot}; te quedan 2 h.`, CORTO);
+    await expect(pasos.nth(1)).toHaveText(/^Te esperamos el \d{1,2} \p{L}+ \d{4} a las \d{2}:\d{2}\.$/u, CORTO);
+    await expect(pasos.nth(2)).toHaveText('Si necesitas cancelar o cambiar la fecha, hazlo desde tu reserva.', CORTO);
+  });
   await captura(p, '5-listo');
   expect(r.estado).toBe('confirmada'); // CA-11: nada por pagar
+  expect(r.a_cuenta.horas_restantes).toBe('2.0'); // ronda 4: texto con 1 decimal, lo que le queda a la linea (4 - 2)
   expect(r.cuotas).toEqual([]);
   expect(plata(r.por_pagar)).toBe(0);
   expect(r.a_cuenta).toMatchObject({ id_cotizacion: idCot, folio: folioCot });
@@ -303,8 +312,18 @@ test('5. reserva a cuenta cubierta del todo: nace confirmada, sin cuotas, y Mis 
   await comprobar('D1', () => expect(d1).toContainText(/A cuenta/i, CORTO));
   await comprobar('D1-enlace', () => expect(d1.getByRole('link', { name: new RegExp(folioCot) })).toHaveAttribute('href', `/app/cotizaciones/detalle?id=${idCot}`, CORTO));
   await comprobar('D2', () => expect(p.getByRole('region', { name: /D2/ })).toContainText(new RegExp(`A cuenta de ${folioCot}`), CORTO));
+  await comprobar('D2-signo', () => expect(p.getByRole('region', { name: /D2/ })).toContainText(/− S\/\s*\d[\d\s]*,\d{2}/, CORTO)); // ronda 4: "− S/ x", no un guion
   await comprobar('D3', () => expect(p.getByRole('region', { name: /D3 Cuotas/ })).toContainText(`Sin cuotas: tus horas de ${folioCot} cubren esta sesión.`, CORTO));
   await captura(p, '5-mis-reservas-detalle');
+  // Ronda 4 (decision 11): la linea de catalogo lleva `monto_sesion_adicional` (texto, 2 decimales) y la libre no; la ficha pinta la nota solo bajo la de catalogo.
+  const cot = await api(p, 'GET', `/cotizaciones/${idCot}`);
+  const lineaCat = cot.lineas.find((l) => l.tipo === 'catalogo');
+  expect(lineaCat.monto_sesion_adicional).toMatch(/^\d+\.\d{2}$/);
+  for (const l of cot.lineas.filter((x) => x.tipo === 'libre')) expect('monto_sesion_adicional' in l).toBe(false);
+  await fichaCot(p);
+  const tabla = p.getByRole('table', { name: 'Líneas' });
+  await comprobar('ficha-nota-sesion', () => expect(tabla.getByText(/Incluye 1 sesión; cada sesión adicional: S\/\s*\d/)).toHaveCount(1, CORTO));
+  await comprobar('ficha-nota-solo-catalogo', () => expect(tabla.getByText(/Incluye 1 sesión/)).toHaveCount(cot.lineas.filter((l) => l.tipo === 'catalogo').length, CORTO));
   // la lista de Mis reservas la trae confirmada
   await p.goto('/app/reservas/');
   await expect(p.getByRole('link', { name: new RegExp(`Ver reserva ${r.folio}`) })).toBeVisible();
@@ -371,6 +390,10 @@ test('8. lo que la spec RF-02-reservar-a-cuenta pide de las pantallas: confirmar
     'D1-enlace': 'Mis reservas D1: A CUENTA enlaza a la cotización',
     D2: 'Mis reservas D2 trae la fila "A cuenta de {folio}"',
     D3: 'Mis reservas D3 sin cuotas: "Sin cuotas: tus horas de {folio} cubren esta sesión."',
+    'listo-pasos': 'Listo, nada por pagar: los tres pasos con "Usamos {horas} ...; te quedan {horas_restantes}."',
+    'D2-signo': 'Mis reservas D2: la fila "A cuenta de" con el signo "− S/"',
+    'ficha-nota-sesion': 'Ficha de la cotización: nota "Incluye 1 sesión; cada sesión adicional: S/ X" bajo la línea de catálogo',
+    'ficha-nota-solo-catalogo': 'Ficha de la cotización: la nota no sale bajo las partidas libres',
     'listo-resto-fila-a-cuenta': 'Listo, con resto: L1 con la fila A CUENTA',
     'listo-resto-anticipo': 'Listo, con resto: "Paga el anticipo de" lo que dice la cuota 1 (sobre lo que queda)',
     'D1-con-resto': 'Mis reservas D1 (con resto) suma la fila A CUENTA',
