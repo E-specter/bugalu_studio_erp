@@ -480,6 +480,7 @@ class ACuentaReserva(BaseModel):
     folio: str
     horas: Decimal
     monto: Decimal
+    horas_restantes: Decimal
 
 
 class Reserva(BaseModel):

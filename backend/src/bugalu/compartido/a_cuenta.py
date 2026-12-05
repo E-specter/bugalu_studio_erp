@@ -21,6 +21,7 @@ class ACuenta:
     horas: Decimal
     monto: Decimal  # con el IGV que la reserva paga aparte; es lo que se resta del total
     neto: Decimal | None = None  # sin ese IGV: lo que se carga a la linea (solo al calcular)
+    horas_restantes: Decimal | None = None  # lo que le queda a la linea (1 decimal)
 
 
 class CalculadorACuenta(Protocol):

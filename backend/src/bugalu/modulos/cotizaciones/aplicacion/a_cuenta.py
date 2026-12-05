@@ -41,7 +41,15 @@ class LineaACuenta:
             total,
             await self._catalogo.obtener_impuestos(),
         )
-        return ACuenta(linea.id_linea, linea.id_cotizacion, linea.folio, horas, monto, neto)
+        return ACuenta(
+            linea.id_linea,
+            linea.id_cotizacion,
+            linea.folio,
+            horas,
+            monto,
+            neto,
+            (linea.horas_restantes - horas).quantize(Decimal("0.1")),
+        )
 
     async def consumir(self, id_reserva: UUID, a_cuenta: ACuenta) -> None:
         """Descuenta las horas en la transaccion; la base topa el neto y le suma el IGV."""

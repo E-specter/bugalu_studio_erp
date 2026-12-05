@@ -1,4 +1,5 @@
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -143,7 +144,12 @@ class RepositorioCotizacionesPostgres:
             return None
         f = filas[0]
         cliente, profesional = (await self._personas([id_cotizacion]))[id_cotizacion]
-        lineas = tuple(_linea(x) for x in await self._filas(_LINEAS, (id_cotizacion,)))
+        lineas = tuple(
+            [
+                await self._con_sesion(_linea(x))
+                for x in await self._filas(_LINEAS, (id_cotizacion,))
+            ]
+        )
         # El profesional no ve las cuotas (la RLS se las niega): ve el plan sin estado ni pagos.
         cuotas = (
             tuple(self._cuota(x, f[14]) for x in await self._filas(_CUOTAS, (id_cotizacion,)))
@@ -175,6 +181,18 @@ class RepositorioCotizacionesPostgres:
             estado = "en_validacion"
         return CuotaDeCotizacion(orden, monto, hito, vence, id_, estado, pagado)
 
+    async def _con_sesion(self, linea: Linea) -> Linea:
+        """Suma `monto_sesion_adicional` a una linea de catalogo: los montos fijos del servicio y de
+        sus especialistas, sin IGV como el `monto` (los `numeric(10,2)` ya vienen en centimos)."""
+        if linea.tipo != "catalogo" or linea.id_servicio is None:
+            return linea
+        f = await self._filas(
+            "select s.monto_fijo + coalesce((select sum(e.monto_fijo) from public.especialista e "
+            "where e.id = any(%s)), 0) from public.servicio s where s.id = %s",
+            (list(linea.especialistas), linea.id_servicio),
+        )
+        return replace(linea, monto_sesion_adicional=f[0][0]) if f else linea
+
     async def calcular(
         self,
         lineas: Sequence[Any],
@@ -189,20 +207,24 @@ class RepositorioCotizacionesPostgres:
         )[0][0]
         return Calculo(
             lineas=tuple(
-                Linea(
-                    id=None,
-                    tipo=x["tipo"],
-                    concepto=x["concepto"],
-                    cantidad=_dinero(x["cantidad"]),
-                    unidad=x["unidad"],
-                    precio_unitario=_dinero(x["precio_unitario"]),
-                    monto=_dinero(x["monto"]),
-                    id_sala=UUID(x["id_sala"]) if x.get("id_sala") else None,
-                    id_servicio=UUID(x["id_servicio"]) if x.get("id_servicio") else None,
-                    especialistas=tuple(UUID(e) for e in x.get("especialistas") or ()),
-                    detalle=tuple(x["detalle"]) if x.get("detalle") else None,
-                )
-                for x in r["lineas"]
+                [
+                    await self._con_sesion(
+                        Linea(
+                            id=None,
+                            tipo=x["tipo"],
+                            concepto=x["concepto"],
+                            cantidad=_dinero(x["cantidad"]),
+                            unidad=x["unidad"],
+                            precio_unitario=_dinero(x["precio_unitario"]),
+                            monto=_dinero(x["monto"]),
+                            id_sala=UUID(x["id_sala"]) if x.get("id_sala") else None,
+                            id_servicio=UUID(x["id_servicio"]) if x.get("id_servicio") else None,
+                            especialistas=tuple(UUID(e) for e in x.get("especialistas") or ()),
+                            detalle=tuple(x["detalle"]) if x.get("detalle") else None,
+                        )
+                    )
+                    for x in r["lineas"]
+                ]
             ),
             subtotal=_dinero(r["subtotal"]),
             impuesto=r["impuesto"],

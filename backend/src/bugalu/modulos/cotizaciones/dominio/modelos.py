@@ -32,6 +32,7 @@ class Linea:
     especialistas: tuple[UUID, ...] = ()
     horas_usadas: Decimal | None = None
     horas_restantes: Decimal | None = None
+    monto_sesion_adicional: Decimal | None = None  # solo catalogo
     detalle: tuple[Mapping[str, Any], ...] | None = None  # solo el estudio y el profesional
 
 

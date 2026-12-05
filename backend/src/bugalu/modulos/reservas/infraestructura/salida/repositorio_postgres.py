@@ -833,13 +833,14 @@ class RepositorioReservasPostgres:
         if not ids:
             return {}
         filas = await self._filas(
-            "select v.id_reserva, v.id_linea, c.id, c.folio, v.horas, v.monto + v.igv "
+            "select v.id_reserva, v.id_linea, c.id, c.folio, v.horas, v.monto + v.igv, "
+            "l.horas_restantes "
             "from public.reserva_linea_cotizacion v "
             "join public.linea_cotizacion l on l.id = v.id_linea "
             "join public.cotizacion c on c.id = l.id_cotizacion where v.id_reserva = any(%s)",
             (list(ids),),
         )
-        return {f[0]: ACuenta(f[1], f[2], f[3], f[4], f[5]) for f in filas}
+        return {f[0]: ACuenta(f[1], f[2], f[3], f[4], f[5], horas_restantes=f[6]) for f in filas}
 
     async def _equipos_de(self, filas: Sequence[Any]) -> dict[UUID, list[EquipoReservado]]:
         """El stack de cada reserva: su dueno y el Administrador con importes; el tecnico asignado

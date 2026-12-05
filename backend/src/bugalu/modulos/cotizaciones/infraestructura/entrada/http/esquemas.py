@@ -40,6 +40,7 @@ class Linea(BaseModel):
     especialistas: list[UUID] | None = None
     horas_usadas: Decimal | None = None
     horas_restantes: Decimal | None = None
+    monto_sesion_adicional: Decimal | None = None  # cada sesion adicional (decision 11)
     detalle: list[dict[str, Any]] | None = None  # solo el Administrador y el profesional (CA-13)
 
     @classmethod
@@ -58,6 +59,7 @@ class Linea(BaseModel):
             especialistas=list(x.especialistas) if catalogo else None,
             horas_usadas=x.horas_usadas,
             horas_restantes=x.horas_restantes,
+            monto_sesion_adicional=x.monto_sesion_adicional,
             detalle=[dict(d) for d in x.detalle] if x.detalle else None,
         )
 
