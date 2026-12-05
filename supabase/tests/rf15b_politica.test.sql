@@ -221,9 +221,10 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select throws_ok($$select public.solicitar_devolucion((select id from public.credito where id_reserva = 'aa000000-0000-0000-0000-000000000001'), 'Quiero mi dinero de vuelta')$$, 'P0001', 'devolucion_no_permitida', 'nivel 1 de asesoria: sin devolucion');
 select throws_ok($$select public.solicitar_devolucion((select id from public.credito where id_reserva = 'aa000000-0000-0000-0000-000000000003'), 'Quiero mi dinero de vuelta')$$, 'P0001', 'devolucion_no_permitida', 'excepcion de asesoria: sin devolucion');
 select throws_ok($$select public.solicitar_devolucion('ec000000-0000-0000-0000-00000000000b', 'Quiero mi dinero de vuelta')$$, 'P0001', 'devolucion_no_permitida', 'excepcion insertada de asesoria: tampoco');
-select lives_ok($$select public.solicitar_devolucion('ec000000-0000-0000-0000-00000000000c', 'Quiero mi dinero de vuelta')$$, 'el de nivel 1 de una sala conserva la devolucion');
+select throws_ok($$select public.solicitar_devolucion('ec000000-0000-0000-0000-00000000000c', 'Quiero mi dinero de vuelta')$$, 'P0001', 'devolucion_no_permitida',
+  'RF-02 precision 27: el de nivel 1 de una sala tampoco se devuelve');
 reset role;
-select is((select count(*)::int from public.devolucion where id_cliente = '00000000-0000-0000-0000-0000000000c1'), 1, 'solo la de la sala quedo registrada');
+select is((select count(*)::int from public.devolucion where id_cliente = '00000000-0000-0000-0000-0000000000c1'), 0, 'precision 27: ninguna quedo registrada');
 
 -- Inasistencia: su profesional o el administrador, desde inicio + tolerancia, sin limite posterior.
 set local role authenticated;

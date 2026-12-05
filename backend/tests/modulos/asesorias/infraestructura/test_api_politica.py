@@ -341,7 +341,7 @@ async def test_excepcion_credito_sin_devolucion_en_dinero(
         headers=con(cliente_a),
         json={"motivo": "Quiero mi dinero de vuelta"},
     )
-    assert (r.status_code, codigo(r)) == (409, "devolucion_no_permitida")
+    assert r.status_code == 404  # RF-02 precision 27: la ruta ya no existe
     r = await post(
         cliente, cliente_a, f"{id_}/excepcion", {"motivo": "Emergencia medica del cliente"}
     )

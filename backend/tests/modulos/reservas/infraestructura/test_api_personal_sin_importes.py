@@ -370,7 +370,7 @@ async def test_cancelada_por_el_estudio_con_eleccion_y_devolucion(
     assert vista["devolucion"]["monto_aprobado"]
 
 
-async def test_cancelada_nivel_1_con_devolucion_pedida_por_el_cliente(
+async def test_cancelada_nivel_1_el_cliente_ya_no_pide_devolucion(
     cliente: AsyncClient,
     cliente_a: UsuarioDePrueba,
     administrador: UsuarioDePrueba,
@@ -389,7 +389,7 @@ async def test_cancelada_nivel_1_con_devolucion_pedida_por_el_cliente(
         json={"motivo": "Cambie de planes y necesito el dinero"},
         headers=con(cliente_a),
     )
-    assert r.status_code == 201, r.text
+    assert r.status_code == 404, r.text  # RF-02 precision 27: la ruta ya no existe
     vista = await tres_vistas(cliente, id_, cliente_a, administrador, personal)
     assert vista["estado"] == "cancelada"
 

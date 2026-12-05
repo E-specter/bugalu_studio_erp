@@ -157,7 +157,7 @@ for (const t of tamanos) {
     await expect(panelEx(page)).toContainText('Para emergencias de salud, duelos, desastres o paros que impidieron avisar a tiempo, con un sustento razonable.');
     await expect(panelEx(page).locator('dl')).toContainText('Retenido hoy');
     await expect(panelEx(page).locator('dl')).toContainText('S/ 50,00');
-    await expect(panelEx(page)).toContainText('Lo retenido (S/ 50,00) pasa a un crédito de caso excepcional que vence 30 días después de hoy y admite devolución. Solo se puede hacer una vez por reserva y queda registrado quién y por qué. No se puede deshacer.');
+    await expect(panelEx(page)).toContainText('Lo retenido (S/ 50,00) pasa a un crédito de caso excepcional que vence 30 días después de hoy y no se devuelve en dinero. Solo se puede hacer una vez por reserva y queda registrado quién y por qué. Se puede revertir mientras el cliente no use ese crédito.');
     await expect(panelEx(page)).toContainText('Qué pasó y qué sustento recibiste. El cliente lo verá en su reserva.');
     await sinViolaciones(page);
     await page.screenshot({ path: `pruebas/capturas/rf18-excepcion-panel-${t.nombre}.png`, fullPage: true });
@@ -171,7 +171,7 @@ for (const t of tamanos) {
     await page.getByLabel(/Motivo/).fill('Duelo familiar con sustento');
     await panelEx(page).getByRole('button', { name: 'Tratar como nivel 1', exact: true }).click();
     expect(llamadas[0].cuerpo).toEqual({ motivo: 'Duelo familiar con sustento' });
-    await expect(aviso(page)).toContainText('Tratada como nivel 1. S/ 50,00 pasaron a crédito del cliente, con devolución posible.');
+    await expect(aviso(page)).toContainText('Tratada como nivel 1. S/ 50,00 pasaron a crédito del cliente.');
     await expect(aviso(page)).toBeFocused();
     await expect(page.getByRole('region', { name: /D4 Cancelación/i })).toContainText('Tratada como nivel 1 el 15 nov: Duelo familiar con sustento');
     await expect(tratar(page)).toHaveCount(0);

@@ -52,7 +52,7 @@ export const noAsistio = (extra = {}) => reserva({
 });
 
 export const credito = (extra = {}) => ({
-  id: CR1, monto: '100.00', saldo: '100.00', vence: '2026-12-17T23:59:59-05:00', estado: 'vigente', tipo: 'nivel_1', origen: { id_reserva: ID, folio: 'R-2026-00001' }, ...extra,
+  id: CR1, monto: '100.00', saldo: '100.00', vence: '2026-12-17T23:59:59-05:00', estado: 'vigente', tipo: 'nivel_1', origen: { id_reserva: ID, folio: 'R-2026-00001', tipo: 'sala' }, ...extra,
 });
 export const devolucion = (extra = {}) => ({
   id: DV1, id_credito: CR1, id_reserva: ID, folio: 'R-2026-00001', cliente: { id: 'u3', nombre: 'Eva Soto' }, tipo: 'nivel_1', motivo: 'Prefiero el dinero porque no voy a reservar de nuevo.',

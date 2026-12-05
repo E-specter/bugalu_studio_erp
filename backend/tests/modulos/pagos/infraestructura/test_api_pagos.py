@@ -3,6 +3,7 @@
 import asyncio
 from collections.abc import Callable
 from typing import Any
+from uuid import UUID
 
 import httpx
 import pytest
@@ -81,11 +82,35 @@ async def test_registra_un_png_y_el_objeto_queda_en_storage(
     assert pago["monto_coincide"] is True
     assert pago["motivo_rechazo"] is None
     assert pago["validado_en"] is None
-    assert pago["cuota"] == {"id": cuota, "hito": "al_reservar", "monto": "25.00"}
+    assert pago["cuota"] == {  # RF-05: `pagado` y `falta` (aefe33b)
+        "id": cuota,
+        "hito": "al_reservar",
+        "monto": "25.00",
+        "pagado": "0.00",
+        "falta": "25.00",
+    }
     assert pago["reserva"]["folio"].startswith("R-")
     assert pago["reserva"]["estado"] == "confirmada"
     assert "cliente" not in pago
     assert objetos(sql, cliente_a) == [f"{cliente_a.id}/{pago['id']}.png"]
+
+
+async def test_cuota_del_pago_trae_lo_pagado_y_lo_que_falta(
+    cliente: AsyncClient,
+    cliente_a: UsuarioDePrueba,
+    administrador: UsuarioDePrueba,
+    cuota_de: Cuota,
+    sql: Ejecutar,
+) -> None:
+    """RF-05: `cuota.pagado` es lo aplicado (captura y credito); `cuota.falta`, monto - pagado."""
+    cuota = cuota_de(cliente_a)
+    sql("update public.cuota set pagado = 10 where id = %s", UUID(cuota))  # 10 ya aplicados
+    r = await pagar(cliente, cliente_a, cuota, monto="15.00")
+    assert r.status_code == 201, r.text
+    assert (r.json()["cuota"]["pagado"], r.json()["cuota"]["falta"]) == ("10.00", "15.00")
+    r = await cliente.post(f"{PAGOS}/{r.json()['id']}/aprobar", headers=con(administrador))
+    assert r.status_code == 200, r.text
+    assert (r.json()["cuota"]["pagado"], r.json()["cuota"]["falta"]) == ("25.00", "0.00")
 
 
 async def test_el_pago_registra_la_version_vigente_de_las_condiciones_sin_recibirla(

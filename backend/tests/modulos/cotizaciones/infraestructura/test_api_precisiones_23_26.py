@@ -4,8 +4,7 @@ Escritas por dev-audit (2026-12-05) desde RF-02.md (precisiones 19, 23 a 26, CA-
 con `enviar_a_revision`, `POST /pagos/{id}/aprobar` con `{monto_aceptado?, exceso?}`, `Pago.excede`) y RF-18.md
 (`POST /cuotas/{id}/credito` para cualquier cuota, `DELETE /reservas/{id}/excepcion`), no desde el codigo.
 
-No se prueban devoluciones en dinero de creditos `sobrepago` o `cotizacion`: la precision 27 (12431a4) las quita y
-todavia no esta aplicada.
+Precision 27 (aplicada en aefe33b): ningun credito se devuelve en dinero a pedido del cliente.
 """
 
 # ruff: noqa: E501, F811 - rutas y SQL literal, fixtures importadas
@@ -16,11 +15,9 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-import psycopg
 import pytest
 from httpx import AsyncClient
 
-from bugalu.compartido.configuracion import Configuracion
 from tests.conftest import UsuarioDePrueba
 from tests.modulos.asesorias.infraestructura.test_api_politica import post as post_reserva
 from tests.modulos.cotizaciones.infraestructura.ayudas import (
@@ -66,19 +63,9 @@ def yape_activo(sql: Ejecutar) -> None:
 
 
 @pytest.fixture(autouse=True)
-def sin_creditos_por_sobrepago(pagos_limpios: None, configuracion: Configuracion) -> Iterator[None]:
-    """Solo pruebas: borra los creditos `sobrepago` de los usuarios de prueba antes que `pagos_limpios` borre sus pagos.
-
-    Hallazgo: `credito.id_pago` es `on delete set null` y `credito_inmutable` prohibe ese update, asi que un pago con
-    credito por sobrepago no se puede borrar (ni su cuota, su reserva o su usuario)."""
-    yield
-    with psycopg.connect(configuracion.url_base_datos_admin, autocommit=True) as c, c.transaction():
-        c.execute("alter table public.credito disable trigger credito_sin_edicion")
-        c.execute(
-            "delete from public.credito where id_pago is not null and id_cliente in "
-            "(select id from auth.users where email like '%%@prueba.bugalu.pe')"
-        )
-        c.execute("alter table public.credito enable trigger credito_sin_edicion")
+def limpieza_de_pagos(pagos_limpios: None) -> None:
+    """`pagos_limpios` borra los pagos; desde aefe33b el credito por sobrepago queda con `id_pago` nulo y ya no hace
+    falta apagar `credito_sin_edicion` (el hallazgo de la fase 1 quedo corregido)."""
 
 
 @pytest.fixture
@@ -181,7 +168,8 @@ async def test_aprobar_con_credito_paga_la_cuota_y_el_resto_es_un_credito_sobrep
     assert res["estado"] == "confirmada"
     [k] = [x for x in await creditos_de(cliente, cliente_a) if x["tipo"] == "sobrepago"]
     assert dinero(k["monto"]) == dinero(k["saldo"]) == D("20.00") and k["estado"] == "vigente"
-    assert k["origen"]["id_reserva"] == reserva and k["origen"]["folio"] == res["folio"]
+    # RF-18 (aefe33b): solo el id que corresponde, nunca los dos
+    assert k["origen"] == {"id_reserva": reserva, "folio": res["folio"], "tipo": "sala"}
     [(datos,)] = sql(
         "select datos from public.notificacion where tipo = 'pago_aprobado' and datos ->> 'id_pago' = %s",
         pago["id"],
@@ -272,7 +260,7 @@ async def test_cuota_de_cotizacion_que_excede_aprobada_con_credito_habilita_las_
     assert c["horas_habilitadas_en"] is not None
     [k] = [x for x in await creditos_de(cliente, cliente_a) if x["tipo"] == "sobrepago"]
     assert dinero(k["monto"]) == D("10.00")
-    assert k["origen"] == {"id_reserva": cot["id"], "folio": cot["folio"], "tipo": "cotizacion"}
+    assert k["origen"] == {"id_cotizacion": cot["id"], "folio": cot["folio"], "tipo": "cotizacion"}
 
 
 # --- precision 24: un solo saldo de credito --------------------------------------------------------------------------
@@ -362,7 +350,7 @@ async def test_los_creditos_de_cotizacion_se_listan_con_el_folio_de_origen(
     id_ = credito_de_cotizacion(sql, cliente_a, cot["id"], "75.00", 365)
     [k] = [x for x in await creditos_de(cliente, cliente_a) if x["id"] == id_]
     assert k["tipo"] == "cotizacion" and k["origen"] == {
-        "id_reserva": cot["id"],
+        "id_cotizacion": cot["id"],
         "folio": cot["folio"],
         "tipo": "cotizacion",
     }
@@ -457,6 +445,41 @@ async def test_revertir_bloquea_con_horas_ya_usadas_y_sus_horas(
     r = await cliente.delete(url, headers=con(administrador))
     assert (r.status_code, codigo(r)) == (409, "horas_ya_usadas"), r.text
     assert D(str(detalles(r)["horas"])) == D("2")
+
+
+async def test_revertir_bloquea_si_el_credito_de_la_excepcion_ya_se_uso(
+    cliente: AsyncClient,
+    cliente_a: UsuarioDePrueba,
+    administrador: UsuarioDePrueba,
+    reserva_para_pagar: Callable[..., tuple[str, str]],
+    sql: Ejecutar,
+) -> None:
+    """RF-18: `DELETE /reservas/{id}/excepcion` da 409 `credito_ya_usado` si el credito de la excepcion ya se uso."""
+    res, cuota = reserva_para_pagar(cliente_a, "confirmada")
+    sql("update public.cuota set pagado = 100, estado = 'pagada' where id = %s", UUID(cuota))
+    forzar_nivel(sql, res, 2)
+    r = await cliente.post(
+        f"{RESERVAS}/{res}/cancelar", json={"nivel_esperado": 2}, headers=con(cliente_a)
+    )
+    assert r.status_code == 200 and dinero(r.json()["cancelacion"]["retenido"]) > 0, r.text
+    url = f"{RESERVAS}/{res}/excepcion"
+    r = await cliente.post(
+        url, json={"motivo": "Fuerza mayor del cliente"}, headers=con(administrador)
+    )
+    assert r.status_code == 200, r.text
+    [(k_exc,)] = sql("select excepcion_id_credito from public.reserva where id = %s", UUID(res))
+    assert k_exc is not None
+    _, otra = reserva_para_pagar(cliente_a)
+    r = await cliente.post(
+        f"/api/v1/cuotas/{otra}/credito",
+        json={"monto": "10.00", "id_credito": str(k_exc)},
+        headers=con(cliente_a),
+    )
+    assert r.status_code == 200, r.text
+    r = await cliente.delete(url, headers=con(administrador))
+    assert (r.status_code, codigo(r)) == (409, "credito_ya_usado"), r.text
+    r = await cliente.get(f"{RESERVAS}/{res}", headers=con(administrador))
+    assert r.json()["cancelacion"]["excepcion"]["motivo"] == "Fuerza mayor del cliente"
 
 
 async def test_revertir_la_excepcion_de_una_asesoria(

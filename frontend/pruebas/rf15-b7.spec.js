@@ -94,27 +94,15 @@ for (const t of tamanos) {
     await expect(page.getByRole('link', { name: 'R-2026-00002' })).toHaveAttribute('href', '/app/reservas/detalle?id=r2');
     const filaA = page.getByRole('row').filter({ hasText: 'A-2026-00001' });
     await expect(filaA).toContainText('· asesoría');
-    await expect(filaA).toContainText('Sin devolución: nació de una asesoría.');
-    await expect(filaA.getByRole('button', { name: /Pedir devolución/ })).toHaveCount(0);
-    await expect(page.getByRole('row').filter({ hasText: 'R-2026-00002' }).getByRole('button', { name: /Pedir devolución/ })).toBeVisible();
-    await expect(page.getByRole('region', { name: /Cómo funciona/i })).toContainText('Úsalo en tus reservas o asesorías.');
+    // RF-02 precision 27: ni el de sala ni el de asesoria ofrecen devolucion; un solo saldo para reservas, asesorias y cotizaciones.
+    await expect(page.getByRole('button', { name: /Pedir devolución/ })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: /Cómo funciona/i })).toContainText('Úsalo en tus reservas, asesorías o cotizaciones');
     await sinViolaciones(page);
     expect(await sinDesborde(page)).toBe(true);
     expect(consola).toEqual([]);
     await page.screenshot({ path: `pruebas/capturas/rf15b7-creditos-${t.nombre}.png`, fullPage: true });
   });
 }
-
-test('creditos: 409 devolucion_no_permitida de un crédito de sala conserva su texto', async ({ page }) => {
-  await comoCliente(page);
-  await simular(page, 'GET', '/creditos', json(200, [credito({ id: CR1, tipo: 'excepcion', origen: { id_reserva: 'r2', folio: 'R-2026-00002', tipo: 'sala' } })]));
-  await simular(page, 'POST', `/creditos/${CR1}/devolucion`, json(409, { error: { codigo: 'devolucion_no_permitida', mensaje: 'x' } }));
-  await page.goto('/app/reservas/creditos');
-  await page.getByRole('button', { name: /Pedir devolución/ }).click();
-  await page.getByRole('textbox', { name: /Motivo/ }).fill('Prefiero el dinero porque no voy a volver.');
-  await page.getByRole('button', { name: 'Enviar solicitud' }).click();
-  await expect(page.locator('[data-avisos] .aviso')).toContainText('Este crédito no admite devolución.');
-});
 
 // --- Devoluciones (Administrador) ---
 test('devoluciones: el enlace sigue Devolucion.reserva.tipo', async ({ page }) => {

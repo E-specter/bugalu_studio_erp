@@ -194,8 +194,13 @@ select is((select estado from public.reserva where id = public.t_id('bbbbbbbb', 
 select public.t_reserva(30, 300, 'pre_reservada', -1);
 select public.t_credito(30, 100, 30, 'nivel_1');
 select public.t_como('c1');
-select lives_ok($$select public.solicitar_devolucion(public.t_id('eeeeeeee', 30), 'Quiero mi dinero de vuelta')$$, 'solicita la devolucion de 70');
+select throws_ok($$select public.solicitar_devolucion(public.t_id('eeeeeeee', 30), 'Quiero mi dinero de vuelta')$$,
+  'P0001', 'devolucion_no_permitida', 'precision 27: el cliente ya no pide devoluciones');
 reset role;
+-- Siembra (insert directo) de una solicitud pendiente de 70, como las previas a la precision 27.
+insert into public.devolucion (id_credito, id_reserva, id_cliente, tipo, motivo, monto_solicitado)
+select id, id_reserva, id_cliente, 'nivel_1', 'Quiero mi dinero de vuelta', saldo from public.credito where id = public.t_id('eeeeeeee', 30);
+update public.credito set congelado = true where id = public.t_id('eeeeeeee', 30);
 select public.caducar_reservas();
 select is((select saldo from public.credito where id = public.t_id('eeeeeeee', 30)), 100.00::numeric, 'mientras esta pendiente el credito recibe 30 devueltos');
 select public.t_como('ad');

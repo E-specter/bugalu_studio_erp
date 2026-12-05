@@ -353,7 +353,7 @@ test.describe('ficha de la cotizacion por rol y estado', () => {
       await expect(c0.getByRole('button', { name: 'Aceptar cotización' })).toBeVisible();
       await expect(c0.getByRole('button', { name: 'Rechazar cotización' })).toBeVisible();
       await expect(panel(page, /C3 Desglose/)).toHaveCount(0); // la API no manda `detalle`: la vista no lo inventa
-      await expect(page.locator('details')).toHaveCount(0);
+      await expect(page.locator('bugalu-cotizaciones details')).toHaveCount(0); // el menu del shell usa <details>
       await expect(page.getByText('Ingeniero de sonido')).toHaveCount(0);
       await expect(panel(page, /C1 Cotización/).locator('dt', { hasText: /Cliente|Profesional|Asesoría/ })).toHaveCount(0);
       await expect(page.getByRole('link', { name: 'Editar cotización' })).toHaveCount(0);
@@ -550,7 +550,7 @@ test.describe('ficha de la cotizacion por rol y estado', () => {
   });
 
   test('403 al actuar: aviso Error y la accion desaparece', async ({ page }) => {
-    await montarFicha(page);
+    await montarFicha(page, { c: cotizacion({ estado: 'en_revision' }) }); // en `emitida` no se emite
     await simular(page, 'POST', `/cotizaciones/${CID}/emitir`, (r) => r.fulfill(errorApi(403, 'sin_permiso')));
     await ficha(page);
     await page.getByRole('button', { name: 'Emitir cotización' }).click();
@@ -745,6 +745,8 @@ test.describe('editor de la cotizacion', () => {
     await page.getByRole('button', { name: 'Añadir partida libre' }).click();
     await page.getByLabel('Título').fill('x'.repeat(130));
     await expect(page.getByLabel('Título')).toHaveAttribute('maxlength', '120');
+    await expect(page.getByLabel('Título')).toHaveValue('x'.repeat(120)); // el navegador corta; vacio para ver su mensaje
+    await page.getByLabel('Título').fill('');
     await expect(page.getByLabel('Nota')).toHaveAttribute('maxlength', '2000');
     await fila(page, 1).getByLabel('Horas').fill('0,3');
     await fila(page, 2).getByLabel('Cantidad').fill('1000');
@@ -779,7 +781,7 @@ test.describe('editor de la cotizacion', () => {
     await cuotas.nth(1).getByLabel('Cuándo').selectOption({ label: 'En una fecha' });
     const fecha = cuotas.nth(1).getByLabel('Fecha');
     await expect(fecha).toHaveAttribute('min', '2026-11-15'); // hoy en Lima
-    await expect(fecha).toHaveAttribute('max', '2027-12-15'); // hoy + vigencia (15 d) + 12 meses
+    await expect(fecha).toHaveAttribute('max', '2027-11-30'); // precision 6: hoy + vigencia (15 d) + 12 meses
     await fecha.fill('2026-12-15');
     for (let i = 3; i <= 6; i += 1) await page.getByRole('button', { name: 'Añadir cuota' }).click();
     await page.getByRole('button', { name: 'Añadir cuota' }).click();
@@ -1076,7 +1078,7 @@ test.describe('reservar con horas de una cotizacion', () => {
     await page.route(`${API}/equipos/disponibles?**`, (r) => r.fulfill(json(200, [])));
     await page.route(`${API}/tecnicos/disponibles?**`, (r) => r.fulfill(json(200, [])));
     await page.route(`${API}/textos-legales`, (r) => r.fulfill(json(200, [{ tipo: 'condiciones_contratacion', version: '1.0.0', tipo_cambio: 'mayor', vigente_desde: '2026-11-01T00:00:00-05:00', resumenes: { reserva: 'Pagas el adelanto para confirmar.' }, programada: false }])));
-    await page.route(`${API}/cotizaciones/horas`, (r) => r.fulfill(typeof horas === 'function' ? horas(r) : horas));
+    await page.route(`${API}/cotizaciones/horas`, (r) => (typeof horas === 'function' ? horas(r) : r.fulfill(horas)));
     await page.route(`${API}/simulaciones`, (r) => { envios.sim.push(r.request().postDataJSON()); return sim(r); });
     await page.route(`${API}/reservas`, (r) => { envios.crear.push(r.request().postDataJSON()); return crear(r); });
     await page.route(`${API}/reservas/${R1}`, (r) => r.fulfill(json(200, RESERVA())));

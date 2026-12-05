@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(122);
+select plan(119);
 
 -- RF-02 precisiones 23 a 26 (usuario, 2026-12-05) y RF-05/RF-18 tal como quedaron en dd4159e. Escritas por dev-audit
 -- desde RF-02.md, RF-05.md y RF-18.md, no desde el codigo.
@@ -155,15 +155,8 @@ select is(public.t26_rl('r04'), '1.0/100.00/1.0/100.00', 'nivel 3 con excepcion:
 select lives_ok($$select public.aplicar_excepcion(public.t26('r05'), 'El estudio abrio tarde')$$, 'excepcion sobre la inasistencia');
 select is(public.t26_rl('r05'), '1.0/100.00/1.0/100.00', 'inasistencia con excepcion: vuelve la hora');
 select is(public.t26_lin('k1'), '2.0/8.0/200.00', 'la linea recupera todo salvo r01');
--- HALLAZGO: la barrera de RF-18 (`reserva_barrera`, 20261215100000) prohibe quitar `excepcion_en`, asi que
--- `revertir_excepcion` falla siempre. Esta prueba queda roja hasta corregirlo; para probar el resto de la logica de la
--- reversion, la barrera se apaga dentro de esta transaccion (solo prueba) y se vuelve a encender al final de la seccion.
-select is(public.t26_err($$select public.revertir_excepcion(public.t26('r05'))$$), 'ok', 'precision 25: revertir la excepcion funciona con la barrera de RF-18 encendida');
-reset role;
-alter table public.reserva disable trigger reserva_barrera;
-set local role authenticated;
-select public.t26_como('ad');
-select lives_ok($$select public.revertir_excepcion(public.t26('r05'))$$, 'precision 25: revertir la de la inasistencia');
+-- Ronda 2 (aefe33b): con todas las barreras de RF-18 encendidas.
+select lives_ok($$select public.revertir_excepcion(public.t26('r05'))$$, 'precision 25: revertir la de la inasistencia (barreras encendidas)');
 select is(public.t26_rl('r05') || ' ' || coalesce((select excepcion_en::text from public.reserva where id = public.t26('r05')), 'sin excepcion'),
   '1.0/100.00/0.0/0.00 sin excepcion', 'vuelve al nivel regular (3): la hora se pierde otra vez');
 select lives_ok($$select public.revertir_excepcion(public.t26('r02'))$$, 'revertir la del nivel 2');
@@ -176,14 +169,13 @@ select is(public.t26_lin('k1'), '3.0/7.0/300.00', 'linea: r01 2 h + r05 1 h');
 select public.t26_como('c1');
 select is((select horas_a_cuenta || '/' || monto_a_cuenta from public.consumir_horas_linea(public.t26('r03'), public.t26('l1'), 7, 700)), '7/700', 'r03 gasta las 7 h restantes');
 select public.t26_como('ad');
-select matches(public.t26_err($$select public.revertir_excepcion(public.t26('r02'))$$), '^P0001 horas_ya_usadas \{"horas": "0\.50*"\}$',
+select is(public.t26_err($$select public.revertir_excepcion(public.t26('r02'))$$), 'P0001 horas_ya_usadas {"horas": "0.5"}',
   'precision 25: revertir pide quitar 0.5 h que ya se usaron: horas_ya_usadas con las horas');
-select matches(public.t26_err($$select public.revertir_excepcion(public.t26('r04'))$$), '^P0001 horas_ya_usadas \{"horas": "1(\.0*)?"\}$', 'y la del nivel 3: 1 h');
+select is(public.t26_err($$select public.revertir_excepcion(public.t26('r04'))$$), 'P0001 horas_ya_usadas {"horas": "1.0"}', 'y la del nivel 3: 1 h (menor: 1 decimal)');
 select is(public.t26_rl('r02') || ' ' || (select (excepcion_en is not null)::text from public.reserva where id = public.t26('r02')),
   '2.0/200.00/2.0/200.00 true', 'nada cambia: la excepcion sigue');
 select is(public.t26_lin('k1'), '10.0/0.0/1000.00', 'la linea sigue agotada y sin pasar de su monto');
 reset role;
-alter table public.reserva enable trigger reserva_barrera;
 
 -- ===== Precision 25: dinero (credito_ya_usado) =====
 select public.t26_como('c1');
@@ -199,18 +191,8 @@ select set_config('t26.ke6', (select excepcion_id_credito::text from public.rese
 select is((select tipo || '/' || monto from public.credito where id = public.t26('ke6')), 'excepcion/' || current_setting('t26.ret6'), 'lo retenido pasa a un credito excepcion');
 set local role authenticated;
 select public.t26_como('ad');
+select lives_ok($$select public.revertir_excepcion(public.t26('r06'))$$, 'revertir sin usar el credito (barreras encendidas)');
 reset role;
-alter table public.reserva disable trigger reserva_barrera; -- ver el hallazgo de arriba
-set local role authenticated;
-select is(public.t26_err($$select public.revertir_excepcion(public.t26('r06'))$$), 'ok',
-  'precision 25: revertir borra el credito de la excepcion (con credito_sin_edicion encendido)');
-reset role;
-alter table public.credito disable trigger credito_sin_edicion; -- HALLAZGO: solo deja borrar en cascada
-set local role authenticated;
-select lives_ok($$select public.revertir_excepcion(public.t26('r06'))$$, 'revertir sin usar el credito');
-reset role;
-alter table public.reserva enable trigger reserva_barrera;
-alter table public.credito enable trigger credito_sin_edicion;
 select is((select count(*)::int from public.credito where id = public.t26('ke6')), 0, 'el credito de la excepcion desaparece');
 select is((select retenido::text || '/' || (excepcion_en is null)::text from public.reserva where id = public.t26('r06')), current_setting('t26.ret6') || '/true',
   'la reserva vuelve a retener lo de su nivel');
@@ -222,12 +204,8 @@ set local role authenticated;
 select public.t26_como('c1');
 select lives_ok($$select public.aplicar_credito('c0260000-0000-0000-0000-000000000071', 10, public.t26('ke6'))$$, 'c1 usa S/ 10 de ese credito');
 select public.t26_como('ad');
-reset role;
-alter table public.reserva disable trigger reserva_barrera;
-set local role authenticated;
 select is(public.t26_err($$select public.revertir_excepcion(public.t26('r06'))$$), 'P0001 credito_ya_usado', 'precision 25: credito ya usado: credito_ya_usado');
 reset role;
-alter table public.reserva enable trigger reserva_barrera;
 select is(public.t26_saldo(public.t26('ke6')), (current_setting('t26.ret6')::numeric - 10)::numeric(10, 2) || '/vigente', 'el credito queda como estaba');
 
 -- ===== Precision 24: un solo saldo de credito =====
@@ -280,16 +258,8 @@ select public.t26_como('ad');
 select lives_ok($$select public.aplicar_excepcion('b0260000-0000-0000-0000-000000000012', 'Fuerza mayor del cliente')$$, 'excepcion: lo retenido vuelve a kz');
 select set_config('t26.kz2', (select saldo::text from public.credito where id = 'ce260000-0000-0000-0000-000000000003'), true);
 select ok(current_setting('t26.kz2')::numeric > current_setting('t26.kz1')::numeric, 'kz recupera lo retenido');
-reset role;
-alter table public.reserva disable trigger reserva_barrera; -- hallazgo de arriba: sin esto la reversion nunca llega aqui
-set local role authenticated;
-select public.t26_como('ad');
-select is(public.t26_err($$select public.revertir_excepcion('b0260000-0000-0000-0000-000000000012')$$), 'ok',
-  'precision 25: revertir quita de kz lo que la excepcion le devolvio (con aplicacion_credito_inmutable encendido)');
-reset role;
-alter table public.aplicacion_credito disable trigger aplicacion_credito_inmutable; -- idem: solo crece `devuelto`
-set local role authenticated;
-select lives_ok($$select public.revertir_excepcion('b0260000-0000-0000-0000-000000000012')$$, 'revertir (con la inmutabilidad apagada)');
+select lives_ok($$select public.revertir_excepcion('b0260000-0000-0000-0000-000000000012')$$,
+  'precision 25: revertir quita de kz lo que la excepcion le devolvio (barreras encendidas)');
 select is((select saldo::text from public.credito where id = 'ce260000-0000-0000-0000-000000000003'), current_setting('t26.kz1'), 'kz vuelve a su saldo del nivel regular');
 select is((select retenido from public.reserva where id = 'b0260000-0000-0000-0000-000000000012'),
   current_setting('t26.kz2')::numeric - current_setting('t26.kz1')::numeric, 'y la reserva retiene otra vez');
@@ -301,8 +271,6 @@ select public.t26_como('ad');
 select is(public.t26_err($$select public.revertir_excepcion('b0260000-0000-0000-0000-000000000012')$$), 'P0001 credito_ya_usado',
   'precision 25: lo devuelto a kz ya se gasto: credito_ya_usado');
 reset role;
-alter table public.reserva enable trigger reserva_barrera;
-alter table public.aplicacion_credito enable trigger aplicacion_credito_inmutable;
 
 -- ===== Precision 26: pago mayor a lo pendiente =====
 set local role authenticated;

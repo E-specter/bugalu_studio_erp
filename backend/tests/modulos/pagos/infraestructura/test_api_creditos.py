@@ -1,4 +1,8 @@
-"""RF-18 (parte A): creditos, su uso al pagar (CA-05, CA-06) y devoluciones (CA-07), RLS real."""
+"""RF-18 (parte A): creditos, su uso al pagar (CA-05, CA-06) y devoluciones (CA-07), RLS real.
+
+RF-02 precision 27 y RF-18 (2026-12-05): el cliente ya no pide devoluciones
+(`POST /creditos/{id}/devolucion` no existe); la cola y la decision del Administrador siguen,
+aqui con una solicitud sembrada por SQL."""
 
 import asyncio
 from collections.abc import Callable
@@ -257,28 +261,22 @@ async def test_pedir_devolucion_decidir_y_marcarla_realizada(
     personal: UsuarioDePrueba,
     administrador: UsuarioDePrueba,
     credito: Callable[..., str],
+    sql: Ejecutar,
 ) -> None:
     id_credito = credito(cliente_a, "100.00")
     url = f"/api/v1/creditos/{id_credito}/devolucion"
-    assert (await cliente.post(url, json=MOTIVO)).status_code == 401
-    assert (await cliente.post(url, json=MOTIVO, headers=con(cliente_b))).status_code == 404
-    assert (await cliente.post(url, json=MOTIVO, headers=con(administrador))).status_code == 403
-    r = await cliente.post(url, json={"motivo": "corto"}, headers=con(cliente_a))
-    assert r.status_code == 422
-    r = await cliente.post(url, json=MOTIVO, headers=con(cliente_a))
-    assert r.status_code == 201, r.text
-    d = r.json()
-    assert (d["estado"], d["tipo"], d["monto_solicitado"], d["id_credito"]) == (
-        "pendiente",
-        "nivel_1",
-        "100.00",
-        id_credito,
-    )
-    assert d["cliente"]["id"] == str(cliente_a.id) and d["folio"].startswith("R-")
-    r = await cliente.post(url, json=MOTIVO, headers=con(cliente_a))
-    assert (r.status_code, codigo(r)) == (409, "devolucion_pendiente")
-    mios = await cliente.get("/api/v1/creditos", headers=con(cliente_a))
-    assert mios.json()[0]["devolucion"]["id"] == d["id"]
+    for cabeceras in ({}, con(cliente_a), con(cliente_b), con(administrador)):
+        assert (await cliente.post(url, json=MOTIVO, headers=cabeceras)).status_code == 404
+    # Solicitud previa a la precision 27, sembrada como la dejaba la funcion (credito congelado).
+    id_dev = sql(
+        "insert into public.devolucion (id_credito, id_reserva, id_cliente, tipo, motivo, "
+        "monto_solicitado) select id, id_reserva, id_cliente, 'nivel_1', %s, saldo "
+        "from public.credito where id = %s returning id",
+        MOTIVO["motivo"],
+        UUID(id_credito),
+    )[0][0]
+    sql("update public.credito set congelado = true where id = %s", UUID(id_credito))
+    d = {"id": str(id_dev)}
     # Cola y lectura de una.
     lista = "/api/v1/devoluciones"
     assert (await cliente.get(lista, headers=con(cliente_a))).status_code == 403
@@ -326,22 +324,19 @@ async def test_pedir_devolucion_decidir_y_marcarla_realizada(
     assert (r.status_code, codigo(r)) == (409, "devolucion_no_aprobada")
 
 
-async def test_devolucion_no_permitida_en_nivel_2_y_no_vigente(
-    cliente: AsyncClient, cliente_a: UsuarioDePrueba, credito: Callable[..., str]
+async def test_el_cliente_no_pide_devoluciones_de_ningun_credito(
+    cliente: AsyncClient, cliente_a: UsuarioDePrueba, credito: Callable[..., str], sql: Ejecutar
 ) -> None:
-    n2 = credito(cliente_a, tipo="nivel_2")
-    repro = credito(cliente_a, tipo="reprogramacion")
-    vencido = credito(cliente_a, dias=-1)
-    for id_, cod in (
-        (n2, "devolucion_no_permitida"),
-        (repro, "devolucion_no_permitida"),
-        (vencido, "credito_no_vigente"),
-    ):
+    """Precision 27: la ruta no existe para ningun tipo de credito ni deja rastro."""
+    ids = [
+        credito(cliente_a, tipo=t) for t in ("nivel_1", "excepcion", "nivel_2", "reprogramacion")
+    ]
+    for id_ in (*ids, str(UUID(int=5))):
         r = await cliente.post(
             f"/api/v1/creditos/{id_}/devolucion", json=MOTIVO, headers=con(cliente_a)
         )
-        assert (r.status_code, codigo(r)) == (409, cod)
-    r = await cliente.post(
-        f"/api/v1/creditos/{UUID(int=5)}/devolucion", json=MOTIVO, headers=con(cliente_a)
-    )
-    assert r.status_code == 404
+        assert r.status_code == 404, r.text
+    assert sql("select count(*) from public.devolucion") == [(0,)]
+    assert sql("select count(*) from public.credito where congelado") == [(0,)]
+    rutas = (await cliente.get("/openapi.json")).json()["paths"]
+    assert not [r for r in rutas if r.startswith("/api/v1/creditos/") and "devolucion" in r]

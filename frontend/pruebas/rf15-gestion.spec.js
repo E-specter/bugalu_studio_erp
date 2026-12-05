@@ -230,7 +230,7 @@ test('"Tratar como nivel 1" en una asesoria: crédito sin devolución en dinero'
   await ver(page, cancelada);
   await page.getByRole('button', { name: 'Tratar como nivel 1' }).click();
   const panel = page.getByRole('region', { name: /Tratar como nivel 1 · A-2026-00001/ });
-  await expect(panel).toContainText('Lo retenido (S/ 35,00) pasa a un crédito de caso excepcional que vence 30 días después de hoy. Nació de una asesoría: no admite devolución en dinero (sí la parte que venía de un crédito de sala). Solo una vez por asesoría.');
+  await expect(panel).toContainText('Lo retenido (S/ 35,00) pasa a un crédito de caso excepcional que vence 30 días después de hoy. El crédito no se devuelve en dinero. Solo una vez por asesoría.' /* RF-02 precision 27 */);
   await expect(panel.getByLabel(/Motivo/)).toContainText('');
   await expect(panel).toContainText('El cliente lo verá en su asesoría.');
   await expect(panel.getByRole('button', { name: 'Volver a la asesoría' })).toBeVisible();

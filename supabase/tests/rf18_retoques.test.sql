@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 -- RF-18, retoques de la auditoria A (ronda 3): tope de la decision parcial, plazo de pago desde la foto de parametros,
 -- fin_buffer al mover una reserva y la cadena diferencia devuelta -> inasistencia -> excepcion.
@@ -50,8 +50,13 @@ select public.t_reserva(0, -500, 'cancelada', 1000, 'cliente');
 -- 1. Decision parcial: el tope es lo solicitado (70), no el saldo del credito (100 tras caducar la pre_reservada).
 select public.t_reserva(30, 300, 'pre_reservada', -1);
 select public.t_credito(30, 100, 30, 'nivel_1');
+-- RF-02 precision 27: el cliente ya no pide devoluciones; la solicitud pendiente de 70 se siembra con insert directo.
+insert into public.devolucion (id_credito, id_reserva, id_cliente, tipo, motivo, monto_solicitado)
+select id, id_reserva, id_cliente, 'nivel_1', 'Quiero mi dinero de vuelta', saldo from public.credito where id = public.t_id('eeeeeeee', 30);
+update public.credito set congelado = true where id = public.t_id('eeeeeeee', 30);
 select public.t_como('c1');
-select public.solicitar_devolucion(public.t_id('eeeeeeee', 30), 'Quiero mi dinero de vuelta');
+select throws_ok($$select public.solicitar_devolucion(public.t_id('eeeeeeee', 30), 'Quiero mi dinero de vuelta')$$,
+  'P0001', 'devolucion_no_permitida', 'precision 27: la funcion del cliente falla siempre');
 reset role;
 select public.caducar_reservas();
 select public.t_como('ad');

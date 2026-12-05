@@ -60,7 +60,7 @@ async def test_un_profesional_recibe_403_en_las_rutas_de_cliente_de_sala_y_pagos
         ("GET", f"/pagos/{UN_ID}/captura", {}),
         ("GET", "/creditos", {}),
         ("POST", f"/cuotas/{UN_ID}/credito", {"json": {"monto": "5.00"}}),
-        ("POST", f"/creditos/{UN_ID}/devolucion", {"json": {"motivo": "motivo suficiente"}}),
+        # RF-02 precision 27: `POST /creditos/{id}/devolucion` ya no existe (404 para todos)
         ("GET", f"/devoluciones/{UN_ID}", {}),
     ]
     for metodo, ruta, extra in llamadas:

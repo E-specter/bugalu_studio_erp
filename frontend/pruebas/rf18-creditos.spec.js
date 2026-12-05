@@ -18,13 +18,13 @@ test.beforeEach(async ({ page }) => {
 // --- Mis creditos ---
 const VIGENTES = () => [
   credito({ saldo: '60.00' }),
-  credito({ id: CR2, monto: '50.00', saldo: '50.00', tipo: 'excepcion', vence: '2026-11-20T23:59:59-05:00', origen: { id_reserva: 'r2', folio: 'R-2026-00002' } }),
-  credito({ id: 'c3', monto: '40.00', saldo: '40.00', tipo: 'nivel_2', vence: '2026-12-30T23:59:59-05:00', origen: { id_reserva: 'r3', folio: 'R-2026-00003' } }),
-  credito({ id: 'c4', monto: '30.00', saldo: '30.00', tipo: 'reprogramacion', vence: '2026-12-30T23:59:59-05:00', origen: { id_reserva: 'r4', folio: 'R-2026-00004' } }),
+  credito({ id: CR2, monto: '50.00', saldo: '50.00', tipo: 'excepcion', vence: '2026-11-20T23:59:59-05:00', origen: { id_reserva: 'r2', folio: 'R-2026-00002', tipo: 'sala' } }),
+  credito({ id: 'c3', monto: '40.00', saldo: '40.00', tipo: 'nivel_2', vence: '2026-12-30T23:59:59-05:00', origen: { id_reserva: 'r3', folio: 'R-2026-00003', tipo: 'sala' } }),
+  credito({ id: 'c4', monto: '30.00', saldo: '30.00', tipo: 'reprogramacion', vence: '2026-12-30T23:59:59-05:00', origen: { id_reserva: 'r4', folio: 'R-2026-00004', tipo: 'sala' } }),
 ];
 const HISTORIAL = () => [
   credito({ id: 'h1', estado: 'agotado', saldo: '0.00', vence: '2026-10-30T23:59:59-05:00' }),
-  credito({ id: 'h2', estado: 'vencido', saldo: '20.00', monto: '20.00', vence: '2026-10-01T23:59:59-05:00', origen: { id_reserva: 'r9', folio: 'R-2026-00009' } }),
+  credito({ id: 'h2', estado: 'vencido', saldo: '20.00', monto: '20.00', vence: '2026-10-01T23:59:59-05:00', origen: { id_reserva: 'r9', folio: 'R-2026-00009', tipo: 'sala' } }),
 ];
 const lista = (page, creditos) => simular(page, 'GET', '/creditos', typeof creditos === 'function' ? creditos : json(200, creditos));
 const pagina = (page, query = '') => page.goto(`/app/reservas/creditos${query}`);
@@ -56,10 +56,10 @@ for (const t of tamanos) {
     await expect(page.getByRole('row', { name: /R-2026-00002/ })).toContainText('Caso excepcional');
     await expect(page.getByRole('row', { name: /R-2026-00003/ })).toContainText('Cancelación (nivel 2)');
     await expect(page.getByRole('row', { name: /R-2026-00004/ })).toContainText('Diferencia al reprogramar');
-    await expect(page.getByRole('button', { name: 'Pedir devolución de R-2026-00001' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Pedir devolución de R-2026-00002' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Pedir devolución de R-2026-0000[34]/ })).toHaveCount(0);
-    await expect(page.getByRole('region', { name: /Cómo funciona/i })).toContainText('Cada crédito vence 30 días después de generarse y te avisamos 7 días antes. Solo tú lo usas. Úsalo en tus reservas o asesorías. Los créditos de nivel 1 y de caso excepcional admiten devolución; los de nivel 2 y los de reprogramación, no.');
+    // RF-02 precision 27: ningun credito se devuelve en dinero a pedido del cliente.
+    await expect(page.getByRole('button', { name: /Pedir devolución/ })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: /Cómo funciona/i })).toContainText('no se devuelve en dinero');
+    await expect(page.getByRole('region', { name: /Cómo funciona/i })).not.toContainText('admiten devolución');
     await expect(page.getByRole('region', { name: /Cómo funciona/i }).getByRole('link', { name: 'Leer las condiciones' })).toHaveAttribute('href', '/legal/condiciones-de-contratacion/');
     await expect(anuncio(page)).toHaveText('4 créditos vigentes, S/ 180,00 disponible');
     await sinViolaciones(page);
@@ -101,134 +101,22 @@ test('creditos: vacío, y filtros sin resultados con su enlace al otro', async (
   await expect(page.getByRole('link', { name: 'Ver vigentes' })).toHaveAttribute('href', '/app/reservas/creditos');
 });
 
-test('creditos: la devolución se dice en texto y un crédito con devolución pendiente no cuenta como disponible', async ({ page }) => {
+test('creditos: precision 27, sin "Pedir devolución" ni panel en ningún tipo, y un crédito con devolución pendiente no cuenta como disponible', async ({ page }) => {
   await lista(page, [
     credito({ devolucion: devolucion({ estado: 'pendiente', solicitada_en: '2026-11-14T15:00:00Z' }) }),
-    credito({ id: CR2, saldo: '50.00', tipo: 'excepcion', origen: { id_reserva: 'r2', folio: 'R-2026-00002' }, devolucion: devolucion({ id: DV2, estado: 'aprobada', monto_aprobado: '30.00', monto_solicitado: '50.00' }) }),
-    credito({ id: 'c3', tipo: 'excepcion', origen: { id_reserva: 'r3', folio: 'R-2026-00003' }, devolucion: devolucion({ id: 'd3', estado: 'rechazada', motivo_decision: 'Sin sustento' }) }),
-    credito({ id: 'c4', tipo: 'excepcion', saldo: '10.00', origen: { id_reserva: 'r4', folio: 'R-2026-00004' }, devolucion: devolucion({ id: 'd4', estado: 'realizada', realizada_en: '2026-11-13T15:00:00Z', nota_realizada: 'Yape, operación 12345' }) }),
+    credito({ id: CR2, saldo: '50.00', tipo: 'excepcion', origen: { id_reserva: 'r2', folio: 'R-2026-00002', tipo: 'sala' } }),
+    credito({ id: 'c3', tipo: 'nivel_1', saldo: '10.00', origen: { id_reserva: 'r3', folio: 'R-2026-00003', tipo: 'sala' } }),
   ]);
+  const envios = await simular(page, 'POST', `/creditos/${CR1}/devolucion`, json(201, devolucion()));
   await pagina(page);
-  await expect(page.getByRole('row', { name: /R-2026-00001/ })).toContainText('Devolución pedida el 14 nov. Mientras la revisamos, este crédito no se usa ni vence.');
-  await expect(page.getByRole('row', { name: /R-2026-00002/ })).toContainText('Devolución aprobada: S/ 30,00. Te la enviamos fuera de la app. El resto sigue como crédito.');
-  await expect(page.getByRole('row', { name: /R-2026-00003/ })).toContainText('Devolución rechazada: «Sin sustento».');
-  await expect(page.getByRole('row', { name: /R-2026-00004/ })).toContainText('Devolución hecha el 13 nov: Yape, operación 12345');
+  await expect(page.getByRole('row')).toHaveCount(4);
   await expect(page.getByRole('button', { name: /Pedir devolución/ })).toHaveCount(0);
-  // 100 (pendiente, no cuenta) + 50 + 100 + 10 = 160
-  await expect(page.getByRole('region', { name: /Disponible/i })).toContainText('S/ 160,00 para usar');
+  await expect(page.getByRole('region', { name: /Pedir devolución/ })).toHaveCount(0);
+  await expect(page.getByLabel(/Motivo/)).toHaveCount(0);
+  // 100 (pendiente, no cuenta) + 50 + 10 = 60
+  await expect(page.getByRole('region', { name: /Disponible/i })).toContainText('S/ 60,00 para usar');
+  expect(envios).toHaveLength(0);
   await sinViolaciones(page);
-});
-
-// --- Pedir devolucion ---
-const pedir = (page, folio = 'R-2026-00001') => page.getByRole('button', { name: `Pedir devolución de ${folio}` });
-const panelD = (page) => page.getByRole('region', { name: /Pedir devolución · R-2026-00001/ });
-
-for (const t of tamanos) {
-  test(`creditos: pedir devolución con motivo valida, envía y deja la solicitud pendiente, a ${t.nombre}`, async ({ page }) => {
-    const consola = vigilarConsola(page);
-    await page.setViewportSize({ width: t.ancho, height: t.alto });
-    let pedido = false;
-    await lista(page, (r) => r.fulfill(json(200, [credito({ ...(pedido && { devolucion: devolucion() }) })])));
-    const envios = await simular(page, 'POST', `/creditos/${CR1}/devolucion`, async (r) => { pedido = true; await r.fulfill(json(201, devolucion())); });
-    await pagina(page);
-    await pedir(page).click();
-    await expect(page.getByRole('heading', { name: /Pedir devolución · R-2026-00001/ })).toBeFocused();
-    await expect(page.getByRole('region', { name: /Cómo funciona/i })).toBeHidden();
-    await expect(panelD(page).locator('dl')).toContainText('Saldo');
-    await expect(panelD(page).locator('dl')).toContainText('S/ 100,00');
-    await expect(panelD(page)).toContainText('El estudio decide si te devuelve todo, una parte o nada, y te dice por qué. Mientras decide, este crédito no se usa ni vence. El dinero se devuelve fuera de la app.');
-    await expect(panelD(page)).toContainText('Cuéntanos por qué prefieres el dinero. Entre 10 y 500 caracteres.');
-    const motivo = page.getByLabel(/Motivo/);
-    await expect(motivo).toHaveAttribute('maxlength', '500');
-    await expect(motivo).toHaveAttribute('minlength', '10');
-    await sinViolaciones(page);
-    await page.screenshot({ path: `pruebas/capturas/rf18-creditos-devolucion-panel-${t.nombre}.png`, fullPage: true });
-    await page.getByRole('button', { name: 'Enviar solicitud' }).click();
-    await expect(page.getByText('Escribe el motivo, de 10 a 500 caracteres.').first()).toBeVisible();
-    await expect(motivo).toHaveAttribute('aria-invalid', 'true');
-    expect(envios).toHaveLength(0);
-    await motivo.fill('Prefiero el dinero.');
-    await page.getByRole('button', { name: 'Enviar solicitud' }).click();
-    expect(envios[0].cuerpo).toEqual({ motivo: 'Prefiero el dinero.' });
-    await expect(aviso(page)).toContainText('Solicitud enviada. El estudio la revisa y te avisa por correo.');
-    await expect(aviso(page)).toBeFocused();
-    await expect(panelD(page)).toBeHidden();
-    await expect(page.getByRole('row', { name: /R-2026-00001/ })).toContainText('Devolución pedida el 14 nov.');
-    await expect(pedir(page)).toHaveCount(0);
-    await sinViolaciones(page);
-    expect(consola).toEqual([]);
-  });
-}
-
-test('creditos: enviar bloquea y Volver/Escape devuelven el foco al botón de la fila', async ({ page }) => {
-  let soltar;
-  const espera = new Promise((r) => (soltar = r));
-  await lista(page, [credito()]);
-  await simular(page, 'POST', `/creditos/${CR1}/devolucion`, async (r) => { await espera; await r.fulfill(json(201, devolucion())); });
-  await pagina(page);
-  await pedir(page).focus();
-  await page.keyboard.press('Enter');
-  await expect(panelD(page)).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(panelD(page)).toBeHidden();
-  await expect(pedir(page)).toBeFocused();
-  await pedir(page).click();
-  await page.getByRole('button', { name: 'Volver' }).click();
-  await expect(pedir(page)).toBeFocused();
-  await pedir(page).click();
-  await page.getByLabel(/Motivo/).fill('Prefiero el dinero.');
-  await page.getByRole('button', { name: 'Enviar solicitud' }).click();
-  await expect(page.getByRole('button', { name: 'Enviando…' })).toHaveAttribute('aria-busy', 'true');
-  await expect(page.getByRole('button', { name: 'Volver' })).toBeDisabled();
-  soltar();
-  await expect(aviso(page)).toContainText('Solicitud enviada.');
-});
-
-for (const [codigo, texto] of [
-  ['devolucion_pendiente', 'Ya pediste la devolución de este crédito.'],
-  ['credito_no_vigente', 'Este crédito ya no está vigente.'],
-  ['devolucion_no_permitida', 'Este crédito no admite devolución.'],
-]) {
-  test(`creditos: 409 ${codigo} cierra el panel, recarga y explica`, async ({ page }) => {
-    await lista(page, [credito()]);
-    await simular(page, 'POST', `/creditos/${CR1}/devolucion`, (r) => r.fulfill(errorApi(409, codigo)));
-    await pagina(page);
-    await pedir(page).click();
-    await page.getByLabel(/Motivo/).fill('Prefiero el dinero.');
-    await page.getByRole('button', { name: 'Enviar solicitud' }).click();
-    await expect(aviso(page)).toContainText(texto);
-    await expect(aviso(page)).toHaveClass(/aviso-informacion/);
-    await expect(aviso(page)).toBeFocused();
-    await expect(panelD(page)).toBeHidden();
-    await sinViolaciones(page);
-  });
-}
-
-test('creditos: 422 va bajo el motivo; 503 avisa sin Reintentar y deja el panel', async ({ page }) => {
-  await lista(page, [credito()]);
-  let estado = 422;
-  await simular(page, 'POST', `/creditos/${CR1}/devolucion`, (r) => r.fulfill(errorApi(estado, estado === 422 ? 'datos_invalidos' : 'x')));
-  await pagina(page);
-  await pedir(page).click();
-  await page.getByLabel(/Motivo/).fill('Prefiero el dinero.');
-  await page.getByRole('button', { name: 'Enviar solicitud' }).click();
-  await expect(page.getByText('Escribe el motivo, de 10 a 500 caracteres.').first()).toBeVisible();
-  estado = 503;
-  await page.getByRole('button', { name: 'Enviar solicitud' }).click();
-  await expect(aviso(page)).toContainText('El servicio no responde. Inténtalo de nuevo en unos minutos.');
-  await expect(page.getByRole('button', { name: 'Reintentar' })).toHaveCount(0);
-  await expect(panelD(page)).toBeVisible();
-  await expect(page.getByLabel(/Motivo/)).toHaveValue('Prefiero el dinero.');
-});
-
-test('creditos: 404 del envío sustituye la pantalla con "no encontrado" y 401 con la sesión', async ({ page }) => {
-  await lista(page, [credito()]);
-  await simular(page, 'POST', `/creditos/${CR1}/devolucion`, (r) => r.fulfill(errorApi(401, 'no_autenticado')));
-  await pagina(page);
-  await pedir(page).click();
-  await page.getByLabel(/Motivo/).fill('Prefiero el dinero.');
-  await page.getByRole('button', { name: 'Enviar solicitud' }).click();
-  await expect(page.locator('[data-salida]')).toContainText('Tu sesión no es válida.');
 });
 
 const FALLOS = [
@@ -466,17 +354,16 @@ const prepararFicha = async (page, rol = 'cliente') => {
 };
 
 for (const t of tamanos) {
-  test(`ficha del cliente: U4 Créditos con tipo, saldo, vencimiento y devolución, a ${t.nombre}`, async ({ page }) => {
+  test(`ficha del cliente: U4 Créditos con tipo, saldo y vencimiento, a ${t.nombre}`, async ({ page }) => {
     const consola = vigilarConsola(page);
     await page.setViewportSize({ width: t.ancho, height: t.alto });
     await prepararFicha(page);
-    const llamadas = await simular(page, 'GET', '/creditos', json(200, [credito({ devolucion: devolucion({ estado: 'pendiente' }) }), credito({ id: CR2, tipo: 'nivel_2', origen: { id_reserva: 'r2', folio: 'R-2026-00002' } })]));
+    const llamadas = await simular(page, 'GET', '/creditos', json(200, [credito({ devolucion: devolucion({ estado: 'pendiente' }) }), credito({ id: CR2, tipo: 'nivel_2', origen: { id_reserva: 'r2', folio: 'R-2026-00002', tipo: 'sala' } })]));
     await page.goto(`/app/usuarios/editar?id=${U3}`);
     const u4 = page.getByRole('region', { name: /U4 Créditos/i });
     await expect(u4.getByRole('row')).toHaveCount(3);
     expect(llamadas[0].url.searchParams.get('id_cliente')).toBe(U3);
     await expect(u4.getByRole('row', { name: /R-2026-00001/ })).toContainText('Cancelación (nivel 1)');
-    await expect(u4.getByRole('row', { name: /R-2026-00001/ })).toContainText('Devolución pedida el 14 nov.');
     await expect(u4.getByRole('link', { name: 'R-2026-00001' })).toHaveAttribute('href', `/app/reservas/detalle?id=${ID}`);
     await expect(u4.getByRole('button')).toHaveCount(0);
     await sinViolaciones(page);

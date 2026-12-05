@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(67);
+select plan(66);
 
 -- RF-18 (parte A): devoluciones de credito (CA-07): solicitud, decision, realizada, congelado, avisos y seguridad.
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data)
@@ -32,27 +32,42 @@ values
   ('eeeeeeee-0000-0000-0000-000000000005', '00000000-0000-0000-0000-0000000000c1', 'bbbbbbbb-0000-0000-0000-0000000000a0', 'nivel_1', 10, 10, now() - interval '1 hour'),
   ('eeeeeeee-0000-0000-0000-000000000006', '00000000-0000-0000-0000-0000000000c2', 'bbbbbbbb-0000-0000-0000-0000000000a1', 'nivel_1', 80, 80, now() + interval '10 days');
 
--- Solicitar (c1).
+-- Solicitar (c1). RF-02 precision 27 y RF-18 (2026-12-05): ningun credito se devuelve a pedido del cliente; la funcion
+-- falla siempre con `devolucion_no_permitida`, sea cual sea el credito o el motivo. Las devoluciones que se deciden mas
+-- abajo se siembran con insert directo (datos previos a la precision 27); la gestion del Administrador no cambia.
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
-select throws_ok($$select public.solicitar_devolucion('eeeeeeee-0000-0000-0000-000000000001', 'corto')$$, '22023', 'motivo_invalido', 'motivo de menos de 10 caracteres');
-select throws_ok($$select public.solicitar_devolucion('eeeeeeee-0000-0000-0000-000000000001', repeat('x', 501))$$, '22023', 'motivo_invalido', 'motivo de mas de 500');
-select throws_ok($$select public.solicitar_devolucion('eeeeeeee-0000-0000-0000-000000000001', '          ')$$, '22023', 'motivo_invalido', 'motivo en blanco');
-select throws_ok($$select public.solicitar_devolucion('eeeeeeee-0000-0000-0000-000000000002', 'Quiero mi dinero de vuelta')$$, 'P0001', 'devolucion_no_permitida', 'nivel 2: no permitida');
-select throws_ok($$select public.solicitar_devolucion('eeeeeeee-0000-0000-0000-000000000003', 'Quiero mi dinero de vuelta')$$, 'P0001', 'devolucion_no_permitida', 'reprogramacion: no permitida');
-select throws_ok($$select public.solicitar_devolucion('eeeeeeee-0000-0000-0000-000000000005', 'Quiero mi dinero de vuelta')$$, 'P0001', 'credito_no_vigente', 'vencido: credito_no_vigente');
-select throws_ok($$select public.solicitar_devolucion('eeeeeeee-0000-0000-0000-000000000006', 'Quiero mi dinero de vuelta')$$, 'P0002', null, 'el credito de otro cliente no existe para el');
-select throws_ok($$select public.solicitar_devolucion(gen_random_uuid(), 'Quiero mi dinero de vuelta')$$, 'P0002', null, 'inexistente');
-select lives_ok($$select public.solicitar_devolucion('eeeeeeee-0000-0000-0000-000000000001', '  Cambie de planes y necesito el dinero  ')$$, 'pide la devolucion del credito de nivel 1');
-select throws_ok($$select public.solicitar_devolucion('eeeeeeee-0000-0000-0000-000000000001', 'Quiero mi dinero de vuelta')$$, 'P0001', 'devolucion_pendiente', 'una sola solicitud pendiente por credito');
-select lives_ok($$select public.solicitar_devolucion('eeeeeeee-0000-0000-0000-000000000004', 'Credito de excepcion que no usare')$$, 'el credito de excepcion tambien');
+select throws_ok(format('select public.solicitar_devolucion(%L, %L)', c, m), 'P0001', 'devolucion_no_permitida', d)
+from (values
+  ('eeeeeeee-0000-0000-0000-000000000001', 'corto', 'precision 27: motivo corto, igual no permitida'),
+  ('eeeeeeee-0000-0000-0000-000000000001', repeat('x', 501), 'precision 27: motivo largo, igual no permitida'),
+  ('eeeeeeee-0000-0000-0000-000000000001', '          ', 'precision 27: motivo en blanco, igual no permitida'),
+  ('eeeeeeee-0000-0000-0000-000000000002', 'Quiero mi dinero de vuelta', 'nivel 2: no permitida'),
+  ('eeeeeeee-0000-0000-0000-000000000003', 'Quiero mi dinero de vuelta', 'reprogramacion: no permitida'),
+  ('eeeeeeee-0000-0000-0000-000000000005', 'Quiero mi dinero de vuelta', 'precision 27: vencido, no permitida'),
+  ('eeeeeeee-0000-0000-0000-000000000006', 'Quiero mi dinero de vuelta', 'precision 27: el de otro cliente, no permitida (no crea nada)')
+) v(c, m, d);
+select throws_ok($$select public.solicitar_devolucion(gen_random_uuid(), 'Quiero mi dinero de vuelta')$$, 'P0001', 'devolucion_no_permitida', 'precision 27: inexistente, no permitida');
+select throws_ok($$select public.solicitar_devolucion('eeeeeeee-0000-0000-0000-000000000001', '  Cambie de planes y necesito el dinero  ')$$,
+  'P0001', 'devolucion_no_permitida', 'precision 27: el credito de nivel 1 vigente tampoco se devuelve');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated"}', true);
+select throws_ok($$select public.solicitar_devolucion('eeeeeeee-0000-0000-0000-000000000001', 'Pedido por el administrador')$$,
+  'P0001', 'devolucion_no_permitida', 'precision 27: ni el Administrador la pide por el cliente');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
+select throws_ok($$select public.solicitar_devolucion('eeeeeeee-0000-0000-0000-000000000004', 'Credito de excepcion que no usare')$$,
+  'P0001', 'devolucion_no_permitida', 'precision 27: el credito de excepcion tampoco');
 reset role;
+select is((select count(*)::int from public.devolucion) || '/' || (select count(*)::int from public.credito where congelado)
+          || '/' || (select count(*)::int from public.notificacion where tipo = 'devolucion_solicitada'), '0/0/0',
+  'precision 27: ningun intento deja solicitud, credito congelado ni aviso');
+-- Siembra (insert directo): d1 y d4 con una solicitud pendiente, congelados como los dejaba la solicitud.
+insert into public.devolucion (id_credito, id_reserva, id_cliente, tipo, motivo, monto_solicitado) values
+  ('eeeeeeee-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-0000000000a0', '00000000-0000-0000-0000-0000000000c1', 'nivel_1', 'Cambie de planes y necesito el dinero', 100),
+  ('eeeeeeee-0000-0000-0000-000000000004', 'bbbbbbbb-0000-0000-0000-0000000000a0', '00000000-0000-0000-0000-0000000000c1', 'nivel_1', 'Credito de excepcion que no usare', 50);
+update public.credito set congelado = true where id in ('eeeeeeee-0000-0000-0000-000000000001', 'eeeeeeee-0000-0000-0000-000000000004');
 select results_eq($$select tipo, estado, id_cliente, id_reserva, motivo, monto_solicitado from public.devolucion where id_credito = 'eeeeeeee-0000-0000-0000-000000000001'$$,
   $$values ('nivel_1', 'pendiente', '00000000-0000-0000-0000-0000000000c1'::uuid, 'bbbbbbbb-0000-0000-0000-0000000000a0'::uuid, 'Cambie de planes y necesito el dinero', 100.00::numeric)$$,
-  'queda pendiente con el motivo recortado y el saldo del credito como monto solicitado');
-select is((select count(*)::int from public.notificacion where tipo = 'devolucion_solicitada' and destinatario in ('ad@t.pe', 'ad2@t.pe')), 4, 'avisa a cada administrador de cada solicitud');
-select ok((select datos ->> 'cliente' = 'Ana Cliente' and datos ? 'id_devolucion' and (datos ->> 'saldo')::numeric = 100 and datos ? 'motivo'
-  from public.notificacion where tipo = 'devolucion_solicitada' and destinatario = 'ad@t.pe' and datos ->> 'saldo' = '100.00'), 'el aviso lleva cliente, saldo y motivo');
+  'la siembra queda pendiente con su monto solicitado');
 select throws_ok($$insert into public.devolucion (id_credito, id_reserva, id_cliente, tipo, motivo, monto_solicitado)
   values ('eeeeeeee-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-0000000000a0', '00000000-0000-0000-0000-0000000000c1', 'nivel_1', 'Otra solicitud pendiente', 100)$$,
   '23505', null, 'la base solo admite una pendiente por credito');
@@ -105,7 +120,13 @@ select ok((select datos ->> 'decision' = 'parcial' and (datos ->> 'monto_aprobad
 -- Tras una decision se puede pedir otra por el resto; total agota el credito.
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
-select lives_ok($$select public.solicitar_devolucion('eeeeeeee-0000-0000-0000-000000000001', 'Devuelvanme lo que queda')$$, 'nueva solicitud por el resto');
+select throws_ok($$select public.solicitar_devolucion('eeeeeeee-0000-0000-0000-000000000001', 'Devuelvanme lo que queda')$$,
+  'P0001', 'devolucion_no_permitida', 'precision 27: tampoco por el resto tras una decision');
+reset role;
+insert into public.devolucion (id_credito, id_reserva, id_cliente, tipo, motivo, monto_solicitado) values
+  ('eeeeeeee-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-0000000000a0', '00000000-0000-0000-0000-0000000000c1', 'nivel_1', 'Devuelvanme lo que queda', 70);
+update public.credito set congelado = true where id = 'eeeeeeee-0000-0000-0000-000000000001';
+set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated"}', true);
 select lives_ok($$select public.decidir_devolucion((select id from public.devolucion where id_credito = 'eeeeeeee-0000-0000-0000-000000000001' and estado = 'pendiente'), 'total', null, null)$$, 'aprueba total');
 reset role;
@@ -116,7 +137,13 @@ select results_eq($$select saldo, estado from public.credito where id = 'eeeeeee
 -- Marcar realizada (antes, el cliente vuelve a pedir por el credito que se le rechazo: queda una pendiente).
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
-select lives_ok($$select public.solicitar_devolucion('eeeeeeee-0000-0000-0000-000000000004', 'Ahora si quiero la devolucion')$$, 'tras un rechazo se puede pedir de nuevo');
+select throws_ok($$select public.solicitar_devolucion('eeeeeeee-0000-0000-0000-000000000004', 'Ahora si quiero la devolucion')$$,
+  'P0001', 'devolucion_no_permitida', 'precision 27: tampoco tras un rechazo');
+reset role;
+insert into public.devolucion (id_credito, id_reserva, id_cliente, tipo, motivo, monto_solicitado) values
+  ('eeeeeeee-0000-0000-0000-000000000004', 'bbbbbbbb-0000-0000-0000-0000000000a0', '00000000-0000-0000-0000-0000000000c1', 'nivel_1', 'Ahora si quiero la devolucion', 50);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
 select throws_ok($$select public.marcar_devolucion_realizada((select id from public.devolucion where monto_aprobado = 70), 'Yape 123')$$, '42501', null, 'el cliente no la marca');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated"}', true);
 select throws_ok($$select public.marcar_devolucion_realizada((select id from public.devolucion where monto_aprobado = 70), '   ')$$, '22023', 'nota_invalida', 'la nota es obligatoria');
