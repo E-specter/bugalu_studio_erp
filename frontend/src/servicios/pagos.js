@@ -15,5 +15,6 @@ export const listarPagos = (estado) => pedir(`/api/v1/pagos${estado ? `?${new UR
 // Dueño o Administrador.
 export const obtenerPago = (idPago) => pedir(`/api/v1/pagos/${id(idPago)}`);
 export const obtenerCaptura = (idPago) => pedir(`/api/v1/pagos/${id(idPago)}/captura`);
-export const aprobarPago = (idPago) => pedir(`/api/v1/pagos/${id(idPago)}/aprobar`, { method: 'POST' });
+// `cuerpo` opcional: {monto_aceptado?, exceso?: 'credito'|'ninguno'}; sin el se acepta todo el monto.
+export const aprobarPago = (idPago, cuerpo) => pedir(`/api/v1/pagos/${id(idPago)}/aprobar`, { method: 'POST', ...(cuerpo && { cuerpo }) });
 export const rechazarPago = (idPago, motivo) => pedir(`/api/v1/pagos/${id(idPago)}/rechazar`, { method: 'POST', cuerpo: { motivo } });

@@ -8,7 +8,6 @@ const id = encodeURIComponent;
 export const listarCreditos = (idCliente) => pedir(`/api/v1/creditos${idCliente ? `?${new URLSearchParams({ id_cliente: idCliente })}` : ''}`);
 // Cliente. `cuerpo`: {monto, id_credito?}; devuelve la Reserva.
 export const usarCredito = (idCuota, cuerpo) => pedir(`/api/v1/cuotas/${id(idCuota)}/credito`, { method: 'POST', cuerpo });
-export const pedirDevolucion = (idCredito, motivo) => pedir(`/api/v1/creditos/${id(idCredito)}/devolucion`, { method: 'POST', cuerpo: { motivo } });
 // Administrador.
 export const listarDevoluciones = (estado) => pedir(`/api/v1/devoluciones${estado ? `?${new URLSearchParams({ estado })}` : ''}`);
 export const obtenerDevolucion = (idDevolucion) => pedir(`/api/v1/devoluciones/${id(idDevolucion)}`);
@@ -16,7 +15,13 @@ export const obtenerDevolucion = (idDevolucion) => pedir(`/api/v1/devoluciones/$
 export const decidirDevolucion = (idDevolucion, cuerpo) => pedir(`/api/v1/devoluciones/${id(idDevolucion)}/decidir`, { method: 'POST', cuerpo });
 export const marcarRealizada = (idDevolucion, nota) => pedir(`/api/v1/devoluciones/${id(idDevolucion)}/realizada`, { method: 'POST', cuerpo: { nota } });
 
-export const TIPOS_CREDITO = { nivel_1: 'Cancelación (nivel 1)', nivel_2: 'Cancelación (nivel 2)', reprogramacion: 'Diferencia al reprogramar', excepcion: 'Caso excepcional' };
+export const TIPOS_CREDITO = { nivel_1: 'Cancelación (nivel 1)', nivel_2: 'Cancelación (nivel 2)', reprogramacion: 'Diferencia al reprogramar', excepcion: 'Caso excepcional', cotizacion: 'Cotización caducada', sobrepago: 'Pago de más' };
+// Pantalla del origen del crédito: reserva, asesoría o cotización (folio COT-…).
+export const enlaceOrigen = (o) => {
+  const cotizacion = o?.tipo === 'cotizacion' || Boolean(o?.id_cotizacion) || /^COT-/.test(o?.folio ?? '');
+  const destino = cotizacion ? '/app/cotizaciones/detalle' : o?.tipo === 'asesoria' ? '/app/asesorias/detalle' : '/app/reservas/detalle';
+  return `${destino}?id=${encodeURIComponent(o?.id_cotizacion ?? o?.id_reserva ?? o?.id ?? '')}`;
+};
 const DIA = 864e5;
 const centimos = (monto) => Math.round(Number(monto) * 100);
 
@@ -28,17 +33,6 @@ export const disponible = (creditos) => {
 
 // Vence en 7 dias o menos (y sigue vigente): VENCE PRONTO.
 export const vencePronto = (c) => c.estado === 'vigente' && Date.parse(c.vence) - Date.now() <= 7 * DIA;
-
-// Texto de la devolucion de un credito, en una frase (spec RF-18-creditos, Estados). null sin devolucion.
-export function textoDevolucion(d) {
-  if (!d) return null;
-  const dia = (iso) => diaMes(fechaDe(iso));
-  if (d.estado === 'pendiente') return `Devolución pedida el ${dia(d.solicitada_en)}. Mientras la revisamos, este crédito no se usa ni vence.`;
-  if (d.estado === 'aprobada') return `Devolución aprobada: ${soles(d.monto_aprobado)}. Te la enviamos fuera de la app.${Number(d.monto_aprobado) < Number(d.monto_solicitado) ? ' El resto sigue como crédito.' : ''}`;
-  if (d.estado === 'rechazada') return `Devolución rechazada: «${d.motivo_decision}».`;
-  if (d.estado === 'realizada') return `Devolución hecha el ${dia(d.realizada_en)}: ${d.nota_realizada}`;
-  return null;
-}
 
 // Fecha de vencimiento "17 dic 2026" y fecha con hora "18 nov, 14:30" (Lima).
 export const fechaVence = (iso) => diaMesAnio(fechaDe(iso));

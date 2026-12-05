@@ -114,6 +114,7 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
               <dl class="gestion-datos">
                 <div><dt>Método</dt><dd data-campo="metodo"></dd></div>
                 <div><dt>Monto</dt><dd class="pagos-monto" data-campo="monto"></dd></div>
+                <div data-fila="aceptado" hidden><dt>Monto aceptado</dt><dd data-campo="aceptado"></dd></div>
                 <div data-igv hidden><dt data-igv-etiqueta>IGV incluido</dt><dd></dd></div>
                 <div><dt>Número de operación</dt><dd class="pagos-operacion" data-campo="operacion"></dd></div>
                 <div><dt>Registrado</dt><dd data-campo="registrado"></dd></div>
@@ -133,6 +134,17 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
             <div data-panel="decidir">
               <Panel codigo="V4" titulo="Decisión" variante="lateral">
                 <div class="pagos-decision" data-decidir>
+                  <!-- Precision 25 de RF-02: un pago que excede lo pendiente se aprueba con el monto aceptado y el destino del resto. -->
+                  <div class="pagos-aceptacion" data-aceptacion hidden>
+                    <Campo id="acepta-monto" nombre="monto_aceptado" etiqueta="Monto aceptado (S/)" inputmode="decimal" autocomplete="off" ayuda=" " />
+                    <div class="campo" data-exceso-destino hidden>
+                      <fieldset class="gestion-grupo">
+                        <legend>Qué hacer con el resto</legend>
+                        <Casilla tipo="radio" nombre="exceso" valor="credito" id="exceso-credito" etiqueta="Pasar a crédito del cliente" detalle="El resto queda a su favor para sus próximos pagos." />
+                        <Casilla tipo="radio" nombre="exceso" valor="ninguno" id="exceso-ninguno" etiqueta="Solo cobrar la cuota" detalle="El resto no se registra: lo gestionas fuera de la app." />
+                      </fieldset>
+                    </div>
+                  </div>
                   <p data-consecuencias></p>
                   <BarraAcciones variante="decision">
                     <Boton slot="secundaria" variante="peligro" data-envio data-abrir-rechazo>Rechazar pago</Boton>
@@ -311,6 +323,8 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
     total: 'El crédito queda en S/ 0,00 y avisamos al cliente. Luego haces la devolución fuera de la app y la marcas como hecha. No se puede deshacer.',
     rechazo: 'El crédito sigue igual y el cliente verá tu motivo. No se puede deshacer.',
   };
+  const centimos = (monto) => Math.round(Number(monto ?? 0) * 100);
+  const decimal = (c) => (c / 100).toFixed(2);
   const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
   const hora = (iso) => `${diaMes(fechaDe(iso))}, ${horaDe(iso)}`;
   const horaAnio = (iso) => `${diaMesAnio(fechaDe(iso))}, ${horaDe(iso)}`;
@@ -355,8 +369,12 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
       this.addEventListener('change', (e) => {
         if (e.target.matches('[data-metodo-activo]')) this.avisarSinActivos();
         else if (e.target.matches('input[name="decision"]')) this.cambiarDecision();
+        else if (e.target.matches('input[name="exceso"]')) this.cambiarAceptado();
       });
-      this.addEventListener('input', (e) => e.target.id === 'decision-monto' && this.cambiarDecision(true));
+      this.addEventListener('input', (e) => {
+        if (e.target.id === 'decision-monto') this.cambiarDecision(true);
+        else if (e.target.id === 'acepta-monto') this.cambiarAceptado();
+      });
     }
 
     alEnviar(formulario) {
@@ -371,6 +389,14 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
       if (this.vista === 'devolucion') return this.errorDevolucion(error);
       if (error.estado === 404 && this.vista === 'revisar') this.sustituir('no-encontrada');
       else if (error.codigo === 'pago_ya_validado') this.yaValidado();
+      else if (error.estado === 422 && error.codigo === 'exceso_invalido') {
+        // El servidor sabe lo que falta de verdad: si la pantalla no pidio destino, se lo pide ahora.
+        this.forzarDestino = true;
+        this.querySelector('[data-exceso-destino]').hidden = false;
+        this.validar([{ entrada: this.querySelector('#exceso-credito'), mensaje: 'Elige qué hacer con lo que pasa de lo pendiente.', texto: 'Qué hacer con el resto' }]);
+      } else if (error.estado === 422 && error.codigo === 'monto_aceptado_invalido') {
+        this.validar([{ entrada: this.querySelector('#acepta-monto'), mensaje: this.mensajeAceptado(), texto: 'Monto aceptado' }]);
+      }
       else if (error.estado === 422 && this.vista === 'revisar') {
         const entrada = this.querySelector('[name="motivo"]');
         this.validar([{ entrada, mensaje: entrada.value.trim() ? 'El motivo admite hasta 300 caracteres.' : 'Escribe el motivo del rechazo.', texto: 'Motivo del rechazo' }]);
@@ -431,7 +457,8 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
         if (!p.cliente?.nombre) cliente.classList.add('pagos-sin-nombre');
         fila.querySelector('[data-metodo]').textContent = METODOS[p.metodo] ?? p.metodo;
         fila.querySelector('[data-monto]').textContent = soles(p.monto);
-        if (p.monto_coincide === false) fila.querySelector('[data-nocoincide]').append(this.sello('alerta', 'NO COINCIDE'));
+        if (p.excede) fila.querySelector('[data-nocoincide]').append(this.sello('aviso', 'Excede lo pendiente'));
+        else if (p.monto_coincide === false) fila.querySelector('[data-nocoincide]').append(this.sello('alerta', 'NO COINCIDE'));
         fila.querySelector('[data-operacion]').textContent = p.numero_operacion;
         const [texto, titulo] = fechaPago(validados ? p.validado_en : p.registrado_en);
         const tiempo = fila.querySelector('time');
@@ -450,7 +477,7 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
     // Durante el envío de la decisión, sus opciones también se bloquean.
     bloquear(si) {
       super.bloquear(si);
-      this.querySelectorAll('[data-formulario="decidir"] input, [data-formulario="decidir"] textarea, [data-formulario="realizada"] textarea').forEach((e) => (e.disabled = si));
+      this.querySelectorAll('[data-formulario="decidir"] input, [data-formulario="decidir"] textarea, [data-formulario="realizada"] textarea, [data-aceptacion] input').forEach((e) => (e.disabled = si));
     }
 
     // Trabajo de devoluciones sobre la lista; un fallo deja la lista sin aviso.
@@ -668,7 +695,8 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
       const cliente = p.cliente?.nombre ?? 'Sin nombre';
       campo('metodo').textContent = METODOS[p.metodo] ?? p.metodo;
       campo('monto').append(soles(p.monto));
-      if (p.monto_coincide === false) {
+      if (p.excede) campo('monto').append(' ', this.sello('aviso', 'Excede lo pendiente'));
+      if (p.monto_coincide === false && !p.excede) {
         campo('monto').append(' ', this.sello('alerta', 'NO COINCIDE'));
         const ayuda = document.createElement('p');
         ayuda.className = 'gestion-ayuda';
@@ -684,6 +712,12 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
         nota.className = 'gestion-ayuda';
         nota.textContent = 'Informativo: el comprobante se emite fuera de la app.';
         fila.querySelector('dd').append(nota);
+      }
+      if (p.monto_aceptado !== undefined && p.monto_aceptado !== null) {
+        this.querySelector('[data-fila="aceptado"]').hidden = false;
+        const resto = centimos(p.monto) - centimos(p.monto_aceptado);
+        const destino = p.exceso === 'credito' ? ` · ${soles(decimal(resto))} pasaron a crédito del cliente` : p.exceso === 'ninguno' ? ' · solo se cobró la cuota' : '';
+        campo('aceptado').textContent = `${soles(p.monto_aceptado)}${destino}`;
       }
       campo('operacion').textContent = p.numero_operacion;
       campo('registrado').textContent = horaAnio(p.registrado_en);
@@ -702,7 +736,11 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
       campo('estado').append(this.sello(variante, textoEstado));
       campo('cuota').textContent = `${cuota} · ${soles(p.cuota.monto)}`;
       const confirma = p.cuota.hito === 'al_reservar' && p.reserva.estado === 'pre_reservada';
-      this.querySelector('[data-consecuencias]').textContent = `Al aprobar, la cuota queda pagada${confirma ? `, la ${ases ? 'asesoría' : 'reserva'} se confirma` : ''} y avisamos al cliente. No se puede deshacer.`;
+      if (p.excede && p.estado === 'pendiente_validacion') {
+        this.querySelector('[data-aceptacion]').hidden = false;
+        this.querySelector('#acepta-monto').value = mostrarImporte(p.monto);
+        this.cambiarAceptado();
+      } else this.querySelector('[data-consecuencias]').textContent = `Al aprobar, la cuota queda pagada${confirma ? `, la ${ases ? 'asesoría' : 'reserva'} se confirma` : ''} y avisamos al cliente. No se puede deshacer.`;
       const tituloRechazo = this.querySelector('[data-panel="rechazo"] .panel-titulo');
       tituloRechazo.querySelector('.pagos-folio-titulo')?.remove();
       tituloRechazo.lastChild.textContent = ' Rechazar pago de '; // tras el codigo V4
@@ -795,7 +833,44 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
 
     aprobar(boton) {
       const confirma = this.pago.cuota.hito === 'al_reservar';
-      this.enviar(boton, 'Aprobando…', () => aprobarPago(this.registro), (r) => this.terminar(confirma && r.reserva?.estado === 'confirmada' ? (this.pago.reserva.tipo === 'asesoria' ? 'asesoria-confirmada' : 'reserva-confirmada') : 'pago-aprobado'), true);
+      const cuerpo = this.pago.excede ? this.cuerpoAprobar() : undefined;
+      if (cuerpo === null) return;
+      this.enviar(boton, 'Aprobando…', () => aprobarPago(this.registro, cuerpo), (r) => this.terminar(confirma && r.reserva?.estado === 'confirmada' ? (this.pago.reserva.tipo === 'asesoria' ? 'asesoria-confirmada' : 'reserva-confirmada') : 'pago-aprobado'), true);
+    }
+
+    // Pago que excede: {monto_aceptado, exceso?}. null si algo no cuadra (el error queda junto a su campo).
+    cuerpoAprobar() {
+      this.querySelectorAll('[data-aceptacion] [aria-invalid="true"]').forEach(quitarError);
+      const campo = this.querySelector('#acepta-monto');
+      const aceptado = leerImporte(campo.value);
+      const errores = [];
+      if (aceptado === null || centimos(aceptado) < 0 || centimos(aceptado) > centimos(this.pago.monto)) errores.push({ entrada: campo, mensaje: this.mensajeAceptado(), texto: 'Monto aceptado' });
+      const sobra = !this.querySelector('[data-exceso-destino]').hidden;
+      const destino = this.querySelector('input[name="exceso"]:checked')?.value;
+      if (!errores.length && sobra && !destino) errores.push({ entrada: this.querySelector('#exceso-credito'), mensaje: 'Elige qué hacer con lo que pasa de lo pendiente.', texto: 'Qué hacer con el resto' });
+      if (!this.validar(errores)) return null;
+      return { monto_aceptado: aceptado, ...(sobra && { exceso: destino }) };
+    }
+
+    mensajeAceptado() {
+      return `Escribe un monto entre S/ 0,00 y ${soles(this.pago.monto)}.`;
+    }
+
+    // El destino del resto solo se pide si lo aceptado pasa de la cuota; el texto dice qué pasará.
+    cambiarAceptado() {
+      this.querySelectorAll('[data-aceptacion] [aria-invalid="true"]').forEach(quitarError);
+      const aceptado = leerImporte(this.querySelector('#acepta-monto').value);
+      const sobra = aceptado !== null && centimos(aceptado) > centimos(this.pago.cuota.monto);
+      const destino = this.querySelector('[data-exceso-destino]');
+      if (sobra || this.forzarDestino) destino.hidden = false;
+      else {
+        destino.hidden = true;
+        this.querySelectorAll('input[name="exceso"]').forEach((r) => (r.checked = false));
+      }
+      const elegido = this.querySelector('input[name="exceso"]:checked')?.value;
+      const resto = aceptado === null ? 0 : Math.max(centimos(aceptado) - centimos(this.pago.cuota.monto), 0);
+      const frases = { credito: ` ${soles(decimal(resto))} pasan a crédito del cliente.`, ninguno: ' El resto no se registra.' };
+      this.querySelector('[data-consecuencias]').textContent = `Al aprobar, la cuota queda pagada y avisamos al cliente.${sobra ? (frases[elegido] ?? ' Elige qué hacer con el resto.') : ''} No se puede deshacer.`;
     }
 
     rechazar(formulario) {
@@ -984,6 +1059,14 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
     gap: var(--espacio-2);
     min-block-size: var(--medida-control-tactil);
     color: var(--color-texto-principal);
+  }
+  .pagos-aceptacion {
+    display: grid;
+    gap: var(--espacio-4);
+  }
+  .pagos-aceptacion[hidden],
+  .pagos-aceptacion [hidden] {
+    display: none;
   }
   .pagos-decision[hidden] {
     display: none;

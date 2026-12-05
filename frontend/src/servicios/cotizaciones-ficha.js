@@ -22,6 +22,8 @@ const AVISOS = {
   'cotizacion-rechazada': () => ['Rechazaste la cotización', 'Avisamos al estudio.'],
   'cotizacion-creada': (c, _, rol) => [`Borrador ${c.folio} guardado`, rol === 'profesional' ? 'Envíalo a revisión cuando esté listo.' : ''],
   'cotizacion-guardada': () => ['Cambios guardados', ''],
+  'pago-registrado': () => ['Pago registrado. Queda pendiente de validación', 'Te avisaremos por correo cuando el estudio lo revise.'],
+  'pagado-con-credito': () => ['Pagaste la cuota con tu crédito', ''],
 };
 
 const el = (etiqueta, clase, texto) => Object.assign(document.createElement(etiqueta), { className: clase ?? '', textContent: texto ?? '' });

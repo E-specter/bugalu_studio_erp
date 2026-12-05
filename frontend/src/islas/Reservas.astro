@@ -270,6 +270,7 @@ const filtros = [
 
             <!-- Acciones del lateral: un botón por acción; al abrirla, su panel lo sustituye (una sola a la vez). -->
             <div data-boton="excepcion" hidden><Boton variante="secundario" data-abrir="excepcion">Tratar como nivel 1</Boton></div>
+            <div data-boton="revertir" hidden><Boton variante="secundario" data-abrir="revertir">Revertir excepción</Boton></div>
             <div data-boton="cancelar" hidden><Boton variante="peligro" data-abrir="cancelar">Solicitar cancelación</Boton></div>
 
             <div data-panel="devolucion" hidden>
@@ -322,6 +323,19 @@ const filtros = [
                   <BarraAcciones variante="decision">
                     <Boton slot="secundaria" variante="secundario" data-envio data-volver>{asesoria ? 'Volver a la asesoría' : 'Volver a la reserva'}</Boton>
                     <Boton slot="principal" tipo="submit" data-envio>Tratar como nivel 1</Boton>
+                  </BarraAcciones>
+                </form>
+              </Panel>
+            </div>
+
+            <!-- Precision 25 de RF-02: deshacer el caso excepcional (solo Administrador), con confirmacion en el mismo lateral. -->
+            <div data-panel="revertir" hidden>
+              <Panel titulo="Revertir excepción" variante="lateral" id="revertir">
+                <form novalidate class="gestion-formulario" data-accion="revertir">
+                  <p data-consecuencia>La reserva vuelve al nivel que tenía: se quita el crédito del caso excepcional, se devuelve lo retenido y se reajustan las horas a cuenta. Solo es posible si el cliente no usó ni pidió devolver ese crédito. Queda registrado.</p>
+                  <BarraAcciones variante="decision">
+                    <Boton slot="secundaria" variante="secundario" data-envio data-volver>{asesoria ? 'Volver a la asesoría' : 'Volver a la reserva'}</Boton>
+                    <Boton slot="principal" variante="peligro" tipo="submit" data-envio>Revertir excepción</Boton>
                   </BarraAcciones>
                 </form>
               </Panel>
@@ -565,7 +579,7 @@ const filtros = [
   import { listarMisAsesorias, obtenerAsesoria, actualizarEncuentro, marcarRealizada, guardarNotas, ESTADOS_ASESORIA, MODALIDADES, textoCuotaAsesoria, duracionTexto, pintarPartidasAsesoria } from '../servicios/asesorias.js';
   import { enlaceTexto } from '../servicios/aceptaciones.js';
   import { obtenerContacto } from '../servicios/pagos.js';
-  import { listarMisReservas, obtenerReserva, cancelarReserva, verCancelacion, marcarInasistencia, aplicarExcepcion, simularReprogramacion, reprogramarReserva, elegirDevolucionEstudio, absoluta, faltan, textoCuota, ultimoRechazo, tienePagos } from '../servicios/reservas.js';
+  import { listarMisReservas, obtenerReserva, cancelarReserva, verCancelacion, marcarInasistencia, aplicarExcepcion, revertirExcepcion, simularReprogramacion, reprogramarReserva, elegirDevolucionEstudio, absoluta, faltan, textoCuota, ultimoRechazo, tienePagos } from '../servicios/reservas.js';
   import { consecuenciaCancelarAsesoria, FRANJA_ASESORIA, nivelTexto, consecuenciaCancelar, avisoValidacion, filasVista, anticipacionTexto, entradaReprogramar, nivelReprogramacion, sinReprogramar, FRANJA } from '../servicios/cancelacion.js';
   import { obtenerPerfil } from '../servicios/api.js';
   import { listarCotizaciones, ESTADOS as ESTADOS_COTIZACION } from '../servicios/cotizaciones.js';
@@ -596,7 +610,7 @@ const filtros = [
   const ESTADOS_STACK = PROXIMAS;
   const CUOTAS = { pendiente: ['Pendiente', 'aviso'], en_validacion: ['En validación', 'aviso'], pagada: ['Pagada', 'exito'], anulada: ['Anulada', 'neutra'] };
   // Panel de acción -> título (el folio se suma aparte, sin partirse).
-  const TITULOS = { realizada: 'Marcar realizada · ', cancelar: 'Cancelar reserva ', inasistencia: 'Marcar inasistencia · ', excepcion: 'Tratar como nivel 1 · ', devolucion: 'Devolución íntegra · ', lugar: 'Lugar o enlace · ' };
+  const TITULOS = { realizada: 'Marcar realizada · ', cancelar: 'Cancelar reserva ', inasistencia: 'Marcar inasistencia · ', excepcion: 'Tratar como nivel 1 · ', revertir: 'Revertir excepción · ', devolucion: 'Devolución íntegra · ', lugar: 'Lugar o enlace · ' };
   const ENLACE_INVALIDO = 'Pega un enlace de Google Meet que empiece por https://meet.google.com/.';
   const ENLACE_MEET = /^https:\/\/meet\.google\.com\/[A-Za-z0-9/_?=&.%-]{1,200}$/;
   const AVISO_INVALIDO = 'El aviso no puede ser futuro ni anterior a cuando se hizo la reserva.';
@@ -718,6 +732,7 @@ const filtros = [
       else if (accion === 'reprogramar') this.confirmarReprogramacion();
       else if (accion === 'devolucion') this.devolucion();
       else if (accion === 'inasistencia') this.inasistencia();
+      else if (accion === 'revertir') this.revertir();
       else if (accion === 'lugar') this.lugar();
       else this.excepcion();
     }
@@ -1357,6 +1372,7 @@ const filtros = [
       // Tratar como nivel 1: solo el Administrador, una vez por reserva.
       const excepcion = admin && ((r.estado === 'cancelada' && c?.por === 'cliente' && [2, 3].includes(c.nivel) && positivo(c.retenido) && !c.excepcion) || (r.estado === 'no_asistio' && c?.por === 'inasistencia' && positivo(c.retenido) && !c.excepcion));
       this.alternar('excepcion', excepcion);
+      this.alternar('revertir', admin && Boolean(c?.excepcion));
       // Cancelar: el dueño la solicita; el Administrador la hace por el estudio o a pedido del cliente. Solo antes del inicio.
       // Asesoría: el Administrador también cancela por el estudio tras el inicio, mientras no esté cerrada (CA-11).
       const cancelable = vivo && ['pre_reservada', 'confirmada'].includes(r.estado) && (inicio > ahora || (ASES && admin)) && (this.rol === 'cliente' || admin);
@@ -1456,6 +1472,7 @@ const filtros = [
       else if (nombre === 'inasistencia') this.prepararInasistencia();
       else if (nombre === 'realizada') this.prepararRealizada();
       else if (nombre === 'lugar') this.prepararLugar();
+      else if (nombre === 'revertir') this.prepararRevertir();
       else this.prepararExcepcion();
     }
 
@@ -1521,6 +1538,20 @@ const filtros = [
           this.pintarAcciones();
           this.querySelector('[data-abrir="inasistencia"]').focus();
         } else this.cambio((estado) => (ASES ? `Esta asesoría ya está cerrada: está ${estado}.` : `Esta reserva ya no admite marcar la inasistencia: está ${estado}.`));
+        return true;
+      }
+      if (accion === 'revertir' && error.estado === 409) {
+        const horas = error.detalles?.horas;
+        const TEXTOS = {
+          credito_ya_usado: 'No se puede revertir: el cliente ya usó o pidió devolver el crédito del caso excepcional.',
+          horas_ya_usadas: `No se puede revertir: el cliente ya usó ${horas === undefined ? 'las horas' : `${horas} h`} devueltas.`,
+        };
+        if (TEXTOS[error.codigo]) {
+          this.abierto = null;
+          this.pintarAcciones();
+          enfocarAviso(mostrarAviso(this, 'error', T(TEXTOS[error.codigo])));
+          this.querySelector('[data-abrir="revertir"]')?.focus();
+        } else this.cambio(T('Esta reserva ya no tiene el caso excepcional, quizá desde otra sesión.'));
         return true;
       }
       if (accion === 'excepcion') {
@@ -2209,6 +2240,15 @@ const filtros = [
       return r.cancelacion?.retenido ?? r.pagado;
     }
 
+    prepararRevertir() {
+      const parrafo = this.querySelector('[data-panel="revertir"] [data-consecuencia]');
+      parrafo.textContent = T(parrafo.textContent);
+    }
+
+    revertir() {
+      this.enviar(this.querySelector('[data-panel="revertir"] [type="submit"]'), 'Revirtiendo…', () => revertirExcepcion(this.reserva.id), (nueva) => this.despues(nueva, 'Excepción revertida', T('La reserva volvió al nivel que tenía y el cliente ve lo retenido otra vez.')));
+    }
+
     prepararExcepcion() {
       const campo = this.querySelector('#excepcion-motivo');
       campo.value = '';
@@ -2216,7 +2256,7 @@ const filtros = [
       const retenido = this.retenidoHoy();
       const d = this.reserva.politica?.dias_vigencia_credito;
       this.querySelector('[data-retenido-hoy]').textContent = soles(retenido);
-      this.querySelector('[data-panel="excepcion"] [data-consecuencia]').textContent = ASES ? `Lo retenido (${soles(retenido)}) pasa a un crédito de caso excepcional que vence ${d ? `${d} días` : 'unos días'} después de hoy. Nació de una asesoría: no admite devolución en dinero (sí la parte que venía de un crédito de sala). Solo una vez por asesoría.` : `Lo retenido (${soles(retenido)}) pasa a un crédito de caso excepcional que vence ${d ? `${d} días` : 'unos días'} después de hoy y admite devolución. Solo se puede hacer una vez por reserva y queda registrado quién y por qué. No se puede deshacer.`;
+      this.querySelector('[data-panel="excepcion"] [data-consecuencia]').textContent = ASES ? `Lo retenido (${soles(retenido)}) pasa a un crédito de caso excepcional que vence ${d ? `${d} días` : 'unos días'} después de hoy. El crédito no se devuelve en dinero. Solo una vez por asesoría.` : `Lo retenido (${soles(retenido)}) pasa a un crédito de caso excepcional que vence ${d ? `${d} días` : 'unos días'} después de hoy y no se devuelve en dinero. Solo se puede hacer una vez por reserva y queda registrado quién y por qué. Se puede revertir mientras el cliente no use ese crédito.`;
     }
 
     excepcion() {
@@ -2225,7 +2265,7 @@ const filtros = [
       const motivoTexto = campo.value.trim();
       if (!this.validar(motivoTexto.length < 10 || motivoTexto.length > 500 ? [{ entrada: campo, mensaje: MOTIVO_EXCEPCION, texto: 'Motivo' }] : [])) return;
       const retenido = this.retenidoHoy();
-      this.enviar(this.querySelector('[data-panel="excepcion"] [type="submit"]'), 'Aplicando…', () => aplicarExcepcion(this.reserva.id, motivoTexto), (nueva) => this.despues(nueva, 'Tratada como nivel 1', `${soles(retenido)} pasaron a crédito del cliente, con devolución posible.`));
+      this.enviar(this.querySelector('[data-panel="excepcion"] [type="submit"]'), 'Aplicando…', () => aplicarExcepcion(this.reserva.id, motivoTexto), (nueva) => this.despues(nueva, 'Tratada como nivel 1', `${soles(retenido)} pasaron a crédito del cliente.`));
     }
   }
 

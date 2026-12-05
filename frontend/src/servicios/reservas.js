@@ -29,6 +29,8 @@ export const elegirDevolucionEstudio = (id) => pedir(`/api/v1/reservas/${encodeU
 export const marcarInasistencia = (id) => pedir(`/api/v1/reservas/${encodeURIComponent(id)}/inasistencia`, { method: 'POST' });
 // Administrador: tratar como nivel 1.
 export const aplicarExcepcion = (id, motivo) => pedir(`/api/v1/reservas/${encodeURIComponent(id)}/excepcion`, { method: 'POST', cuerpo: { motivo } });
+// Administrador: deshacer el caso excepcional (200 Reserva o Asesoria).
+export const revertirExcepcion = (id) => pedir(`/api/v1/reservas/${encodeURIComponent(id)}/excepcion`, { method: 'DELETE' });
 
 // Personal y administrador.
 export const listarReservas = ({ desde, hasta }) => pedir(`/api/v1/reservas?${q({ desde, hasta })}`);

@@ -94,6 +94,11 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
               <Campo id="pago-monto" nombre="monto" etiqueta="Monto pagado (S/)" obligatorio inputmode="decimal" autocomplete="off" ayuda={AYUDA_MONTO} />
               <Campo id="pago-operacion" class="pago-operacion" nombre="numero_operacion" etiqueta="Número de operación" obligatorio autocomplete="off" spellcheck="false" ayuda="Está en la constancia de tu app o en el voucher." />
             </div>
+            <!-- Precision 26 de RF-02: pasar de lo que falta no se bloquea; se corrige o se envia a revision del estudio. -->
+            <div class="pago-exceso" data-exceso hidden>
+              <template data-exceso-aviso><Aviso variante="aviso" titulo=" " texto=" " /></template>
+              <Casilla nombre="enviar_a_revision" id="pago-revision" etiqueta="Enviar a revisión del estudio" detalle="El estudio decide qué parte acepta y qué hace con el resto." />
+            </div>
             <CargaArchivos id="pago-captura" nombre="captura" etiqueta="Captura del comprobante" obligatorio ayuda="JPG, PNG o PDF, hasta 5 MB. Que se lean el monto, la fecha y el número de operación." />
           </div>
         </Panel>
@@ -187,6 +192,7 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
           this.aplicarCredito(this.querySelector('[data-aplicar-credito]'));
         }
       });
+      this.addEventListener('input', (e) => e.target.id === 'pago-monto' && this.ayudaMonto());
       this.addEventListener('focusout', (e) => e.target.id === 'pago-monto' && this.ayudaMonto());
       this.addEventListener('cambio', () => this.revisarCaptura());
     }
@@ -349,6 +355,7 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
         campo('falta', soles(this.falta));
       }
       this.querySelector('#pago-monto').value = mostrarImporte(this.falta);
+      this.ayudaMonto();
       this.querySelector('[data-volver]').href = this.urlReserva();
       this.pintarCredito();
       this.pintarMetodos(activos);
@@ -459,11 +466,35 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
       );
     }
 
-    // RN-04 admite pagar otro monto: la ayuda avisa, no es error.
+    // Mas de lo que falta: aviso con dos salidas (corregir o enviar a revision). Menos: RN-04 lo admite y la ayuda avisa, no es error.
+    get excede() {
+      const v = leerImporte(this.querySelector('#pago-monto').value);
+      return v !== null && centimos(v) > centimos(this.falta);
+    }
+
     ayudaMonto() {
       const v = leerImporte(this.querySelector('#pago-monto').value);
-      const distinto = v !== null && Number(v) > 0 && Number(v) !== Number(this.falta);
-      this.querySelector('#pago-monto-ayuda').textContent = distinto ? `No coincide con la cuota (${soles(this.falta)}). Puedes registrarlo igual: el estudio lo revisará.` : AYUDA_MONTO;
+      const menor = v !== null && centimos(v) > 0 && centimos(v) < centimos(this.falta);
+      this.querySelector('#pago-monto-ayuda').textContent = menor ? `No coincide con la cuota (${soles(this.falta)}). Puedes registrarlo igual: el estudio lo revisará.` : `${AYUDA_MONTO} Lo que falta es ${soles(this.falta)}.`;
+      this.avisoExceso();
+    }
+
+    avisoExceso() {
+      const caja = this.querySelector('[data-exceso]');
+      const sobra = this.excede;
+      caja.hidden = !sobra;
+      if (!sobra) {
+        caja.querySelector('#pago-revision').checked = false;
+        return;
+      }
+      // El aviso se clona al hacerse falta: mientras no exceda, la pantalla no lleva otro .aviso.
+      let aviso = caja.querySelector('.aviso');
+      if (!aviso) {
+        caja.prepend(caja.querySelector('template[data-exceso-aviso]').content.cloneNode(true));
+        aviso = caja.querySelector('.aviso');
+      }
+      llenarAviso(aviso, `El monto supera lo pendiente (${soles(this.falta)})`, 'Corrígelo o envíalo a revisión del estudio.');
+      aviso.removeAttribute('role');
     }
 
     revisarCaptura() {
@@ -488,7 +519,9 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
       const numero = operacion.value.trim();
       const errores = [];
       if (!metodo) errores.push({ entrada: this.querySelector('input[name="metodo"]'), mensaje: 'Elige cómo pagaste.', texto: 'Método de pago' });
+      const revision = this.excede && this.querySelector('#pago-revision').checked;
       if (importe === null || Number(importe) <= 0) errores.push({ entrada: monto, mensaje: 'Escribe el monto que pagaste, mayor que 0 (por ejemplo, 225,00).', texto: 'Monto pagado' });
+      else if (this.excede && !revision) errores.push({ entrada: monto, mensaje: `El monto supera lo pendiente (${soles(this.falta)}). Corrígelo o marca «Enviar a revisión del estudio».`, texto: 'Monto pagado' });
       if (!numero) errores.push({ entrada: operacion, mensaje: 'Escribe el número de operación.', texto: 'Número de operación' });
       else if (!OPERACION.test(numero)) errores.push({ entrada: operacion, mensaje: 'Escribe de 4 a 40 letras, cifras o guiones.', texto: 'Número de operación' });
       const errorCaptura = carga.error();
@@ -499,6 +532,7 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
       datos.append('metodo', metodo.value);
       datos.append('monto', importe);
       datos.append('numero_operacion', numero);
+      if (revision) datos.append('enviar_a_revision', 'true');
       datos.append('captura', carga.archivo, carga.archivo.name);
       this.enviar(this.querySelector('[data-registrar]'), 'Registrando pago…', () => registrarPago(datos), () => {
         location.assign(`${this.urlReserva()}&aviso=pago-registrado`);
@@ -560,6 +594,12 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
       if (estado === 422 && codigo === 'metodo_no_disponible') {
         this.metodoNoDisponible(metodo?.value);
         return true;
+      }
+      if (estado === 422 && codigo === 'monto_excede') {
+        // El servidor manda: su maximo reemplaza lo que la pantalla creia que faltaba y deja las dos salidas a la vista.
+        if (error.detalles?.maximo !== undefined) this.falta = error.detalles.maximo;
+        this.avisoExceso();
+        return sobre(monto, `El monto supera lo pendiente (${soles(this.falta)}). Corrígelo o marca «Enviar a revisión del estudio».`, 'Monto pagado');
       }
       if (estado === 422 && codigo === 'datos_invalidos') {
         const destino = { monto: [monto, 'Monto pagado'], numero_operacion: [operacion, 'Número de operación'], captura: [carga.entrada, 'Captura del comprobante'], metodo: [this.querySelector('input[name="metodo"]'), 'Método de pago'] }[error.detalles?.campo];
@@ -653,6 +693,13 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
   }
   .pago :global(.pago-rechazo) {
     margin-block-start: var(--espacio-4);
+  }
+  .pago :global(.pago-exceso) {
+    display: grid;
+    gap: var(--espacio-3);
+  }
+  .pago :global(.pago-exceso[hidden]) {
+    display: none;
   }
   .pago :global(.pago-metodos) {
     display: grid;
