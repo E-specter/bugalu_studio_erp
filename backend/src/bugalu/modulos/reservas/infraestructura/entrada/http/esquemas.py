@@ -227,6 +227,7 @@ class NuevaReserva(BaseModel):
     detalle: TextoLargo | None = None
     version_condiciones: Annotated[str, StringConstraints(pattern=r"^[0-9]+\.[0-9]+\.[0-9]+$")]
     id_proyecto: UUID | None = None  # uno de sus proyectos `activo` (RF-08 CA-07)
+    id_linea_cotizacion: UUID | None = None  # horas a cuenta de una cotizacion aceptada (RF-02)
 
 
 class Referencia(BaseModel):
@@ -473,6 +474,14 @@ class ProyectoDeReserva(BaseModel):
     nombre: str
 
 
+class ACuentaReserva(BaseModel):
+    id_linea: UUID
+    id_cotizacion: UUID
+    folio: str
+    horas: Decimal
+    monto: Decimal
+
+
 class Reserva(BaseModel):
     id: UUID
     folio: str
@@ -501,6 +510,8 @@ class Reserva(BaseModel):
     equipos: list[EquipoReserva] = []
     equipos_editable_hasta: datetime | None = None  # inicio - 24 h (RF-07 CA-12)
     proyecto: ProyectoDeReserva | None = None  # no es un importe: lo ven todos (RF-08)
+    a_cuenta: ACuentaReserva | None = None  # RF-02: horas de una cotizacion que descuenta
+    por_pagar: Decimal | None = None
 
     @classmethod
     def desde_dominio(cls, r: modelos.Reserva, con_importes: bool = True) -> Reserva:
@@ -574,6 +585,11 @@ class Reserva(BaseModel):
                 if r.tipo == "sala"
                 else {}
             ),
+            **(
+                {"a_cuenta": ACuentaReserva(**vars(r.a_cuenta)), "por_pagar": r.por_pagar}
+                if r.a_cuenta
+                else {}
+            ),
             **({"cancelacion": _cancelacion(r.cancelacion)} if r.cancelacion else {}),
             **({"eleccion_estudio": r.eleccion_estudio} if r.eleccion_estudio else {}),
             **({"devolucion": Devolucion.desde_dominio(r.devolucion)} if r.devolucion else {}),
@@ -581,7 +597,7 @@ class Reserva(BaseModel):
         if not con_importes:  # con exclude_unset, lo no enviado no sale en la respuesta
             for campo in (
                 "precio", "cuotas", "pagado", "reprogramaciones", "cancelacion",
-                "devolucion", "eleccion_estudio",
+                "devolucion", "eleccion_estudio", "a_cuenta", "por_pagar",
             ):  # fmt: skip
                 datos.pop(campo, None)
             datos["equipos"] = [e.model_copy(update={"alquiler": None}) for e in datos["equipos"]]

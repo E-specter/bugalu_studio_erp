@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from datetime import datetime
+from decimal import Decimal
 from uuid import UUID
 
 from bugalu.compartido.errores import DatosInvalidos, EnsayoNoDisponible, FueraDeFranja
@@ -10,13 +11,19 @@ from bugalu.modulos.reservas.dominio import disponibilidad as calculo
 from bugalu.modulos.reservas.dominio import reserva as reglas
 from bugalu.modulos.reservas.dominio.disponibilidad import PASO
 from bugalu.modulos.reservas.dominio.modelos import NuevaReserva, Reserva
-from bugalu.modulos.reservas.dominio.puertos import Cotizador, RepositorioReservas
+from bugalu.modulos.reservas.dominio.puertos import Cotizador, HorasACuenta, RepositorioReservas
 
 
 class RegistrarReserva:
-    def __init__(self, reservas: RepositorioReservas, cotizador: Cotizador) -> None:
+    def __init__(
+        self,
+        reservas: RepositorioReservas,
+        cotizador: Cotizador,
+        horas: HorasACuenta | None = None,
+    ) -> None:
         self._reservas = reservas
         self._cotizador = cotizador
+        self._horas = horas
 
     async def ejecutar(
         self,
@@ -31,6 +38,7 @@ class RegistrarReserva:
         tecnicos: Sequence[PedidoTecnico] = (),
         equipos: Sequence[UUID] = (),
         id_proyecto: UUID | None = None,
+        id_linea_cotizacion: UUID | None = None,
     ) -> Reserva:
         reglas.exigir_requisitos(
             await self._reservas.requisitos_para_reservar(), version_condiciones
@@ -40,6 +48,11 @@ class RegistrarReserva:
         cotizacion = await self._cotizador.cotizar(
             id_sala, id_servicio, inicio, fin, id_especialistas, tecnicos=tecnicos, equipos=equipos
         )  # valida sala, servicio y especialistas
+        a_cuenta = None
+        if id_linea_cotizacion is not None and self._horas is not None:  # RF-02, CA-11
+            a_cuenta = await self._horas.calcular(
+                id_linea_cotizacion, id_servicio, inicio, fin, cotizacion.total
+            )
         if cotizacion.categoria == "ensayo" and not await self._reservas.tiene_servicio_previo():
             raise EnsayoNoDisponible("El ensayo se reserva tras un servicio confirmado.")
         minima, maxima = await self._reservas.limites_reserva()
@@ -50,6 +63,23 @@ class RegistrarReserva:
         if await self._reservas.cierres_en(id_sala, inicio, fin_buffer):
             raise FueraDeFranja("La sala está cerrada en ese horario.", {"campo": "inicio"})
         dias, horas = await self._reservas.plazos_pago()
+        if a_cuenta is None:
+            cuotas = tuple(reglas.cuotas_de(cotizacion.total, cotizacion.anticipo))
+        else:  # solo lo que exceda se paga, con la regla de cuotas de siempre sobre ese monto
+            por_pagar = cotizacion.total - a_cuenta.monto
+            cuotas = (
+                tuple(
+                    reglas.cuotas_de(
+                        por_pagar,
+                        reglas.anticipo_de(
+                            por_pagar,
+                            Decimal(cotizacion.parametros_aplicados["porcentaje_adelanto"]),
+                        ),
+                    )
+                )
+                if por_pagar > 0
+                else ()
+            )
         id_reserva = await self._reservas.insertar_reserva(
             NuevaReserva(
                 id_sala,
@@ -60,10 +90,12 @@ class RegistrarReserva:
                 detalle,
                 calcular_vence_pago(ahora, inicio, dias, horas),
                 cotizacion,
-                tuple(reglas.cuotas_de(cotizacion.total, cotizacion.anticipo)),
+                cuotas,
                 id_proyecto,
             )
         )
+        if a_cuenta is not None and self._horas is not None:  # sin cuotas, la base la confirma
+            await self._horas.consumir(id_reserva, a_cuenta)
         if cotizacion.tecnicos:  # el elegido queda apartado desde la pre-reserva (RF-07 CA-09)
             await self._reservas.asignar_tecnicos_elegidos(id_reserva, cotizacion.tecnicos)
         if cotizacion.equipos:  # el stack queda apartado desde la pre-reserva (RF-07 CA-11)

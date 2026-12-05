@@ -2,7 +2,7 @@
 
 from collections.abc import Iterable, Sequence
 from datetime import datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
 from bugalu.compartido.errores import (
@@ -94,6 +94,11 @@ def franja_que_contiene[T: _Intervalo](inicio: datetime, fin: datetime, franjas:
 def cuotas_de(total: Decimal, anticipo: Decimal) -> list[tuple[str, Decimal]]:
     """RN-13: `al_reservar` es el anticipo de la simulacion y `al_terminar` el resto."""
     return [("al_reservar", anticipo), ("al_terminar", total - anticipo)]
+
+
+def anticipo_de(monto: Decimal, porcentaje_adelanto: Decimal) -> Decimal:
+    """RN-13 sobre lo que queda por pagar de una reserva a cuenta (mismo redondeo que el precio)."""
+    return (monto * porcentaje_adelanto / 100).quantize(Decimal("0.01"), ROUND_HALF_UP)
 
 
 def estado_de_cuota(estado_base: str, pagos: Iterable[PagoCuota]) -> str:

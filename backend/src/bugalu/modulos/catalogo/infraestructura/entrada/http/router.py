@@ -8,10 +8,12 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from bugalu.compartido.autenticacion import (
     ResolutorClave,
     obtener_claims,
+    obtener_claims_opcionales,
     obtener_resolutor_clave,
 )
 from bugalu.compartido.base_datos import transaccion_con_identidad, transaccion_publica
 from bugalu.compartido.configuracion import Configuracion, obtener_configuracion
+from bugalu.compartido.errores import NoAutenticado
 from bugalu.compartido.esquemas import RespuestaError
 from bugalu.modulos.catalogo.aplicacion.actualizar_especialista.caso_de_uso import (
     ActualizarEspecialista,
@@ -46,6 +48,10 @@ from bugalu.modulos.catalogo.infraestructura.entrada.http.esquemas import (
 )
 from bugalu.modulos.catalogo.infraestructura.salida.repositorio_postgres import (
     RepositorioCatalogoPostgres,
+)
+from bugalu.modulos.cotizaciones.aplicacion.a_cuenta import LineaACuenta
+from bugalu.modulos.cotizaciones.infraestructura.salida.repositorio_postgres import (
+    RepositorioCotizacionesPostgres,
 )
 
 router = APIRouter(tags=["catalogo"])
@@ -251,12 +257,26 @@ async def eliminar_feriado(request: Request, claims: Claims, fecha: date) -> Res
 @router.post(
     "/simulaciones",
     response_model=Simulacion,
-    summary="Simula el precio de un tramo (publico, no vinculante)",
-    responses=_respuestas(409, 422),
+    summary="Simula el precio de un tramo (publico, no vinculante); con `id_linea_cotizacion`, "
+    "exige sesion y devuelve `a_cuenta` y `por_pagar`",
+    responses=_respuestas(401, 409, 422),
+    response_model_exclude_none=True,
 )
-async def simular_precio(request: Request, cuerpo: NuevaSimulacion) -> Simulacion:
-    async with transaccion_publica(_pool(request)) as conexion:
-        simulacion = await SimularPrecio(RepositorioCatalogoPostgres(conexion)).ejecutar(
+async def simular_precio(
+    request: Request,
+    cuerpo: NuevaSimulacion,
+    claims: Annotated[dict[str, Any] | None, Depends(obtener_claims_opcionales)],
+) -> Simulacion:
+    if cuerpo.id_linea_cotizacion is not None and claims is None:
+        raise NoAutenticado("Falta el token de acceso.")
+    abrir = (
+        transaccion_publica(_pool(request))
+        if claims is None
+        else transaccion_con_identidad(_pool(request), claims)
+    )
+    async with abrir as conexion:
+        catalogo = RepositorioCatalogoPostgres(conexion)
+        simulacion = await SimularPrecio(catalogo).ejecutar(
             cuerpo.id_sala,
             cuerpo.id_servicio,
             cuerpo.inicio,
@@ -265,4 +285,15 @@ async def simular_precio(request: Request, cuerpo: NuevaSimulacion) -> Simulacio
             [PedidoTecnico(t.id_especialista, t.id_personal) for t in cuerpo.tecnicos],
             equipos=cuerpo.equipos,
         )
-    return Simulacion.desde_dominio(simulacion)
+        a_cuenta = None
+        if cuerpo.id_linea_cotizacion is not None:
+            a_cuenta = await LineaACuenta(
+                RepositorioCotizacionesPostgres(conexion), catalogo
+            ).calcular(
+                cuerpo.id_linea_cotizacion,
+                cuerpo.id_servicio,
+                cuerpo.inicio,
+                cuerpo.fin,
+                simulacion.total,
+            )
+    return Simulacion.desde_dominio(simulacion, a_cuenta)

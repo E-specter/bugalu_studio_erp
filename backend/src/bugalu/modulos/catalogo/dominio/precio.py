@@ -240,6 +240,38 @@ def _recargo_del_bloque(
     return max(candidatos, key=lambda c: c[1], default=None)
 
 
+def _componentes(
+    servicio: Servicio, especialistas: Sequence[Especialista]
+) -> list[tuple[str, Decimal, Decimal, Unidad]]:
+    """(nombre, parte fija, tarifa por unidad, unidad) del servicio y de cada especialista."""
+    return [(servicio.nombre, servicio.monto_fijo, servicio.tarifa_hora, Unidad.HORA)] + [
+        (e.nombre, e.monto_fijo, e.monto_variable, e.unidad) for e in especialistas
+    ]
+
+
+def lineas_de_tiempo(
+    componentes: Sequence[tuple[str, Decimal, Decimal, Unidad]], n: int
+) -> list[Linea]:
+    """Por componente, su parte variable de `n` bloques de 30 min y su parte fija, sin recargos."""
+    lineas: list[Linea] = []
+    for nombre, fijo, tarifa, unidad in componentes:
+        por_bloque = tarifa / 2 if unidad is Unidad.HORA else tarifa
+        cantidad = Decimal(n) / 2 if unidad is Unidad.HORA else Decimal(n)
+        if tarifa:
+            lineas.append(Linea(nombre, cantidad, unidad.value, _centimos(por_bloque * n)))
+        if fijo:
+            lineas.append(Linea(f"{nombre} (monto fijo)", Decimal(1), "fijo", _centimos(fijo)))
+    return lineas
+
+
+def valor_de_horas(
+    servicio: Servicio, especialistas: Sequence[Especialista], horas: Decimal
+) -> list[Linea]:
+    """Desglose de `horas` de sala (multiplos de 0.5) a tarifa normal: sin recargos ni IGV y con
+    los montos fijos una sola vez (RF-02). Sirve para horas que un tramo de reserva no admite."""
+    return lineas_de_tiempo(_componentes(servicio, especialistas), int(horas * 2))
+
+
 def calcular_simulacion(
     servicio: Servicio,
     por_defecto: Sequence[Especialista],
@@ -258,22 +290,12 @@ def calcular_simulacion(
         raise ServicioNoReservable("El servicio no se reserva en el calendario.")
     bloques = bloques_del_tramo(inicio, fin)
 
-    # (nombre, parte fija, tarifa por unidad, unidad)
-    componentes = [(servicio.nombre, servicio.monto_fijo, servicio.tarifa_hora, Unidad.HORA)] + [
-        (e.nombre, e.monto_fijo, e.monto_variable, e.unidad)
-        for e in combinar_especialistas(por_defecto, elegidos)
-    ]
     n = len(bloques)
-    lineas: list[Linea] = []
-    variable_por_bloque = Decimal(0)
-    for nombre, fijo, tarifa, unidad in componentes:
-        por_bloque = tarifa / 2 if unidad is Unidad.HORA else tarifa
-        variable_por_bloque += por_bloque
-        cantidad = Decimal(n) / 2 if unidad is Unidad.HORA else Decimal(n)
-        if tarifa:
-            lineas.append(Linea(nombre, cantidad, unidad.value, _centimos(por_bloque * n)))
-        if fijo:
-            lineas.append(Linea(f"{nombre} (monto fijo)", Decimal(1), "fijo", _centimos(fijo)))
+    componentes = _componentes(servicio, combinar_especialistas(por_defecto, elegidos))
+    lineas = lineas_de_tiempo(componentes, n)
+    variable_por_bloque = sum(
+        (t / 2 if u is Unidad.HORA else t for _, _, t, u in componentes), Decimal(0)
+    )
 
     for a in adicionales:  # sin recargos: el adicional es un monto aparte del tiempo de sala
         if monto := a.monto(n):

@@ -14,6 +14,13 @@ from bugalu.modulos.catalogo.infraestructura.entrada.http.esquemas import (
     Parametros,
     ParametrosDanos,
 )
+from bugalu.modulos.catalogo.infraestructura.salida.repositorio_postgres import (
+    RepositorioCatalogoPostgres,
+)
+from bugalu.modulos.cotizaciones.aplicacion.a_cuenta import LineaACuenta
+from bugalu.modulos.cotizaciones.infraestructura.salida.repositorio_postgres import (
+    RepositorioCotizacionesPostgres,
+)
 from bugalu.modulos.reservas.aplicacion.actualizar_parametros.caso_de_uso import (
     ActualizarParametros,
 )
@@ -276,7 +283,11 @@ async def registrar_reserva(request: Request, claims: Claims, cuerpo: NuevaReser
     ahora = datetime.now(UTC)
     async with transaccion_con_identidad(_pool(request), claims) as conexion:
         reserva = await RegistrarReserva(
-            RepositorioReservasPostgres(conexion), CotizadorCatalogo(conexion)
+            RepositorioReservasPostgres(conexion),
+            CotizadorCatalogo(conexion),
+            LineaACuenta(
+                RepositorioCotizacionesPostgres(conexion), RepositorioCatalogoPostgres(conexion)
+            ),
         ).ejecutar(
             cuerpo.id_sala,
             cuerpo.id_servicio,
@@ -289,6 +300,7 @@ async def registrar_reserva(request: Request, claims: Claims, cuerpo: NuevaReser
             [PedidoTecnico(t.id_especialista, t.id_personal) for t in cuerpo.tecnicos],
             cuerpo.equipos,
             cuerpo.id_proyecto,
+            cuerpo.id_linea_cotizacion,
         )
     return Reserva.desde_dominio(reserva)
 

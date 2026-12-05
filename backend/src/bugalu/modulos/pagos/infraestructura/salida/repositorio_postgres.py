@@ -42,10 +42,13 @@ _INDICES = {
 _PAGO = (
     "select p.id, p.estado, p.metodo, p.monto, p.numero_operacion, p.motivo_rechazo, "
     "p.registrado_en, p.validado_en, p.ruta_captura, p.tipo_captura, c.id, c.hito, c.monto, "
-    "r.id, r.folio, r.inicio, r.estado, p.id_cliente, u.nombre, "
-    "r.parametros_aplicados->>'porcentaje_igv', r.tipo "
+    "coalesce(r.id, k.id), coalesce(r.folio, k.folio), coalesce(r.inicio, k.emitida_en), "
+    "coalesce(r.estado, k.estado), p.id_cliente, u.nombre, "
+    "coalesce(r.parametros_aplicados->>'porcentaje_igv', k.impuesto->>'porcentaje'), "
+    "coalesce(r.tipo, 'cotizacion') "  # RF-02: la cuota puede ser de una cotizacion
     "from public.comprobante_pago p join public.cuota c on c.id = p.id_cuota "
-    "join public.reserva r on r.id = c.id_reserva "
+    "left join public.reserva r on r.id = c.id_reserva "
+    "left join public.cotizacion k on k.id = c.id_cotizacion "
     "left join public.usuario u on u.id = p.id_cliente "
 )
 

@@ -48,8 +48,10 @@ _INVALIDOS: dict[str, tuple[type[DatosInvalidos], str, str]] = {
 _CREDITO = (
     "select k.id, k.monto, k.saldo, k.vence, "
     "case when k.estado = 'vigente' and k.vence <= now() and not k.congelado "
-    "then 'vencido' else k.estado end, k.tipo, k.id_reserva, r.folio, r.tipo "
-    "from public.credito k join public.reserva r on r.id = k.id_reserva "
+    "then 'vencido' else k.estado end, k.tipo, coalesce(k.id_reserva, k.id_cotizacion), "
+    "coalesce(r.folio, q.folio), coalesce(r.tipo, 'cotizacion') "  # RF-02: nace de una cotizacion
+    "from public.credito k left join public.reserva r on r.id = k.id_reserva "
+    "left join public.cotizacion q on q.id = k.id_cotizacion "
 )
 
 
@@ -125,10 +127,12 @@ class RepositorioCreditosPostgres:
     async def aplicar_credito(
         self, id_cuota: UUID, monto: Decimal, id_credito: UUID | None
     ) -> UUID:
+        filas = await self._filas("select id_reserva from public.cuota where id = %s", (id_cuota,))
+        if filas and filas[0][0] is None:  # la cuota de una cotizacion se paga con comprobante
+            raise NoPagable("La cuota no se puede pagar ahora.")
         await self._llamar(
             "select public.aplicar_credito(%s, %s, %s)", (id_cuota, monto, id_credito)
         )
-        filas = await self._filas("select id_reserva from public.cuota where id = %s", (id_cuota,))
         id_reserva: UUID = filas[0][0]
         return id_reserva
 

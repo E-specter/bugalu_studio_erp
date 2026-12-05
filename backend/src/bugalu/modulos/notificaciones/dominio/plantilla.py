@@ -5,7 +5,7 @@ tamanos son los literales de los tokens (docs/07-diseno/correos/plantilla.md).
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from html import escape
 from typing import Any
 from urllib.parse import quote
@@ -122,6 +122,21 @@ AVISOS.update(
 )
 # El ingeniero que sale ya no ve la ficha (404): su boton lleva a la lista.
 _PROYECTOS_DEL_INGENIERO = _aviso("PROYECTO", "Ver mis proyectos", "/app/proyectos/")
+_FICHA_COTIZACION = "/app/cotizaciones/detalle?id={id_cotizacion}"
+AVISOS.update(
+    {
+        "cotizacion_en_revision": _aviso(
+            "COTIZACIÓN", "Revisar la cotización", _FICHA_COTIZACION, True
+        ),
+        "cotizacion_emitida": _aviso("COTIZACIÓN", "Ver mi cotización", _FICHA_COTIZACION),
+        "cotizacion_aceptada": _aviso("COTIZACIÓN", "Ver la cotización", _FICHA_COTIZACION),
+        "cotizacion_rechazada": _aviso("COTIZACIÓN", "Ver la cotización", _FICHA_COTIZACION),
+        "cotizacion_caducada": _aviso("COTIZACIÓN", "Ver mi cotización", _FICHA_COTIZACION),
+        "cotizacion_anulada": _aviso("COTIZACIÓN", "Ver mi cotización", _FICHA_COTIZACION),
+        "horas_por_vencer": _aviso("COTIZACIÓN", "Ver mis horas", _FICHA_COTIZACION),
+    }
+)
+_PAGO_DE_COTIZACION = _aviso("PAGO", "Ver mi cotización", _FICHA_COTIZACION)
 _SIN_CUENTA_SI_FALTA = frozenset({"reclamacion_registrada", "reclamacion_respondida"})
 
 
@@ -131,6 +146,14 @@ def _aviso_de(tipo: str, datos: dict[str, Any]) -> Aviso:
         return _SIN_CUENTA
     if tipo == "proyecto_asignado" and datos.get("quitado"):
         return _PROYECTOS_DEL_INGENIERO
+    if tipo in ("pago_aprobado", "pago_rechazado") and datos.get("id_cotizacion"):
+        return _PAGO_DE_COTIZACION
+    if tipo in AVISOS and AVISOS[tipo].etiqueta == "COTIZACIÓN":  # RF-02: el pie sigue a `para`
+        aviso = AVISOS[tipo]
+        admin = datos.get("para") == "administrador"
+        if admin and tipo == "cotizacion_caducada":
+            aviso = replace(aviso, texto_boton="Ver la cotización")
+        return replace(aviso, para_admin=admin)
     if str(datos.get("folio", "")).startswith("A-"):
         if tipo == "reserva_creada" and datos.get("id_cuota"):
             return _PAGAR_ASESORIA

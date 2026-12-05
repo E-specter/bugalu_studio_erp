@@ -9,7 +9,10 @@ import json
 from psycopg import Error
 
 from bugalu.compartido.errores import (
+    AsesoriaNoValida,
     ConfirmacionNoValida,
+    CotizacionVencida,
+    CuotasNoSuman,
     DatosInvalidos,
     ErrorDeNegocio,
     EstadoNoValido,
@@ -17,10 +20,12 @@ from bugalu.compartido.errores import (
     FechaFueraDeEntrega,
     FechaInvalida,
     IngenieroNoValido,
+    LineaNoValida,
     NoEncontrado,
     ProyectoNoValido,
     ReservaNoVinculable,
     RondasInsuficientes,
+    ServicioNoReservable,
     SinPermiso,
     TemaConAvance,
 )
@@ -36,6 +41,11 @@ _DE_DOMINIO: dict[str, tuple[type[ErrorDeNegocio], str]] = {
     "rondas_insuficientes": (RondasInsuficientes, "Las rondas no bajan de las consumidas."),
     "proyecto_no_valido": (ProyectoNoValido, "Ese proyecto no se puede elegir."),
     "datos_invalidos": (DatosInvalidos, "Datos inválidos."),
+    "cuotas_no_suman": (CuotasNoSuman, "Las cuotas deben sumar el total."),
+    "linea_no_valida": (LineaNoValida, "Esa línea no admite la reserva."),
+    "asesoria_no_valida": (AsesoriaNoValida, "La asesoría no admite una cotización."),
+    "cotizacion_vencida": (CotizacionVencida, "La cotización ya venció."),
+    "servicio_no_reservable": (ServicioNoReservable, "El servicio no se reserva en el calendario."),
 }
 
 

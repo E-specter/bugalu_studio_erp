@@ -549,3 +549,22 @@ class RondasInsuficientes(DatosInvalidos):
 
 class ProyectoNoValido(DatosInvalidos):
     codigo = "proyecto_no_valido"
+
+
+# --- RF-02: cotizacion a medida ------------------------------------------------------------------
+
+
+class CuotasNoSuman(DatosInvalidos):
+    codigo = "cuotas_no_suman"
+
+
+class LineaNoValida(DatosInvalidos):
+    codigo = "linea_no_valida"
+
+
+class AsesoriaNoValida(DatosInvalidos):
+    codigo = "asesoria_no_valida"
+
+
+class CotizacionVencida(Conflicto):
+    codigo = "cotizacion_vencida"

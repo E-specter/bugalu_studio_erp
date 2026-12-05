@@ -5,6 +5,7 @@ from typing import Any, Protocol
 from uuid import UUID
 
 from bugalu.modulos.catalogo.dominio.precio import PedidoTecnico
+from bugalu.modulos.cotizaciones.dominio.modelos import ACuenta
 from bugalu.modulos.reservas.dominio.disponibilidad import Tramo
 from bugalu.modulos.reservas.dominio.modelos import (
     Cierre,
@@ -45,6 +46,18 @@ class Cotizador(Protocol):
         `tecnicos`: los que pide el cliente (FuncionNoAdmitida, PersonalOcupado); `excepto`: la
         reserva que se reprograma."""
         ...
+
+
+class HorasACuenta(Protocol):
+    """Horas de una linea de cotizacion que una reserva descuenta (RF-02, CA-11)."""
+
+    async def calcular(
+        self, id_linea: UUID, id_servicio: UUID, inicio: datetime, fin: datetime, total: Decimal
+    ) -> ACuenta:
+        """422 `linea_no_valida` si la linea no sirve para esta reserva."""
+        ...
+
+    async def consumir(self, id_reserva: UUID, a_cuenta: ACuenta) -> None: ...
 
 
 class RepositorioReservas(Protocol):

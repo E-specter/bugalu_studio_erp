@@ -4,6 +4,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
+from bugalu.modulos.cotizaciones.dominio.modelos import ACuenta
 from bugalu.modulos.reservas.dominio.disponibilidad import LIMA
 
 
@@ -291,6 +292,15 @@ class Reserva:
     equipos: tuple[EquipoReservado, ...] = ()  # el stack de una reserva de sala (RF-07 C1)
     tipo: str = "sala"  # sala | asesoria
     proyecto: ProyectoReservado | None = None
+    a_cuenta: ACuenta | None = None  # horas descontadas de una linea de cotizacion (RF-02)
+
+    @property
+    def por_pagar(self) -> Decimal | None:
+        """Lo que queda tras descontar las horas a cuenta; `None` si la reserva no las usa."""
+        total = self.precio.get("total")
+        if self.a_cuenta is None or total is None:
+            return None
+        return Decimal(str(total)) - self.a_cuenta.monto
 
     @property
     def pago_por_validar(self) -> bool:

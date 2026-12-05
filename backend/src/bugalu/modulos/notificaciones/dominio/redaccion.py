@@ -11,6 +11,7 @@ from bugalu.modulos.notificaciones.dominio.formato import (
     _soles,
     formatear_soles,
 )
+from bugalu.modulos.notificaciones.dominio.redaccion_rf02 import REDACTORES_RF02
 from bugalu.modulos.notificaciones.dominio.redaccion_rf07 import REDACTORES_RF07
 from bugalu.modulos.notificaciones.dominio.redaccion_rf08 import REDACTORES_RF08
 from bugalu.modulos.notificaciones.dominio.redaccion_rf15 import (
@@ -21,7 +22,18 @@ from bugalu.modulos.notificaciones.dominio.redaccion_rf16 import REDACTORES_RF16
 from bugalu.modulos.notificaciones.dominio.redaccion_rf18 import REDACTORES_RF18
 
 Instrucciones = Sequence[tuple[str, str]]  # (metodo, texto) de los metodos activos
-_HITOS = {"al_reservar": "al reservar", "al_terminar": "al terminar"}
+_HITOS = {
+    "al_reservar": "al reservar",
+    "al_terminar": "al terminar",
+    "al_aceptar": "al aceptar",
+    "a_fecha": "a la fecha pactada",
+    "al_aprobar_version": "al aprobar la versión final",
+}
+
+
+def _de(datos: dict[str, Any]) -> str:
+    """El pago es de una cuota de cotizacion (sin `id_reserva`) o de una reserva."""
+    return "de la cotización" if datos.get("id_cotizacion") else "de la reserva"
 
 
 def _datos_para_pagar(instrucciones: Instrucciones) -> str:
@@ -96,23 +108,33 @@ def _pago_registrado(datos: dict[str, Any]) -> tuple[str, str]:
     )
 
 
+def _objeto(datos: dict[str, Any]) -> str:
+    return "cotización" if datos.get("id_cotizacion") else "reserva"
+
+
+def _habilitadas(datos: dict[str, Any]) -> str:
+    if not datos.get("horas_habilitadas"):
+        return ""
+    return "\nCon este pago, tus horas de sala quedaron habilitadas.\n"
+
+
 def _pago_aprobado(datos: dict[str, Any]) -> tuple[str, str]:
     confirmada = (
         "\nCon este pago, tu reserva está confirmada.\n" if datos.get("reserva_confirmada") else ""
     )
     return (
-        f"Pago aprobado de la reserva {datos['folio']}",
+        f"Pago aprobado {_de(datos)} {datos['folio']}",
         f"Aprobamos tu pago de {_soles(datos['monto'])} ({_HITOS[datos['hito']]}) "
-        f"de la reserva {datos['folio']}.\n{confirmada}",
+        f"{_de(datos)} {datos['folio']}.\n{confirmada}{_habilitadas(datos)}",
     )
 
 
 def _pago_rechazado(datos: dict[str, Any]) -> tuple[str, str]:
     return (
-        f"Pago rechazado de la reserva {datos['folio']}",
+        f"Pago rechazado {_de(datos)} {datos['folio']}",
         f"No pudimos aprobar tu pago de {_soles(datos['monto'])} ({_HITOS[datos['hito']]}) "
-        f"de la reserva {datos['folio']}.\n\nMotivo: {datos['motivo']}\n\n"
-        "Puedes registrar otro pago desde el detalle de tu reserva.\n",
+        f"{_de(datos)} {datos['folio']}.\n\nMotivo: {datos['motivo']}\n\n"
+        f"Puedes registrar otro pago desde el detalle de tu {_objeto(datos)}.\n",
     )
 
 
@@ -199,6 +221,8 @@ def redactar(
         return _reserva_finalizada_saldo(datos, instrucciones)
     if tipo in ASESORIA_DE_RESERVA and asesoria:
         return ASESORIA_DE_RESERVA[tipo](datos)
+    if tipo in REDACTORES_RF02:
+        return REDACTORES_RF02[tipo](datos)
     if tipo in REDACTORES_RF07:
         return REDACTORES_RF07[tipo](datos)
     if tipo in REDACTORES_RF08:

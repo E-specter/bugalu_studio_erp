@@ -20,6 +20,9 @@ from bugalu.modulos.catalogo.infraestructura.entrada.http.router import router a
 from bugalu.modulos.catalogo.infraestructura.entrada.http.router_cambios import (
     router as router_cambios,
 )
+from bugalu.modulos.cotizaciones.infraestructura.entrada.http.router import (
+    router as router_cotizaciones,
+)
 from bugalu.modulos.identidad.infraestructura.entrada.http.router import router as router_identidad
 from bugalu.modulos.identidad.infraestructura.entrada.http.router_textos import (
     router as router_textos,
@@ -101,4 +104,5 @@ def crear_app() -> FastAPI:
     app.include_router(router_personal, prefix="/api/v1")
     app.include_router(router_equipos, prefix="/api/v1")
     app.include_router(router_proyectos, prefix="/api/v1")
+    app.include_router(router_cotizaciones, prefix="/api/v1")
     return app

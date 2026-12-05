@@ -45,6 +45,7 @@ from bugalu.compartido.errores import (
 from bugalu.compartido.errores_sql import traducir_error_sql
 from bugalu.compartido.zona import a_lima
 from bugalu.modulos.catalogo.dominio.precio import desglosar_igv_incluido
+from bugalu.modulos.cotizaciones.dominio.modelos import ACuenta
 from bugalu.modulos.reservas.dominio.disponibilidad import Tramo
 from bugalu.modulos.reservas.dominio.modelos import (
     PARAMETROS,
@@ -306,6 +307,21 @@ def _con_concepto(
         else c
         for c in cuotas
     ]
+
+
+def _con_a_cuenta(precio: dict[str, Any], a_cuenta: ACuenta | None) -> dict[str, Any]:
+    """Una linea negativa con lo descontado de la cotizacion; se arma al leer para no tocar el
+    precio guardado, que RF-07 y RF-18 recalculan."""
+    if a_cuenta is None or "lineas" not in precio:
+        return precio
+    horas = format(a_cuenta.horas.normalize(), "f")
+    linea = {
+        "concepto": f"A cuenta de {a_cuenta.folio} · {horas} h",
+        "cantidad": "1",
+        "unidad": "unidad",
+        "monto": str(-a_cuenta.monto),
+    }
+    return {**precio, "lineas": [*precio["lineas"], linea]}
 
 
 def _con_impuesto(precio: dict[str, Any], aplicados: dict[str, Any]) -> dict[str, Any]:
@@ -769,6 +785,7 @@ class RepositorioReservasPostgres:
         nombres = await self._nombres_de_personas(filas)
         reprogramaciones = await self._reprogramaciones(ids)
         devoluciones = await self._devoluciones_del_estudio(ids)
+        a_cuentas = await self._a_cuentas(ids)
         return [
             Reserva(
                 id=f[0],
@@ -778,7 +795,7 @@ class RepositorioReservasPostgres:
                 inicio=f[4],
                 fin=f[5],
                 fin_buffer=f[6],
-                precio=_con_impuesto(f[7], f[17]),
+                precio=_con_a_cuenta(_con_impuesto(f[7], f[17]), a_cuentas.get(f[0])),
                 vence_pago=f[8],
                 id_cliente=f[9],
                 sala=Referencia(f[10], f[11]),
@@ -797,9 +814,24 @@ class RepositorioReservasPostgres:
                 equipos=tuple(equipos.get(f[0], [])),
                 tipo=f[30],
                 proyecto=ProyectoReservado(f[31], f[32], f[33]) if f[31] else None,
+                a_cuenta=a_cuentas.get(f[0]),
             )
             for f in filas
         ]
+
+    async def _a_cuentas(self, ids: Sequence[UUID]) -> dict[UUID, ACuenta]:
+        """Horas de una linea de cotizacion que cada reserva descuenta (RF-02): solo el dueno y el
+        Administrador las leen (la RLS), el resto no las ve."""
+        if not ids:
+            return {}
+        filas = await self._filas(
+            "select v.id_reserva, v.id_linea, c.id, c.folio, v.horas, v.monto "
+            "from public.reserva_linea_cotizacion v "
+            "join public.linea_cotizacion l on l.id = v.id_linea "
+            "join public.cotizacion c on c.id = l.id_cotizacion where v.id_reserva = any(%s)",
+            (list(ids),),
+        )
+        return {f[0]: ACuenta(f[1], f[2], f[3], f[4], f[5]) for f in filas}
 
     async def _equipos_de(self, filas: Sequence[Any]) -> dict[UUID, list[EquipoReservado]]:
         """El stack de cada reserva: su dueno y el Administrador con importes; el tecnico asignado

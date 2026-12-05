@@ -10,9 +10,11 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    SerializerFunctionWrapHandler,
     StrictInt,
     StringConstraints,
     field_validator,
+    model_serializer,
     model_validator,
 )
 
@@ -20,6 +22,7 @@ from bugalu.compartido.esquemas import TextoCorto
 from bugalu.modulos.catalogo.dominio import cambios_sensibles as sensibles
 from bugalu.modulos.catalogo.dominio import precio
 from bugalu.modulos.catalogo.dominio.precio import Unidad
+from bugalu.modulos.cotizaciones.dominio.modelos import ACuenta
 
 # Decimales con la forma de numeric(10, 2) y numeric(5, 2): el 422 sale aqui, no de la base.
 Monto = Annotated[Decimal, Field(ge=0, max_digits=10, decimal_places=2, allow_inf_nan=False)]
@@ -101,6 +104,14 @@ class Impuesto(BaseModel):
     monto: Decimal
 
 
+class ACuentaSimulada(BaseModel):
+    id_linea: UUID
+    id_cotizacion: UUID
+    folio: str
+    horas: Decimal
+    monto: Decimal
+
+
 class Simulacion(BaseModel):
     lineas: list[Linea]
     recargos: list[LineaRecargo]
@@ -108,10 +119,22 @@ class Simulacion(BaseModel):
     anticipo: Decimal
     impuesto: Impuesto
     porcentaje_adelanto: Decimal
+    a_cuenta: ACuentaSimulada | None = None
+    por_pagar: Decimal | None = None
+
+    @model_serializer(mode="wrap")
+    def _sin_a_cuenta_si_no_hay(self, siguiente: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        datos: dict[str, Any] = siguiente(self)
+        if datos.get("a_cuenta") is None:  # una simulacion sin linea es la de siempre
+            datos.pop("a_cuenta", None)
+            datos.pop("por_pagar", None)
+        return datos
 
     @classmethod
-    def desde_dominio(cls, s: precio.Simulacion) -> Simulacion:
+    def desde_dominio(cls, s: precio.Simulacion, a_cuenta: ACuenta | None = None) -> Simulacion:
         return cls(
+            a_cuenta=ACuentaSimulada(**vars(a_cuenta)) if a_cuenta else None,
+            por_pagar=s.total - a_cuenta.monto if a_cuenta else None,
             lineas=[Linea(**vars(x)) for x in s.lineas],
             recargos=[LineaRecargo(**vars(x)) for x in s.recargos],
             total=s.total,
@@ -259,6 +282,7 @@ class NuevaSimulacion(BaseModel):
     especialistas: Annotated[list[UUID], Field(max_length=20)] = []
     tecnicos: Annotated[list[PedidoTecnicoCuerpo], Field(max_length=20)] = []
     equipos: Annotated[list[UUID], Field(max_length=20)] = []
+    id_linea_cotizacion: UUID | None = None  # RF-02: requiere sesion
 
 
 # --- RF-20: cambios sensibles -------------------------------------------------------------------
