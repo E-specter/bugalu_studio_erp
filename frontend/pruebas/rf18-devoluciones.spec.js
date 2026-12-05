@@ -36,7 +36,7 @@ for (const t of tamanos) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^devoluciones$/i);
     await expect(page.locator('.encabezado')).toContainText('[A11] COBROS / DEVOLUCIONES');
     await expect(page.locator('.encabezado-ruta li')).toHaveText(['Inicio', 'Pagos', 'Devoluciones']);
-    await expect(page.locator('.encabezado-descripcion')).toHaveText('Devoluciones que pidieron los clientes y las de cancelaciones del estudio. Decide cada una y márcala cuando hayas devuelto el dinero.');
+    await expect(page.locator('.encabezado-descripcion')).toHaveText('Devoluciones de las reservas que canceló el estudio. Márcalas como hechas cuando hayas devuelto el dinero.');
     await expect(page.getByRole('link', { name: 'Volver a pagos' })).toHaveAttribute('href', '/app/pagos/');
     await expect(page.getByRole('link', { name: 'Pendientes' })).toHaveAttribute('aria-current', 'true');
     await expect(page.locator('[data-total]')).toHaveText('3 devoluciones pendientes');
@@ -91,7 +91,7 @@ test('devoluciones: vacío de pendientes sin acción y vacío de otros filtros c
   await colas(page, {});
   await lista(page);
   await expect(page.locator('[data-salida]').getByText('No hay devoluciones por decidir')).toBeVisible();
-  await expect(page.getByText('Cuando un cliente pida la devolución de un crédito, aparecerá aquí.')).toBeVisible();
+  await expect(page.getByText('Las devoluciones de cancelaciones del estudio llegan aprobadas: están en APROBADAS.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ver pendientes' })).toHaveCount(0);
   await sinViolaciones(page);
   await page.screenshot({ path: 'pruebas/capturas/rf18-devoluciones-vacio-1440.png', fullPage: true });

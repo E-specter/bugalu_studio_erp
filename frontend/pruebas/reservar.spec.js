@@ -23,7 +23,7 @@ const SIM = {
   anticipo: '145.00',
   porcentaje_adelanto: 50,
 };
-const RESERVA = { id: R1, folio: 'R-2026-00013', estado: 'pre_reservada', motivo_cancelacion: null, inicio: INI, fin: t('19', '12:00'), fin_buffer: t('19', '12:30'), sala: 'La Molina', servicio: 'Grabación', especialistas: [{ id: 'e1', nombre: 'Ingeniero de sonido' }], precio: SIM, cuotas: [], vence_pago: '2026-11-17T10:00:00-05:00' };
+const RESERVA = { id: R1, folio: 'R-2026-00013', estado: 'pre_reservada', motivo_cancelacion: null, inicio: INI, fin: t('19', '12:00'), fin_buffer: t('19', '12:30'), sala: { id: 'sala-1', nombre: 'La Molina' }, servicio: { id: 's1', nombre: 'Grabación', categoria: 'grabacion' }, especialistas: [{ id: 'e1', nombre: 'Ingeniero de sonido' }], precio: SIM, cuotas: [], vence_pago: '2026-11-17T10:00:00-05:00' };
 const DISP = {
   limites: { desde: t('16', '10:00'), hasta: '2026-12-15T10:00:00-05:00' },
   franjas: [{ id: 'f1', inicio: t('19', '10:00'), fin: t('19', '14:00') }],

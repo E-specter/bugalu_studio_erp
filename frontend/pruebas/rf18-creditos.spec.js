@@ -38,7 +38,7 @@ for (const t of tamanos) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/mis créditos/i);
     await expect(page.locator('.encabezado')).toContainText('[P3] SALA / CRÉDITOS');
     await expect(page.locator('.encabezado-ruta li')).toHaveText(['Inicio', 'Reservas', 'Créditos']);
-    await expect(page.locator('.encabezado-descripcion')).toHaveText('Lo que te queda a favor por cancelar o reprogramar. Úsalo al pagar una cuota antes de que venza.');
+    await expect(page.locator('.encabezado-descripcion')).toHaveText('Lo que te queda a favor por cancelar, reprogramar, una cotización caducada o un pago de más. Úsalo al pagar una cuota antes de que venza.');
     const disponible = page.getByRole('region', { name: /Disponible/i });
     await expect(disponible).toContainText('S/ 180,00 para usar en tus reservas');
     await expect(disponible).toContainText('Lo eliges al pagar una cuota.');

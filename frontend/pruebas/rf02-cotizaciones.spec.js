@@ -1063,7 +1063,9 @@ test.describe('reservar con horas de una cotizacion', () => {
   const SIM = { lineas: [{ concepto: 'Grabación de voces', cantidad: '2.0', unidad: 'hora', monto: '160.00' }, { concepto: 'Ingeniero de sonido', cantidad: '4.0', unidad: 'lapso_30', monto: '100.00' }], recargos: [], total: '260.00', anticipo: '130.00', porcentaje_adelanto: 50, impuesto: IGV(260) };
   const SIM_CUENTA = { ...SIM, a_cuenta: { folio: 'COT-2026-0002', horas: '2.0', monto: '260.00' }, por_pagar: '0.00', anticipo: '0.00' };
   const SIM_PARCIAL = { ...SIM, recargos: [{ tipo: 'fin_de_semana', bloques: 4, monto: '39.00' }], total: '299.00', a_cuenta: { folio: 'COT-2026-0002', horas: '2.0', monto: '260.00' }, por_pagar: '39.00', anticipo: '19.50' };
-  const RESERVA = (extra = {}) => ({ id: R1, folio: 'R-2026-00020', estado: 'confirmada', motivo_cancelacion: null, inicio: INI, fin: '2026-12-18T12:00:00-05:00', fin_buffer: '2026-12-18T12:30:00-05:00', sala: 'Sala principal', servicio: 'Grabación de voces', especialistas: [{ id: 'e1', nombre: 'Ingeniero de sonido' }], precio: SIM_CUENTA, cuotas: [], pago_por_validar: false, vence_pago: null, a_cuenta: { id_cotizacion: CID, folio: 'COT-2026-0002', horas: '2.0' }, ...extra });
+  // Forma real de Reserva.precio: sin `a_cuenta` ni `por_pagar` (van arriba de la reserva) y con la linea "A cuenta de {folio}" en negativo.
+  const PRECIO_RESERVA = ({ a_cuenta, por_pagar, ...resto }) => ({ ...resto, lineas: [...resto.lineas, { concepto: `A cuenta de ${a_cuenta.folio} (2 h)`, cantidad: '1', unidad: 'fijo', monto: `-${a_cuenta.monto}` }] });
+  const RESERVA = (extra = {}) => ({ id: R1, folio: 'R-2026-00020', estado: 'confirmada', motivo_cancelacion: null, inicio: INI, fin: '2026-12-18T12:00:00-05:00', fin_buffer: '2026-12-18T12:30:00-05:00', sala: SALA, servicio: { id: 's1', nombre: 'Grabación de voces', categoria: 'grabacion' }, especialistas: [{ id: 'e1', nombre: 'Ingeniero de sonido' }], precio: PRECIO_RESERVA(SIM_CUENTA), cuotas: [], pago_por_validar: false, vence_pago: null, a_cuenta: { id_linea: LID, id_cotizacion: CID, folio: 'COT-2026-0002', horas: '2.0', monto: '260.00' }, por_pagar: '0.00', ...extra });
 
   async function montar(page, { horas = json(200, HORAS), sim = (r) => r.fulfill(json(200, r.request().postDataJSON().id_linea_cotizacion ? SIM_CUENTA : SIM)), crear = (r) => r.fulfill(json(201, RESERVA())) } = {}) {
     await page.clock.setFixedTime(AHORA);
@@ -1147,7 +1149,7 @@ test.describe('reservar con horas de una cotizacion', () => {
   });
 
   test('con algo por pagar (recargo): POR PAGAR y anticipo salen de la API y la reserva queda como siempre sobre ese resto', async ({ page }) => {
-    await montar(page, { sim: (r) => r.fulfill(json(200, SIM_PARCIAL)), crear: (r) => r.fulfill(json(201, RESERVA({ estado: 'pre_reservada', precio: SIM_PARCIAL, cuotas: [{ id: Q1, hito: 'al_reservar', monto: '19.50', estado: 'pendiente', pagable: true, pagado: '0.00', pagos: [] }, { id: Q2, hito: 'al_terminar', monto: '19.50', estado: 'pendiente', pagable: false, pagado: '0.00', pagos: [] }], vence_pago: '2026-12-15T10:00:00-05:00' })) ) });
+    await montar(page, { sim: (r) => r.fulfill(json(200, SIM_PARCIAL)), crear: (r) => r.fulfill(json(201, RESERVA({ estado: 'pre_reservada', precio: PRECIO_RESERVA(SIM_PARCIAL), por_pagar: '39.00', cuotas: [{ id: Q1, hito: 'al_reservar', monto: '19.50', estado: 'pendiente', pagable: true, pagado: '0.00', pagos: [] }, { id: Q2, hito: 'al_terminar', monto: '19.50', estado: 'pendiente', pagable: false, pagado: '0.00', pagos: [] }], vence_pago: '2026-12-15T10:00:00-05:00' })) ) });
     await page.goto(PASO4(`&linea=${LID}`));
     await expect(page.getByText(/S\/\s*39,00/).first()).toBeVisible();
     await expect(page.getByText(/S\/\s*19,50/).first()).toBeVisible();

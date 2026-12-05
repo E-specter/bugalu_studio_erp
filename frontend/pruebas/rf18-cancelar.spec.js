@@ -23,7 +23,7 @@ test.beforeEach(async ({ page }) => {
 
 // --- Vista previa por nivel (CA-02) ---
 const EJEMPLOS = [
-  [1, ['Nivel 1: avisas con más de 48 h.', 'Faltan 2 d 6 h para tu sesión.', 'S/ 100,00', 'S/ 0,00', 'Todo lo que pagaste pasa a crédito para otra reserva tuya. Si prefieres el dinero, puedes pedir la devolución desde Mis créditos.']],
+  [1, ['Nivel 1: avisas con más de 48 h.', 'Faltan 2 d 6 h para tu sesión.', 'S/ 100,00', 'S/ 0,00', 'Todo lo que pagaste pasa a crédito para otra reserva tuya, sin devolución en dinero. El horario se libera al momento y la cancelación no se puede deshacer.']],
   [2, ['Nivel 2: avisas entre 24 y 48 h antes.', 'Faltan 1 d 6 h para tu sesión.', 'S/ 50,00', 'Se retiene una penalización del 25 % del total. El resto pasa a crédito para otra reserva tuya, sin devolución.']],
   [3, ['Nivel 3: avisas con 24 h o menos.', 'Faltan 10 h para tu sesión.', 'S/ 100,00', 'Se retiene todo lo que pagaste y no hay crédito.']],
 ];

@@ -96,7 +96,7 @@ for (const t of tamanos) {
     await expect(filaA).toContainText('· asesoría');
     // RF-02 precision 27: ni el de sala ni el de asesoria ofrecen devolucion; un solo saldo para reservas, asesorias y cotizaciones.
     await expect(page.getByRole('button', { name: /Pedir devolución/ })).toHaveCount(0);
-    await expect(page.getByRole('region', { name: /Cómo funciona/i })).toContainText('Úsalo en tus reservas, asesorías o cotizaciones');
+    await expect(page.getByRole('region', { name: /Cómo funciona/i })).toContainText('de reservas, asesorías o cotizaciones');
     await sinViolaciones(page);
     expect(await sinDesborde(page)).toBe(true);
     expect(consola).toEqual([]);
