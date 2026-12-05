@@ -34,6 +34,17 @@ with psycopg.connect(Configuracion().url_base_datos_admin) as conexion:
     conexion.execute("alter table public.registro_cambio enable trigger registro_cambio_sin_edicion")
     conexion.execute("delete from public.confirmacion_cambio where recurso = 'proyecto' and id_recurso = any(%s)", (proyectos,))
     conexion.execute("delete from public.proyecto_musical where id = any(%s)", (proyectos,))
+    # RF-02: cotizaciones de los clientes de prueba (`id_cliente` no es en cascada; las lineas, el detalle, `reserva_linea_cotizacion`, las cuotas y los creditos
+    # con `id_cotizacion` caen con ellas, pero se borran aqui de forma explicita) y sus avisos (`cotizacion_en_revision` llega a TODOS los administradores).
+    cotizaciones = [f[0] for f in conexion.execute("select id from public.cotizacion where id_cliente = any(%s)", (ids,))]
+    lineas = [f[0] for f in conexion.execute("select id from public.linea_cotizacion where id_cotizacion = any(%s)", (cotizaciones,))]
+    conexion.execute("delete from public.notificacion where datos ->> 'id_cotizacion' = any(%s)", ([str(i) for i in cotizaciones],))
+    conexion.execute("delete from public.reserva_linea_cotizacion where id_linea = any(%s)", (lineas,))
+    conexion.execute("delete from public.linea_cotizacion_detalle where id_linea = any(%s)", (lineas,))
+    conexion.execute("delete from public.credito where id_cotizacion = any(%s)", (cotizaciones,))
+    conexion.execute("delete from public.linea_cotizacion where id = any(%s)", (lineas,))
+    conexion.execute("delete from public.cuota where id_cotizacion = any(%s)", (cotizaciones,))
+    conexion.execute("delete from public.cotizacion where id = any(%s)", (cotizaciones,))
     conexion.execute("delete from public.notificacion where lower(destinatario) = any(%s)", (correos,))
     conexion.execute("delete from public.notificacion where tipo = 'texto_legal_nuevo' and creada_en >= %s", (desde,))
     # RF-16: las hojas de reclamacion y sus adjuntos son inmutables y no se borran (al borrar la cuenta quedan con id_cuenta nulo): no cuentan como restos.
@@ -89,7 +100,14 @@ with psycopg.connect(Configuracion().url_base_datos_admin) as conexion:
                 + (select count(*) from public.comprobante_pago where id_cliente = any(%s))
                 + (select count(*) from public.reserva_especialista e where not exists (select 1 from public.reserva r where r.id = e.id_reserva))
                 + (select count(*) from public.notificacion where lower(destinatario) = any(%s))
-                + (select count(*) from public.credito c where not exists (select 1 from public.reserva r where r.id = c.id_reserva))
+                + (select count(*) from public.credito c where c.id_reserva is not null and not exists (select 1 from public.reserva r where r.id = c.id_reserva))
+                + (select count(*) from public.credito c where c.id_cotizacion is not null and not exists (select 1 from public.cotizacion q where q.id = c.id_cotizacion))
+                + (select count(*) from public.credito where id_cliente = any(%s))
+                + (select count(*) from public.cotizacion q where not exists (select 1 from auth.users a where a.id = q.id_cliente))
+                + (select count(*) from public.linea_cotizacion l where not exists (select 1 from public.cotizacion q where q.id = l.id_cotizacion))
+                + (select count(*) from public.reserva_linea_cotizacion x where not exists (select 1 from public.reserva r where r.id = x.id_reserva))
+                + (select count(*) from public.cuota c where c.id_cotizacion is not null and not exists (select 1 from public.cotizacion q where q.id = c.id_cotizacion))
+                + (select count(*) from public.notificacion where datos ->> 'id_cotizacion' = any(%s))
                 + (select count(*) from public.devolucion d where not exists (select 1 from public.reserva r where r.id = d.id_reserva))
                 + (select count(*) from public.reprogramacion g where not exists (select 1 from public.reserva r where r.id = g.id_reserva))
                 + (select count(*) from public.aplicacion_credito a where not exists (select 1 from public.credito c where c.id = a.id_credito))
@@ -108,7 +126,7 @@ with psycopg.connect(Configuracion().url_base_datos_admin) as conexion:
                 + (select count(*) from public.proyecto_musical p where not exists (select 1 from auth.users a where a.id = p.id_cliente))
                 + (select count(*) from public.notificacion where datos ->> 'id_proyecto' = any(%s))
                 + (select count(*) from public.registro_cambio where recurso = 'proyecto' and id_recurso = any(%s))""",
-        (correos, ids, correos, desde, ids, ids, ids, prefijo_especialidades, prefijo_especialidades, [str(i) for i in proyectos], proyectos),
+        (correos, ids, correos, ids, [str(i) for i in cotizaciones], desde, ids, ids, ids, prefijo_especialidades, prefijo_especialidades, [str(i) for i in proyectos], proyectos),
     ).fetchone()
 if restos != (0,) or restos_rf07 != (0,):
     sys.exit(f"Quedaron {restos[0] + restos_rf07[0]} restos de las pruebas en la base.")
