@@ -64,6 +64,14 @@ Antes de cada aceptación, la interfaz muestra el resumen de su paso, un enlace 
 
 **Casillas (opcionales, separadas):** "Autorizo al estudio a usar fotos y videos del proceso en que aparezco." · "No quiero que el estudio use mi material en sus promociones."
 
+## Testimonios
+
+[Pendiente de revisión del abogado: texto nuevo de RF-13, posterior a la aprobación 1.0.0.]
+
+**Resumen:** Es opcional y no cambia nada de tu servicio. Si lo marcas, podemos publicar tu comentario con tu nombre artístico en nuestra web y redes. Tus notas y tus datos de contacto nunca se publican. Puedes retirar el permiso cuando quieras desde tu proyecto o tu perfil, y lo retiramos al momento de la plataforma.
+
+**Casilla (opcional):** "Autorizo publicar mi comentario con mi nombre artístico."
+
 ## Cancelar o reprogramar
 
 **Resumen (se arma con los datos de la reserva):** Faltan [horas] para tu sesión: estás en el nivel [n]. Si cancelas, se retiene [monto] y [monto] pasa a crédito, válido 30 días, hasta [fecha]; si reprogramas, [costo]. Esta acción no se puede deshacer.
