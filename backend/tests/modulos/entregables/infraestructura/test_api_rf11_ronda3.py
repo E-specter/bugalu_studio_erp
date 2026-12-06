@@ -186,7 +186,6 @@ async def test_via_aplicar_credito_a_la_reserva_vinculada(
     assert saldados(sql, p) == 1
 
 
-@pytest.mark.xfail(strict=True, reason="hueco declarado: caducar_reservas deja el saldo en cero sin revisar el aviso proyecto_saldado")
 async def test_via_caducar_reservas_hueco_declarado(
     cliente: AsyncClient, administrador: UsuarioDePrueba, cliente_a: UsuarioDePrueba, personal: UsuarioDePrueba,
     sql: Ejecutar, configuracion: Configuracion,

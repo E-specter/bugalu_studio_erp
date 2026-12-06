@@ -90,7 +90,7 @@ select ok(not has_function_privilege(r, f, 'execute'), r || ' no ejecuta la inte
        unnest(array['public.igv_de(numeric)', 'public.masters_aprobados(uuid)', 'public.cuotas_del_proyecto(uuid, boolean)',
                     'public.cuota_json(uuid, uuid)', 'public.encargo_json(uuid)', 'public.ronda_extra_json(uuid)',
                     'public.habilitar_ronda_extra(uuid, uuid)', 'public.proyecto_de_cuota(uuid)', 'public.hay_descargable(uuid)',
-                    'public.avisar_si_proyecto_saldado(uuid)', 'public.pago_de_proyecto_aprobado(uuid, uuid, uuid, jsonb)',
+                    'public.pago_de_proyecto_aprobado(uuid, uuid, uuid, jsonb)',
                     'public.credito_no_a_proyecto()']) f;
 select ok(not has_function_privilege('anon', f, 'execute'), 'anon no ejecuta ' || f)
   from unnest(array['public.encargar_posproduccion(uuid, jsonb, text)', 'public.anular_encargo(uuid, text)',
@@ -103,7 +103,7 @@ select ok(prosecdef and proconfig @> array['search_path=""'], 'security definer 
    and proname in ('igv_de', 'masters_aprobados', 'cuotas_del_proyecto', 'proyecto_saldado', 'leer_saldo', 'cuota_json',
                    'encargo_json', 'ronda_extra_json', 'leer_posproduccion', 'leer_rondas_extra', 'encargar_posproduccion',
                    'anular_encargo', 'cobrar_ronda_extra', 'anular_ronda_extra', 'habilitar_ronda_extra', 'proyecto_de_cuota',
-                   'hay_descargable', 'avisar_si_proyecto_saldado', 'pago_de_proyecto_aprobado');
+                   'hay_descargable', 'pago_de_proyecto_aprobado');
 select is((select string_agg(clave || '=' || valor, ',' order by clave) from public.parametro where clave like 'precio%'),
   'precio_ronda_extra=50,precio_sugerido_master=100,precio_sugerido_mezcla=200', 'CA-03: tres precios sugeridos');
 select ok(not public.es_parametro_sensible(c), 'CA-03: ' || c || ' no es sensible')

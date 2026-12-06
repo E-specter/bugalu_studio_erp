@@ -26,7 +26,7 @@ end $$;
 select ok(not has_function_privilege(r, f, 'execute'), r || ' no ejecuta la interna ' || f)
   from unnest(array['anon', 'authenticated']) r,
        unnest(array['public.revisar_proyecto_saldado(uuid)', 'public.es_version_descargable(uuid)', 'public.hay_descargable(uuid)',
-                    'public.avisar_si_proyecto_saldado(uuid)', 'public.igv_de(numeric)', 'public.masters_aprobados(uuid)']) f;
+                    'public.igv_de(numeric)', 'public.masters_aprobados(uuid)']) f;
 select ok(not has_function_privilege('anon', 'public.exigir_espacio_de_rondas(uuid, text, integer)', 'execute'), 'anon no ejecuta exigir_espacio_de_rondas');
 select ok(prosecdef and proconfig @> array['search_path=""'], 'security definer y search_path vacio: ' || proname)
   from pg_proc where pronamespace = 'public'::regnamespace and proname in ('revisar_proyecto_saldado', 'exigir_espacio_de_rondas');
