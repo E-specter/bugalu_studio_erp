@@ -1745,7 +1745,7 @@ async def test_los_filtros_invalidos_son_422_y_no_inyectan(
     cliente: AsyncClient, administrador: UsuarioDePrueba
 ) -> None:
     for params in (
-        {"estado": "cerrado"},
+        {"estado": "cerrada"},  # RF-13: `cerrado` ya es un estado valido
         {"estado": "activo'; drop table public.proyecto_musical; --"},
         {"id_cliente": "no-es-uuid"},
         {"id_ingeniero": "cualquiera"},

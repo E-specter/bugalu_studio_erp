@@ -615,6 +615,7 @@ PARAMETROS = {
     "precio_sugerido_mezcla",
     "precio_sugerido_master",
     "precio_ronda_extra",
+    "dias_conformidad_cierre",  # RF-13 CA-05
 }
 
 

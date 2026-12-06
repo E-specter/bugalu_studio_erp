@@ -242,5 +242,17 @@ DATOS_AVISOS: dict[str, dict[str, Any]] = {
     },
     "rondas_extra_habilitadas": {**_P, **_FICHA, "tipo": "mezcla", "cantidad": 1, "pactadas": 4},
     "proyecto_saldado": {**_P, **_FICHA},
+    # RF-13: cierre del servicio (datos que encolan `pedir_cierre`, `procesar_cierres`, `cerrar_proyecto`,
+    # `responder_conformidad` y `evaluar_proyecto`, 20270117160000)
+    "proyecto_en_cierre": {**_P, **_FICHA, "vence_en": "2027-06-08T15:00:00+00:00", "dias": 7},
+    "recordatorio_conformidad": {**_P, **_FICHA, "vence_en": "2027-06-08T15:00:00+00:00"},
+    "proyecto_cerrado": {
+        **_P, **_FICHA, "cierre": "sin_respuesta", "cerrado_en": "2027-06-08T16:17:00+00:00",
+        "vence_en": "2027-06-08T15:00:00+00:00", "dias": 7, "evaluar_hasta": "2027-07-08T16:17:00+00:00",
+    },
+    "observacion_cierre": {**_P, **_FICHA, "observacion": "Falta el <master> del tema dos.", "fecha": "2027-06-03T20:00:00+00:00"},
+    "evaluacion_baja": {
+        **_P, **_FICHA, "general": 2, "calidad": 3, "atencion": 1, "plazos": 2, "recomendacion": 4, "comentario": None,
+    },
     "calendario_desconectado": {},  # RF-19: la base lo encola sin datos (`calendario_desconectar`)
 }  # fmt: skip

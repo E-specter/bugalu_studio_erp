@@ -149,7 +149,7 @@ async def test_especialista_recargos_y_parametros_exigen_confirmacion(
     assert r.json()["error"]["detalles"] == {"campos": ["porcentaje_adelanto"]}
     r = await cliente.get("/api/v1/parametros", headers=administrador)
     assert r.json()["porcentaje_adelanto"] == 50 and r.json()["horas_nivel_1"] == 48
-    assert len(r.json()) == 17  # RF-11: suma los tres precios sugeridos
+    assert len(r.json()) == 18  # RF-11: tres precios sugeridos; RF-13: dias_conformidad_cierre
 
 
 async def test_parametros_incoherentes_piden_confirmacion_428_antes_que_la_coherencia(
