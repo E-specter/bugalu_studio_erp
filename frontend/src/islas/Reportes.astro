@@ -285,9 +285,9 @@ const principal = { titulo: 'Reportes' };
       try {
         const reporte = await obtenerReporte(clave, this.mes);
         // «Hasta hoy» y la fecha de corte las dicta la API (parcial + hasta); el reloj solo sirve mientras no responde o si no trae `hasta`.
-        if (reporte.parcial && reporte.hasta && reporte.hasta !== this.hasta) {
-          this.parcial = true;
-          this.hasta = reporte.hasta;
+        if (reporte.parcial !== this.parcial || (reporte.parcial && reporte.hasta && reporte.hasta !== this.hasta)) {
+          this.parcial = reporte.parcial;
+          this.hasta = reporte.hasta ?? null;
           this.pintarPeriodo();
         }
         if (sinMovimientos(reporte)) {
