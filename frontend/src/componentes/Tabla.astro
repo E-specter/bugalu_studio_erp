@@ -4,23 +4,30 @@ interface Props {
   columnas: string[];
   variante?: 'directorio' | 'compacta' | 'partidas';
   numericas?: number[];
+  desplazable?: boolean; // reportes: nunca pasa a tarjeta; contenedor con desplazamiento horizontal y primera columna fija
 }
-const { titulo, columnas, variante = 'directorio', numericas = [], class: clase } = Astro.props as Props & { class?: string };
+const { titulo, columnas, variante = 'directorio', numericas = [], desplazable = false, class: clase } = Astro.props as Props & { class?: string };
 const partidas = variante === 'partidas';
+// Tabla desde el movil (sin tarjetas): las Partidas y las desplazables comparten presentacion.
+const tabular = partidas || desplazable;
+const Region = desplazable ? 'div' : Fragment;
+const atributosRegion = desplazable ? { class: 'tabla-region', role: 'region', tabindex: 0, 'aria-label': titulo } : {};
 ---
 
 <!-- Partidas: sigue siendo tabla en movil (sin tarjetas), cabecera visible y pie <tfoot> por la ranura `pie`. Columnas numericas (indice en `numericas`) a la derecha; en las filas, la celda lleva class="tabla-num". -->
 <!-- Las filas (<tr>) entran por la ranura; en cada celda, data-etiqueta da el rotulo de la tarjeta en movil. Columna "" = acciones. -->
-<div class:list={['tabla', `tabla-${variante}`, clase]}>
+<Region {...atributosRegion}>
+<div class:list={['tabla', `tabla-${variante}`, tabular && 'tabla-partidas', clase]}>
   <table>
     <caption class="visualmente-oculto">{titulo}</caption>
-    <thead class:list={['tabla-cabecera', !partidas && 'visualmente-oculto']}>
+    <thead class:list={['tabla-cabecera', !tabular && 'visualmente-oculto']}>
       <tr>{columnas.map((c, i) => <th scope="col" class:list={[numericas.includes(i) && 'tabla-num']}>{c || <span class="visualmente-oculto">Acciones</span>}</th>)}</tr>
     </thead>
     <tbody><slot /></tbody>
     {partidas && <tfoot><slot name="pie" /></tfoot>}
   </table>
 </div>
+</Region>
 
 <style>
   .tabla {
@@ -70,6 +77,28 @@ const partidas = variante === 'partidas';
   }
   .tabla-compacta :global(tr) {
     padding: var(--espacio-3);
+  }
+
+  /* Desplazable: la tabla mide lo que piden sus columnas y el contenedor se desplaza; la primera columna queda fija. */
+  .tabla-region {
+    position: relative; /* contiene el texto visualmente oculto (absoluto) de las celdas: sin esto, ensancha la pagina */
+    overflow-x: auto;
+  }
+  .tabla-region .tabla {
+    inline-size: max-content;
+    min-inline-size: 100%;
+  }
+  .tabla-region :global(thead th:first-child),
+  .tabla-region :global(tbody th[scope='row']) {
+    position: sticky;
+    inset-inline-start: 0;
+    border-inline-end: var(--borde-grosor-fino) solid var(--color-borde-fuerte);
+  }
+  .tabla-region :global(thead th:first-child) {
+    z-index: 1;
+  }
+  .tabla-region :global(tbody th[scope='row']) {
+    background: var(--color-fondo-superficie);
   }
 
   /* Partidas: presentacion de tabla desde el movil. */

@@ -1,0 +1,81 @@
+---
+import Icono from './internos/Icono.astro';
+
+interface Props {
+  etiqueta: string;
+  valor: string;
+  metadato?: string;
+  variante?: 'base' | 'tendencia' | 'atencion';
+  flecha?: 'sube' | 'baja'; // con tendencia: la variacion se dice siempre en el metadato; la flecha no lleva color (subir no siempre es bueno)
+}
+const { etiqueta, valor, metadato, variante = 'base', flecha, class: clase } = Astro.props as Props & { class?: string };
+---
+
+<!-- Va dentro de un <dl class="metricas">: <div> con <dt> y <dd> es HTML valido. Sin metadato no se pinta la linea. -->
+<div class:list={['metrica', `metrica-${variante}`, clase]}>
+  <dt class="metrica-etiqueta">{etiqueta}</dt>
+  <dd class="metrica-valor">{valor}</dd>
+  {metadato && (
+    <dd class="metrica-meta">
+      {flecha && <Icono nombre={flecha === 'sube' ? 'arrow-up-right' : 'arrow-down-right'} />}
+      <span>{metadato}</span>
+    </dd>
+  )}
+</div>
+
+<style>
+  .metrica {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-1);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    margin: 0;
+    padding: var(--espacio-4);
+    background: var(--color-fondo-superficie);
+    border: var(--borde-grosor-base) solid var(--color-borde-fuerte);
+  }
+  .metrica-atencion {
+    border-color: var(--color-texto-alerta);
+  }
+  .metrica-etiqueta {
+    color: var(--color-texto-secundario);
+    font-family: var(--fuente-familia-tecnica);
+    font-size: var(--fuente-tamano-micro);
+    text-transform: uppercase;
+  }
+  .metrica-valor {
+    margin: 0;
+    color: var(--color-texto-principal);
+    font-family: var(--fuente-familia-titulo);
+    font-size: var(--fuente-tamano-titulo-md);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .metrica-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--espacio-1);
+    margin: 0;
+    color: var(--color-texto-secundario);
+    font-size: var(--fuente-tamano-pequeno);
+    line-height: var(--fuente-interlineado-interfaz);
+  }
+
+  /* Grupo: 1 por fila hasta tableta (valores largos), 2 entre tableta y escritorio, 4 desde escritorio (metrica.md). */
+  :global(.metricas) {
+    display: grid;
+    gap: var(--espacio-3);
+    margin: 0;
+  }
+  @media (min-width: 37.5em) { /* punto-quiebre-tableta */
+    :global(.metricas) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 64em) { /* punto-quiebre-escritorio */
+    :global(.metricas) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

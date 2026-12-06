@@ -1,0 +1,506 @@
+---
+// Reportes del mes (RF-14 etapa A; spec RF-14-reportes): cuatro secciones apiladas con anclas, cada una con su propia carga y sus propios estados.
+// Solo consulta. El mes vive en la URL (?mes=AAAA-MM, formulario GET); las cifras y variaciones las calcula la API.
+import Panel from '../componentes/Panel.astro';
+import Aviso from '../componentes/Aviso.astro';
+import Boton from '../componentes/Boton.astro';
+import Campo from '../componentes/Campo.astro';
+import Tabla from '../componentes/Tabla.astro';
+import Metrica from '../componentes/Metrica.astro';
+import EtiquetaTecnica from '../componentes/EtiquetaTecnica.astro';
+import EstadosIsla from '../componentes/internos/EstadosIsla.astro';
+import EstilosGestion from '../componentes/internos/EstilosGestion.astro';
+
+// Cada panel agrupa una o varias tablas; `id` es la clave con la que la isla las llena.
+interface PanelTablas { titulo: string; ayuda?: string; par?: boolean; tablas: { id: string; titulo: string; columnas: string[]; numericas: number[] }[] }
+const secciones: { clave: string; codigo: string; titulo: string; nombre: string; aviso?: boolean; paneles: PanelTablas[] }[] = [
+  {
+    clave: 'ocupacion', codigo: '[01]', titulo: 'Ocupación de salas', nombre: 'ocupación',
+    paneles: [
+      { titulo: 'Salas', tablas: [{ id: 'salas', titulo: 'Salas', columnas: ['Sala', 'Publicadas', 'Reservadas', 'Efectivas', 'Sin asistencia', 'Ocupación'], numericas: [1, 2, 3, 4, 5] }] },
+      { titulo: 'Servicios', tablas: [{ id: 'servicios', titulo: 'Servicios', columnas: ['Servicio', 'Horas', 'Reservas'], numericas: [1, 2] }] },
+      {
+        titulo: 'Franjas más pedidas', ayuda: 'Horas reservadas por día de la semana y por hora de inicio, sin el margen de limpieza.', par: true,
+        tablas: [
+          { id: 'por-dia', titulo: 'Horas reservadas por día', columnas: ['Día', 'Horas reservadas'], numericas: [1] },
+          { id: 'por-hora', titulo: 'Horas reservadas por hora de inicio', columnas: ['Hora', 'Horas reservadas'], numericas: [1] },
+        ],
+      },
+    ],
+  },
+  {
+    clave: 'ingresos', codigo: '[02]', titulo: 'Ingresos', nombre: 'ingresos', aviso: true,
+    paneles: [
+      { titulo: 'Por método de pago', tablas: [{ id: 'metodos', titulo: 'Ingresos por método de pago', columnas: ['Método', 'Monto'], numericas: [1] }] },
+      { titulo: 'Por origen', tablas: [{ id: 'origenes', titulo: 'Ingresos por origen', columnas: ['Origen', 'Monto'], numericas: [1] }] },
+      { titulo: 'Créditos emitidos', tablas: [{ id: 'creditos', titulo: 'Créditos emitidos', columnas: ['Tipo', 'Monto'], numericas: [1] }] },
+    ],
+  },
+  {
+    clave: 'cancelaciones', codigo: '[03]', titulo: 'Cancelaciones y asistencia', nombre: 'cancelaciones',
+    paneles: [
+      { titulo: 'Canceladas', tablas: [{ id: 'canceladas', titulo: 'Reservas y asesorías canceladas', columnas: ['Tipo', 'Motivo', 'Cantidad'], numericas: [2] }] },
+      { titulo: 'Reprogramaciones', tablas: [{ id: 'reprogramaciones', titulo: 'Reprogramaciones', columnas: ['Nivel', 'Cantidad'], numericas: [1] }] },
+    ],
+  },
+  {
+    clave: 'personal', codigo: '[04]', titulo: 'Personal y asesorías', nombre: 'personal',
+    paneles: [
+      { titulo: 'Técnicos', tablas: [{ id: 'tecnicos', titulo: 'Técnicos', columnas: ['Técnico', 'Función', 'Sesiones', 'Horas', 'Adicional'], numericas: [2, 3, 4] }] },
+      { titulo: 'Profesionales', tablas: [{ id: 'profesionales', titulo: 'Profesionales de asesoría', columnas: ['Profesional', 'Realizadas', 'Sin asistencia', 'Canceladas', 'Virtuales', 'Presenciales', 'Horas'], numericas: [1, 2, 3, 4, 5, 6] }] },
+    ],
+  },
+];
+const principal = { titulo: 'Reportes' };
+---
+
+<EstilosGestion />
+
+<bugalu-reportes class="reportes" data-gestion vista="ver">
+  <div data-avisos></div>
+  <p class="visualmente-oculto" role="status" data-anuncio></p>
+
+  <!-- El mes va por GET: la URL se comparte. Nace oculto y la isla lo muestra con sus opciones (sin JS no hay datos que pedir). -->
+  <form class="reportes-controles" method="get" action="/app/reportes/" novalidate data-controles hidden>
+    <Campo id="rep-mes" tipo="selector" nombre="mes" etiqueta="Mes" />
+    <Boton variante="secundario" tipo="submit">Ver mes</Boton>
+  </form>
+
+  <div data-salida><Panel {...principal} cargando /></div>
+
+  <EstadosIsla {principal} />
+
+  <template data-estado="mes-invalido">
+    <Panel {...principal}>
+      <Aviso variante="error" titulo=" " texto=" " accion={{ etiqueta: 'Ver el mes en curso', href: '/app/reportes/' }} />
+    </Panel>
+  </template>
+
+  <template data-metrica="base"><Metrica variante="tendencia" etiqueta=" " valor=" " metadato=" " /></template>
+  <template data-metrica="sube"><Metrica variante="tendencia" flecha="sube" etiqueta=" " valor=" " metadato=" " /></template>
+  <template data-metrica="baja"><Metrica variante="tendencia" flecha="baja" etiqueta=" " valor=" " metadato=" " /></template>
+  <template data-sello><EtiquetaTecnica texto=" " /></template>
+
+  <template data-estado="datos">
+    <p class="reportes-periodo"><span data-periodo></span> <span data-hasta-hoy hidden><EtiquetaTecnica texto="HASTA HOY" /></span></p>
+    <nav class="reportes-secciones" aria-label="Reportes del mes">
+      <ul>
+        {secciones.map((s) => <li><a href={`#${s.clave}`}>{s.titulo}</a></li>)}
+      </ul>
+    </nav>
+    <div class="reportes-lista">
+      {secciones.map((s) => (
+        <div class="reportes-seccion" id={s.clave} data-reporte={s.clave} data-nombre={s.nombre}>
+          <Panel codigo={s.codigo} titulo={s.titulo} variante="sin-borde" id={`rep-${s.clave}`}>
+            <Boton slot="acciones" variante="secundario" icono="download" data-csv hidden>Descargar CSV<span class="visualmente-oculto"> de {s.nombre}</span></Boton>
+            <div class="reportes-cuerpo" data-cuerpo aria-busy="true">
+              <div data-estado-seccion><p class="reportes-estado">Cargando…</p></div>
+              <div data-aviso-csv></div>
+              <div class="reportes-contenido" data-contenido hidden>
+                {s.aviso && <Aviso variante="informacion" titulo="No es un reporte contable ni tributario." texto="Los montos son los cobrados y validados en el mes, con IGV cuando lo llevaban." />}
+                <dl class="metricas" data-metricas></dl>
+                {s.paneles.map((p) => (
+                  <Panel nivel={3} titulo={p.titulo} ayuda={p.ayuda ?? 'Debajo de cada cifra, la variación frente al mes anterior.'}>
+                    <div class:list={['reportes-tablas', p.par && 'reportes-par']}>
+                      {p.tablas.map((t) => (
+                        <div data-tabla={t.id} data-titulo={t.titulo}><Tabla titulo={t.titulo} columnas={t.columnas} numericas={t.numericas} variante="compacta" desplazable /></div>
+                      ))}
+                    </div>
+                  </Panel>
+                ))}
+              </div>
+            </div>
+          </Panel>
+        </div>
+      ))}
+    </div>
+  </template>
+</bugalu-reportes>
+
+<script>
+  // @ts-nocheck
+  import { IslaGestion } from '../servicios/isla-gestion.js';
+  import { obtenerReporte, descargarReporte, SECCIONES } from '../servicios/reportes.js';
+  import { mostrarAviso } from '../servicios/formulario.js';
+  import { hoyLima, diaMes } from '../servicios/formatos.js';
+  import {
+    mesActual, mesValido, mesesDisponibles, mesAnterior, nombreMes, FORMATOS, pct, variacion, sentido, sinMovimientos,
+    DIAS, hora, METODOS, ORIGENES, TIPOS_RESERVA, MOTIVOS, nivel, tipoCredito, horas,
+  } from '../servicios/reportes-formato.js';
+
+  const el = (etiqueta, clase, texto) => Object.assign(document.createElement(etiqueta), { className: clase ?? '', textContent: texto ?? '' });
+  const oculto = (texto) => el('span', 'visualmente-oculto', texto);
+  const mayuscula = (texto) => texto[0].toUpperCase() + texto.slice(1);
+  const SIN_ANTERIOR = 'Sin datos del mes anterior';
+
+  // --- Que se muestra de cada reporte. Una celda es: texto, {texto, sello} (con etiqueta), {c: Cifra, t: 'horas'|'monto'|'cantidad'} o {p: {actual, anterior}, sin} (porcentaje). ---
+  const cif = (c, t) => ({ c, t });
+  const porc = (p, sin) => ({ p, sin });
+  // Las metricas salen de `totales` (la API aplica la regla de la variacion): [etiqueta, Cifra|porcentaje|valor, formato].
+  const SECC = {
+    ocupacion: {
+      vacio: 'No hubo horas publicadas ni reservas de sala en este mes.',
+      metricas: (r) => [
+        ['Horas reservadas', r.totales.reservadas, 'horas'], ['Horas efectivas', r.totales.efectivas, 'horas'], ['Sin asistencia', r.totales.no_asistio, 'horas'],
+        ['Ocupación', r.totales.ocupacion, 'porcentaje', 'Sin horas publicadas'],
+      ],
+      tablas: {
+        salas: { sin: 'salas', filas: (r) => r.salas.map((s) => [s.nombre, cif(s.publicadas, 'horas'), cif(s.reservadas, 'horas'), cif(s.efectivas, 'horas'), cif(s.no_asistio, 'horas'), porc(s.ocupacion, 'sin horas publicadas')]) },
+        servicios: { sin: 'servicios', filas: (r) => r.servicios.map((s) => [s.nombre, cif(s.horas, 'horas'), cif(s.reservas, 'cantidad')]) },
+        'por-dia': { sin: 'días', filas: (r) => porDia(r) },
+        'por-hora': { sin: 'franjas', filas: (r) => porHora(r) },
+      },
+    },
+    ingresos: {
+      vacio: 'No se validaron pagos, créditos ni devoluciones en este mes.',
+      metricas: (r, hoy) => [
+        ['Ingresos', r.total, 'monto'], ['Devoluciones', r.devoluciones, 'monto'], ['Créditos vencidos', r.creditos_vencidos, 'monto'],
+        ['Saldo de créditos', r.saldo_creditos_vigente, 'saldo', hoy ? 'Vigente hoy' : 'Vigente al cierre del mes'],
+      ],
+      tablas: {
+        metodos: { sin: 'pagos', filas: (r) => r.por_metodo.map((m) => [METODOS[m.metodo] ?? m.metodo, cif(m.monto, 'monto')]) },
+        origenes: { sin: 'ingresos', filas: (r) => r.por_origen.map((o) => [{ texto: o.nombre, sello: ORIGENES[o.origen] ?? o.origen.toUpperCase() }, cif(o.monto, 'monto')]) },
+        creditos: { sin: 'créditos emitidos', filas: (r) => r.creditos_emitidos.map((c) => [tipoCredito(c.tipo), cif(c.monto, 'monto')]) },
+      },
+    },
+    cancelaciones: {
+      vacio: 'No hubo reservas ni asesorías con inicio en este mes.',
+      metricas: (r) => [
+        ['Canceladas', r.totales.canceladas, 'cantidad'], ['Sin asistencia', r.no_asistio, 'cantidad'], ['Efectivas', r.efectivas, 'cantidad'],
+        ['Tasa de asistencia', r.tasa_asistencia, 'porcentaje', 'Sin sesiones cerradas'],
+      ],
+      tablas: {
+        canceladas: { sin: 'cancelaciones', filas: (r) => r.canceladas.map((c) => [TIPOS_RESERVA[c.tipo] ?? c.tipo, MOTIVOS[c.motivo] ?? c.motivo, cif(c.cantidad, 'cantidad')]) },
+        reprogramaciones: { sin: 'reprogramaciones', filas: (r) => r.reprogramaciones.map((p) => [nivel(p.nivel), cif(p.cantidad, 'cantidad')]) },
+      },
+    },
+    personal: {
+      vacio: 'No hubo sesiones con técnico ni asesorías en este mes.',
+      metricas: (r) => [
+        ['Horas de técnicos', r.totales.horas_tecnicos, 'horas'], ['Adicional cobrado', r.totales.adicional, 'monto'],
+        ['Asesorías realizadas', r.totales.asesorias_realizadas, 'cantidad'], ['Horas de asesoría', r.totales.horas_asesorias, 'horas'],
+      ],
+      tablas: {
+        tecnicos: { sin: 'técnicos', filas: (r) => r.tecnicos.map((t) => [t.nombre, t.funcion, cif(t.sesiones, 'cantidad'), cif(t.horas, 'horas'), cif(t.adicional, 'monto')]) },
+        profesionales: { sin: 'profesionales', filas: (r) => r.profesionales.map((p) => [p.nombre, cif(p.realizadas, 'cantidad'), cif(p.no_asistio, 'cantidad'), cif(p.canceladas, 'cantidad'), cif(p.virtuales, 'cantidad'), cif(p.presenciales, 'cantidad'), cif(p.horas, 'horas')]) },
+      },
+    },
+  };
+
+  // Franjas: lo dice el texto (MÁS PEDIDO), no un color ni una barra. Dia 1 = lunes; solo las horas con reservas, en orden del reloj.
+  function masPedidas(filas, rotulo, etiqueta) {
+    const maximo = Math.max(0, ...filas.map(([, h]) => h));
+    return filas.map(([nombre, h]) => [{ texto: nombre, sello: maximo > 0 && h === maximo ? etiqueta : null }, horas(h)]);
+  }
+  const porDia = (r) => masPedidas(DIAS.map((d, i) => [d, r.por_dia.find((f) => f.dia === i + 1)?.horas ?? 0]), 'día', 'MÁS PEDIDO');
+  const porHora = (r) => masPedidas([...r.por_hora].filter((f) => f.horas > 0).sort((a, b) => a.hora - b.hora).map((f) => [hora(f.hora), f.horas]), 'hora', 'MÁS PEDIDA');
+
+  class Reportes extends IslaGestion {
+    mes = '';
+    parcial = false;
+
+    iniciar() {
+      const actual = mesActual();
+      this.querySelector('[name="mes"]').append(...mesesDisponibles().map((m) => new Option(m === actual ? `${nombreMes(m)} (hasta hoy)` : nombreMes(m), m)));
+      this.textosEstado = { 'mes-invalido': ['No se puede consultar ese mes', 'Elige un mes entre enero de 2020 y el mes en curso.'] };
+      this.addEventListener('click', (e) => {
+        const csv = e.target.closest('[data-csv]');
+        const reintento = e.target.closest('[data-reintentar-seccion]');
+        const ancla = e.target.closest('.reportes-secciones a');
+        if (csv) this.descargar(csv);
+        else if (reintento) this.reintentar(reintento.closest('[data-reporte]').dataset.reporte);
+        else if (ancla) this.enfocarSeccion(ancla.hash.slice(1), true);
+      });
+    }
+
+    alEnviar(formulario) {
+      location.assign(`/app/reportes/?${new URLSearchParams({ mes: formulario.elements.mes.value })}`);
+    }
+
+    // 401 y 403 sustituyen la vista entera: tambien se oculta el selector.
+    fallo(error) {
+      super.fallo(error);
+      this.querySelector('[data-controles]').hidden = error.estado === 401 || error.estado === 403;
+    }
+
+    async ver() {
+      const selector = this.querySelector('[name="mes"]');
+      this.querySelector('[data-controles]').hidden = false;
+      const actual = mesActual();
+      const pedido = new URLSearchParams(location.search).get('mes');
+      if (pedido !== null && !mesValido(pedido)) return this.mesInvalido(selector, actual);
+      this.mes = pedido ?? actual;
+      this.parcial = this.mes === actual;
+      selector.value = this.mes;
+      this.mostrar('datos');
+      this.pintarPeriodo();
+      let resultados;
+      try {
+        resultados = await Promise.all(SECCIONES.map((clave) => this.cargarSeccion(clave)));
+      } catch (error) {
+        if (error.estado === 422) return this.mesInvalido(selector, actual);
+        throw error;
+      }
+      this.irAlAncla();
+      const fallidas = resultados.filter((ok) => !ok).length;
+      return fallidas ? `No pudimos cargar ${fallidas} de 4 reportes.` : `Reportes de ${nombreMes(this.mes)}${this.parcial ? ', hasta hoy' : ''}.`;
+    }
+
+    mesInvalido(selector, actual) {
+      selector.value = actual;
+      this.mostrar('mes-invalido');
+      return null;
+    }
+
+    pintarPeriodo() {
+      const anterior = nombreMes(mesAnterior(this.mes));
+      const mes = mayuscula(nombreMes(this.mes));
+      // El mes en curso se compara con el mismo tramo de dias del anterior (contrato de RF-14).
+      this.querySelector('[data-periodo]').textContent = this.parcial ? `${mes} hasta hoy, ${diaMes(hoyLima())}. Se compara con el mismo tramo de ${anterior}.` : `${mes}. Se compara con ${anterior}.`;
+      this.querySelector('[data-hasta-hoy]').hidden = !this.parcial;
+    }
+
+    seccion(clave) {
+      return this.querySelector(`[data-reporte="${clave}"]`);
+    }
+
+    // Una seccion: carga, vacio, error con Reintentar o datos. 401, 403 y 422 valen para toda la vista y se propagan.
+    async cargarSeccion(clave) {
+      const cont = this.seccion(clave);
+      const [cuerpo, estado, contenido, csv] = ['[data-cuerpo]', '[data-estado-seccion]', '[data-contenido]', '[data-csv]'].map((s) => cont.querySelector(s));
+      cuerpo.setAttribute('aria-busy', 'true');
+      contenido.hidden = true;
+      csv.hidden = true;
+      cont.querySelector('[data-aviso-csv]').replaceChildren();
+      estado.replaceChildren(el('p', 'reportes-estado', 'Cargando…'));
+      try {
+        const reporte = await obtenerReporte(clave, this.mes);
+        if (sinMovimientos(reporte)) {
+          estado.replaceChildren(el('p', 'reportes-vacio-titulo', `Sin movimientos en ${nombreMes(this.mes)}`), el('p', null, SECC[clave].vacio));
+        } else {
+          this.pintar(clave, cont, reporte);
+          estado.replaceChildren();
+          contenido.hidden = false;
+          csv.hidden = false;
+        }
+        return true;
+      } catch (error) {
+        if ([401, 403, 422].includes(error.estado)) throw error;
+        // El anuncio lo hace la region viva de la isla, no cada aviso.
+        mostrarAviso(this, 'error', ...this.mensajeError(error), { boton: { texto: 'Reintentar', atributo: 'data-reintentar-seccion' }, destino: estado }).removeAttribute('role');
+        return false;
+      } finally {
+        cuerpo.removeAttribute('aria-busy');
+      }
+    }
+
+    async reintentar(clave) {
+      try {
+        const ok = await this.cargarSeccion(clave);
+        this.querySelector('[data-anuncio]').textContent = ok ? `Reporte de ${this.seccion(clave).dataset.nombre} cargado.` : 'No pudimos cargar el reporte.';
+      } catch (error) {
+        this.fallo(error);
+        this.anunciar();
+        return;
+      }
+      this.enfocarSeccion(clave);
+    }
+
+    enfocarSeccion(clave, sinDesplazar = false) {
+      const titulo = this.seccion(clave)?.querySelector('.panel-titulo');
+      if (!titulo) return;
+      titulo.tabIndex = -1;
+      titulo.focus({ preventScroll: sinDesplazar });
+    }
+
+    irAlAncla() {
+      const clave = location.hash.slice(1);
+      if (SECCIONES.includes(clave)) this.seccion(clave).scrollIntoView();
+    }
+
+    // --- Pintar ---
+
+    pintar(clave, cont, reporte) {
+      const def = SECC[clave];
+      cont.querySelector('[data-metricas]').replaceChildren(...def.metricas(reporte, this.parcial).map((m) => this.metrica(...m)));
+      for (const [id, tabla] of Object.entries(def.tablas)) this.tabla(cont.querySelector(`[data-tabla="${id}"]`), tabla.filas(reporte), tabla.sin);
+    }
+
+    // [etiqueta, dato, formato, sinDatos]: Cifra con tendencia, porcentaje (`sinDatos` si no hay) o el saldo (numero con su nota).
+    metrica(etiqueta, dato, formato, nota) {
+      let valor, metadato, flecha;
+      if (formato === 'saldo') [valor, metadato] = [FORMATOS.monto(dato), nota];
+      else if (formato === 'porcentaje') {
+        valor = dato.actual === null ? '—' : pct(dato.actual);
+        metadato = dato.actual === null ? nota : dato.anterior === null ? SIN_ANTERIOR : `${pct(dato.anterior)} el mes anterior`;
+      } else {
+        const v = variacion(dato.variacion);
+        valor = FORMATOS[formato](dato.actual);
+        metadato = v === null ? SIN_ANTERIOR : `${v} vs. mes anterior`;
+        flecha = sentido(dato.variacion);
+      }
+      const nodo = this.querySelector(`template[data-metrica="${flecha ?? 'base'}"]`).content.cloneNode(true);
+      nodo.querySelector('.metrica-etiqueta').textContent = etiqueta;
+      nodo.querySelector('.metrica-valor').textContent = valor;
+      nodo.querySelector('.metrica-meta span').textContent = metadato;
+      return nodo;
+    }
+
+    sello(texto) {
+      const nodo = this.querySelector('template[data-sello]').content.cloneNode(true);
+      nodo.querySelector('.etiqueta').lastElementChild.textContent = texto;
+      return nodo;
+    }
+
+    nodos(celda) {
+      if (typeof celda === 'string') return [celda];
+      if (celda.texto !== undefined) return celda.sello ? [celda.texto, ' ', this.sello(celda.sello)] : [celda.texto];
+      const abajo = (texto, aclaracion) => {
+        const linea = el('span', 'reportes-variacion', texto);
+        if (aclaracion) linea.append(oculto(` ${aclaracion}`));
+        return linea;
+      };
+      if (celda.c) {
+        const v = variacion(celda.c.variacion);
+        return [FORMATOS[celda.t](celda.c.actual), abajo(v ?? '—', v === null ? 'sin datos del mes anterior' : null)];
+      }
+      const { actual, anterior } = celda.p;
+      if (actual === null) return ['—', oculto(celda.sin)];
+      return [pct(actual), anterior === null ? abajo('—', 'sin datos del mes anterior') : abajo(`antes ${pct(anterior)}`)];
+    }
+
+    // Llena una tabla: la primera celda es el encabezado de fila; una tabla sin filas dice que no hay (a todo el ancho).
+    tabla(contenedor, filas, sin) {
+      const titulo = `${contenedor.dataset.titulo}, ${nombreMes(this.mes)}`;
+      contenedor.querySelector('caption').textContent = titulo;
+      contenedor.querySelector('[role="region"]').setAttribute('aria-label', titulo);
+      const numericas = [...contenedor.querySelectorAll('thead th')].map((th) => th.classList.contains('tabla-num'));
+      if (!filas.length) {
+        const tr = document.createElement('tr');
+        tr.append(Object.assign(document.createElement('td'), { colSpan: numericas.length, textContent: `Sin ${sin} en este mes.` }));
+        contenedor.querySelector('tbody').replaceChildren(tr);
+        return;
+      }
+      contenedor.querySelector('tbody').replaceChildren(...filas.map((fila) => {
+        const tr = document.createElement('tr');
+        fila.forEach((celda, i) => {
+          const c = document.createElement(i === 0 ? 'th' : 'td');
+          if (i === 0) c.scope = 'row';
+          if (numericas[i]) c.className = 'tabla-num';
+          c.append(...this.nodos(celda));
+          tr.append(c);
+        });
+        return tr;
+      }));
+    }
+
+    // CSV: la API pide el token de la sesion, asi que es un boton que baja un blob (como el CSV de reclamos).
+    async descargar(boton) {
+      if (boton.getAttribute('aria-busy')) return;
+      const cont = boton.closest('[data-reporte]');
+      const clave = cont.dataset.reporte;
+      const destino = cont.querySelector('[data-aviso-csv]');
+      destino.replaceChildren();
+      const original = boton.innerHTML;
+      boton.setAttribute('aria-busy', 'true');
+      boton.disabled = true;
+      boton.textContent = 'Descargando…';
+      try {
+        const archivo = await descargarReporte(clave, this.mes);
+        const enlace = Object.assign(document.createElement('a'), { href: URL.createObjectURL(archivo), download: `bugalu-${clave}-${this.mes}.csv` });
+        document.body.append(enlace);
+        enlace.click();
+        enlace.remove();
+        setTimeout(() => URL.revokeObjectURL(enlace.href), 0);
+      } catch (error) {
+        if (error.estado === 401 || error.estado === 403) this.fallo(error);
+        else mostrarAviso(this, 'error', 'No pudimos descargar el CSV', 'Inténtalo de nuevo.', { destino }).removeAttribute('role');
+      }
+      boton.removeAttribute('aria-busy');
+      boton.disabled = false;
+      boton.innerHTML = original;
+      if (boton.isConnected) boton.focus();
+    }
+  }
+
+  customElements.define('bugalu-reportes', Reportes);
+</script>
+
+<style is:global>
+  bugalu-reportes {
+    display: block;
+  }
+  .reportes-controles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--espacio-3);
+    margin-block-end: var(--espacio-5);
+  }
+  .reportes-controles .campo {
+    flex: 1 1 var(--medida-columna-lateral);
+    max-inline-size: var(--medida-columna-lateral);
+  }
+  .reportes-periodo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espacio-2);
+    margin: 0 0 var(--espacio-3);
+    color: var(--color-texto-cuerpo);
+  }
+  .reportes-secciones ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2) var(--espacio-5);
+    margin: 0 0 var(--espacio-8);
+    padding: 0;
+    list-style: none;
+  }
+  .reportes-secciones a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--medida-control-base);
+  }
+  .reportes-lista,
+  .reportes-contenido,
+  .reportes-cuerpo > div:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-5);
+  }
+  .reportes-lista {
+    gap: var(--espacio-12);
+  }
+  .reportes-seccion .panel-cabecera {
+    align-items: center;
+  }
+  .reportes-tablas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espacio-4);
+    min-inline-size: 0;
+  }
+  .reportes-tablas > div {
+    min-inline-size: 0;
+  }
+  @media (min-width: 64em) { /* punto-quiebre-escritorio: las dos tablas de franjas, lado a lado */
+    .reportes-tablas.reportes-par {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .reportes-estado {
+    font-family: var(--fuente-familia-tecnica);
+    font-size: var(--fuente-tamano-base);
+  }
+  .reportes-vacio-titulo {
+    color: var(--color-texto-principal);
+    font-family: var(--fuente-familia-titulo);
+    font-size: var(--fuente-tamano-titulo-sm);
+  }
+  .reportes-variacion {
+    display: block;
+    color: var(--color-texto-secundario);
+    font-size: var(--fuente-tamano-pequeno);
+  }
+</style>
