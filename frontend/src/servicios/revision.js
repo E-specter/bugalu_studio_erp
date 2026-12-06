@@ -569,6 +569,9 @@ export class IslaRevision extends IslaGestion {
     this.querySelector(this.abridor)?.focus();
   }
 
+  // Mezcla es femenino y máster masculino.
+  get articulo() { return this.tipo === 'mezcla' ? 'la' : 'el'; }
+
   panelConfirmar() {
     const nodo = this.pieza('confirmar');
     const n = this.borradores.length;
@@ -576,8 +579,8 @@ export class IslaRevision extends IslaGestion {
     const { pactadas, consumidas } = this.ronda;
     nodo.querySelector('.panel-titulo').textContent = enviar ? 'ENVIAR CAMBIOS' : 'APROBAR VERSIÓN';
     poner(nodo, '[data-consecuencias]', enviar
-      ? `Vas a enviar ${plural(n, 'observación', 'observaciones')} de la ${this.tipo} ${this.numero}. Esto consume 1 ronda de ${this.tipo}: usarás ${consumidas + 1} de ${pactadas}. Después no podrás editarlas ni agregar otras a esta versión.`
-      : `Apruebas la ${this.tipo} ${this.numero} tal como está. No consume rondas y ya no podrás dejar observaciones en esta versión.${n ? ` Se descartarán tus ${plural(n, 'observación', 'observaciones')} sin enviar.` : ''}`);
+      ? `Vas a enviar ${plural(n, 'observación', 'observaciones')} ${this.articulo === 'la' ? 'de la' : 'del'} ${this.tipo} ${this.numero}. Esto consume 1 ronda de ${this.tipo}: usarás ${consumidas + 1} de ${pactadas}. Después no podrás editarlas ni agregar otras a esta versión.`
+      : `Apruebas ${this.articulo} ${this.tipo} ${this.numero} tal como está. No consume rondas y ya no podrás dejar observaciones en esta versión.${n ? ` Se descartarán tus ${plural(n, 'observación', 'observaciones')} sin enviar.` : ''}`);
     const confirmar = nodo.querySelector('[data-confirmar]');
     confirmar.textContent = enviar ? 'Enviar cambios y usar 1 ronda' : 'Aprobar versión';
     return nodo;
@@ -590,7 +593,7 @@ export class IslaRevision extends IslaGestion {
     this.enviar(boton, enviar ? 'Enviando…' : 'Aprobando…', () => (enviar ? pedirCambios(this.v.id) : aprobarVersion(this.v.id)), async (r) => {
       const titulo = enviar
         ? `Enviaste ${plural(n, 'observación', 'observaciones')} en la ronda ${r.rondas?.consumidas ?? this.ronda.consumidas + 1} de ${this.tipo}. Avisamos al estudio por correo.`
-        : `Aprobaste la ${this.tipo} ${this.numero}. Avisamos al estudio por correo.${n ? ` Descartamos ${plural(n, 'observación', 'observaciones')} sin enviar.` : ''}`;
+        : `Aprobaste ${this.articulo} ${this.tipo} ${this.numero}. Avisamos al estudio por correo.${n ? ` Descartamos ${plural(n, 'observación', 'observaciones')} sin enviar.` : ''}`;
       await this.cargar();
       if (!this.querySelector('[data-salida] .panel')) return;
       enfocarAviso(mostrarAviso(this, 'exito', titulo));

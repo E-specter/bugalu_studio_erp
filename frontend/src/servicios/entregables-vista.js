@@ -309,7 +309,7 @@ export class IslaEntregables extends IslaGestion {
       a.setAttribute('aria-label', `Abrir revisión de ${t.tema.nombre}, ${TIPOS[tipo]} ${identificador(v)}`);
       acciones.append(a);
     }
-    if (this.admin && actual && tipo !== 'mezcla' && this.descargable(v)) this.contador(nodo, v);
+    if (this.admin && actual && tipo !== 'mezcla' && this.mapa.has(v.id)) this.contador(nodo, v);
     if (this.personal) {
       const d = this.pieza('boton-sec');
       d.textContent = 'Descargar WAV';

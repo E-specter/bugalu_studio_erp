@@ -725,7 +725,8 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
       const ases = p.reserva.tipo === 'asesoria';
       const enlace = this.querySelector('[data-reserva]');
       enlace.textContent = p.reserva.folio;
-      enlace.href = `${ases ? '/app/asesorias/detalle' : '/app/reservas/detalle'}?id=${encodeURIComponent(p.reserva.id)}`;
+      const proy = p.reserva.tipo === 'proyecto';
+      enlace.href = `${ases ? '/app/asesorias/detalle' : proy ? '/app/proyectos/detalle' : '/app/reservas/detalle'}?id=${encodeURIComponent(p.reserva.id)}`;
       campo('sesion').textContent = horaAnio(p.reserva.inicio);
       if (ases) {
         this.querySelector('[data-dt-reserva]').textContent = 'Asesoría';
@@ -748,7 +749,7 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
       tituloRechazo.append(folioTitulo(p.reserva.folio));
       if (p.estado !== 'pendiente_validacion') this.mostrarResultado(p);
       this.encabezado('', p.reserva.folio);
-      document.querySelector('.encabezado-descripcion')?.replaceChildren(`${cliente} · ${cuota} de la ${ases ? 'asesoría' : 'reserva'} `, folioTitulo(p.reserva.folio));
+      document.querySelector('.encabezado-descripcion')?.replaceChildren(`${cliente} · ${cuota} ${proy ? 'del proyecto' : `de la ${ases ? 'asesoría' : 'reserva'}`} `, folioTitulo(p.reserva.folio));
       this.cargarCaptura();
       return `Pago de ${p.reserva.folio}`;
     }

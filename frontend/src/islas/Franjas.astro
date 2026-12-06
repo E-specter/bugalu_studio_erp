@@ -184,9 +184,9 @@ const principal = vista === 'semana' ? { codigo: 'F1', titulo: 'Publicadas' } : 
           </Panel>
           <Panel codigo="P5" titulo="Precios de posproducción" ayuda="Solo sugieren: se precargan al encargar y al cobrar rondas extra, y los cambias en cada cobro. Cambiarlos no toca lo ya cobrado.">
             <div class="gestion-formulario">
-              <Campo tipo="number" nombre="precio_sugerido_mezcla" etiqueta="Precio sugerido de mezcla (S/)" obligatorio min="0.01" max="99999.99" step="0.01" inputmode="decimal" />
-              <Campo tipo="number" nombre="precio_sugerido_master" etiqueta="Precio sugerido de máster (S/)" obligatorio min="0.01" max="99999.99" step="0.01" inputmode="decimal" />
-              <Campo tipo="number" nombre="precio_ronda_extra" etiqueta="Precio por ronda extra (S/)" obligatorio min="0.01" max="99999.99" step="0.01" inputmode="decimal" />
+              <Campo tipo="number" nombre="precio_sugerido_mezcla" etiqueta="Precio sugerido de mezcla (S/)" obligatorio min="1" max="99999" step="1" inputmode="numeric" />
+              <Campo tipo="number" nombre="precio_sugerido_master" etiqueta="Precio sugerido de máster (S/)" obligatorio min="1" max="99999" step="1" inputmode="numeric" />
+              <Campo tipo="number" nombre="precio_ronda_extra" etiqueta="Precio por ronda extra (S/)" obligatorio min="1" max="99999" step="1" inputmode="numeric" />
             </div>
           </Panel>
         </div>
