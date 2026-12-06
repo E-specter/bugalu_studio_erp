@@ -197,10 +197,11 @@ test.describe('E1: presencia, estados y datos', () => {
 
 // =====================================================================================================================
 test.describe('E1: permisos por rol', () => {
-  test('cliente: sin «Subir entregable», sin nombre original ni error de escucha; «Descargar WAV» deshabilitado solo en las tarjetas Actual', async ({ page }) => {
+  test('cliente: sin «Subir entregable», sin nombre original ni error de escucha; «Descargar WAV» deshabilitado solo en el máster y la multipista Actual (RF-12: la mezcla y el Historial no llevan botón)', async ({ page }) => {
     const ent = ENT_INTRO();
     ent.mezcla[0] = { ...ent.mezcla[0], escucha: { estado: 'error', error: 'Falta ffmpeg en el servidor' } };
     await montarFicha(page, { rol: 'cliente', ent: [ent, TEMA_VACIO], p: proyecto({ notas: undefined }) });
+    await simular(page, 'GET', `/proyectos/${PID}/descargas`, json(200, { saldado: false, pendiente: '440.00', versiones: [] }));
     await ficha(page);
     await expect(e1(page).getByText('Escucha cada versión y déjanos tus observaciones. La descarga de los WAV se habilita al completar el pago.')).toBeVisible();
     await expect(e1(page).getByRole('button', { name: 'Subir entregable' })).toHaveCount(0);
@@ -210,18 +211,22 @@ test.describe('E1: permisos por rol', () => {
     await expect(e1(page)).not.toContainText('Falta ffmpeg');
     await expect(e1(page).getByText('No pudimos preparar la escucha. Ya avisamos al estudio.')).toBeVisible();
     await expect(e1(page).getByRole('button', { name: 'Reintentar escucha' })).toHaveCount(0);
-    const bloqueado = e1(page).getByRole('button', { name: 'Descargar WAV PRJ00012_Intro_Mezcla_v2.1.wav' });
+    // RF-12 (spec RF-12-descargas, tarjeta): la mezcla, Actual o anterior, no lleva «Descargar WAV» del cliente
+    await expect(e1(page).getByRole('button', { name: 'Descargar WAV PRJ00012_Intro_Mezcla_v2.1.wav' })).toHaveCount(0);
+    await expect(e1(page).getByRole('button', { name: 'Descargar WAV PRJ00012_Intro_Mezcla_v2.0.wav' })).toHaveCount(0);
+    // la multipista Actual sí, deshabilitado y enfocable con su motivo; la anterior no
+    const bloqueado = e1(page).getByRole('button', { name: 'Descargar WAV PRJ00012_Intro_Multipista_Voz_principal_v1.1.wav' });
     await expect(bloqueado).toHaveAttribute('aria-disabled', 'true');
     await expect(bloqueado).not.toHaveAttribute('disabled', ''); // sigue enfocable
     await bloqueado.focus();
     await expect(bloqueado).toBeFocused();
     const motivo = await bloqueado.getAttribute('aria-describedby');
     await expect(page.locator(`#${motivo}`)).toHaveText('La descarga se habilita al completar el pago.');
-    // las anteriores (Historial) no llevan «Descargar WAV» del cliente
-    await expect(e1(page).getByRole('button', { name: 'Descargar WAV PRJ00012_Intro_Mezcla_v2.0.wav' })).toHaveCount(0);
-    // pulsarlo no pide nada a la API
+    await expect(e1(page).getByRole('button', { name: 'Descargar WAV PRJ00012_Intro_Multipista_Voz_principal_v1.0.wav' })).toHaveCount(0);
+    // pulsarlo no pide nada a la API (ni el original ni un enlace)
     let pedidos = 0;
     await page.route('**/versiones/*/original', (r) => { pedidos += 1; return r.fulfill(json(200, { url: 'http://x.prueba/a.wav' })); });
+    await page.route('**/versiones/*/enlaces', (r) => { pedidos += 1; return r.fulfill(json(201, {})); });
     await bloqueado.click({ force: true }); // aria-disabled: Playwright lo trata como deshabilitado
     await page.waitForTimeout(300);
     expect(pedidos).toBe(0);
