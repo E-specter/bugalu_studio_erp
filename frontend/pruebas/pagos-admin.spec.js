@@ -475,7 +475,7 @@ test('navegacion (escritorio): PAGOS cuarto (tras PROYECTOS) con contador y text
   await expect(enlace).toHaveAttribute('href', '/app/pagos/');
   await expect(enlace).toHaveAccessibleName('Pagos 2 pagos por validar');
   await expect(enlace.locator('.etiqueta')).toHaveText('2');
-  for (const e of await visibles(page)) expect(e.trim().length).toBeLessThanOrEqual(9);
+  for (const e of await visibles(page)) expect(e.trim().length).toBeLessThanOrEqual(e === 'Parámetros' ? 10 : 9); // PARÁMETROS: excepcion aceptada al tope de 9 (navegacion-lateral.md)
   await sinViolaciones(page);
 });
 

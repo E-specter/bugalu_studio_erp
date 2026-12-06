@@ -231,3 +231,44 @@ async def test_cortesia_mixta_cuotas_sobre_lo_cobrado(
     [(_, datos)] = avisos_de(sql, "posproduccion_encargada", proy)
     _, cuerpo = redactar("posproduccion_encargada", datos)
     assert "Cuotas:" in cuerpo, cuerpo
+
+
+# --- ronda 2: el registro de cambios de la subida de rondas ------------------------------------------------------------
+
+NULO = UUID(int=0)
+
+
+async def _rondas_en_el_registro(cliente: AsyncClient, administrador: UsuarioDePrueba, proy: dict[str, Any]) -> list[dict[str, Any]]:
+    r = await cliente.get("/api/v1/registro-cambios?recurso=proyecto", headers=con(administrador))
+    assert r.status_code == 200, r.text  # el uuid nulo del autor no rompe el listado
+    return [x for x in r.json() if x["id_recurso"] == proy["id"] and x["campo"].startswith("rondas_")]
+
+
+async def test_ronda_pagada_con_credito_se_ve_en_el_registro_como_hecha_por_el_sistema(
+    cliente: AsyncClient, administrador: UsuarioDePrueba, cliente_a: UsuarioDePrueba, proy: dict[str, Any], sql: Ejecutar, igv: Callable[..., None],
+) -> None:
+    igv(True, 18)
+    k = credito_de_reserva(sql, cliente_a, proy, "20.00")
+    sql("update public.proyecto_musical set rondas_mezcla = 3 where id = %s", UUID(proy["id"]))
+    rr = await cobrar_ronda(cliente, administrador, proy, "mezcla", 1, precio_unitario="20")
+    assert rr.status_code == 201, rr.text
+    assert (await _rondas_en_el_registro(cliente, administrador, proy)) == []
+    assert (await credito(cliente, cliente_a, rr.json()["cuota"]["id"], "20.00", k)).status_code == 200
+    [c] = await _rondas_en_el_registro(cliente, administrador, proy)
+    assert (c["campo"], c["anterior"], c["nuevo"]) == ("rondas_mezcla", "3", "4")
+    assert c["autor"] == {"id": str(NULO), "nombre": "Sistema"}, c["autor"]  # no el cliente ni un administrador
+
+
+async def test_ronda_pagada_con_pago_aprobado_se_registra_con_el_administrador_que_aprueba(
+    cliente: AsyncClient, administrador: UsuarioDePrueba, cliente_a: UsuarioDePrueba, proy: dict[str, Any], sql: Ejecutar, igv: Callable[..., None],
+) -> None:
+    igv(True, 18)
+    sql("update public.proyecto_musical set rondas_mezcla = 3 where id = %s", UUID(proy["id"]))
+    rr = await cobrar_ronda(cliente, administrador, proy, "mezcla", 1, precio_unitario="20")
+    assert rr.status_code == 201, rr.text
+    p = await pagar(cliente, cliente_a, rr.json()["cuota"]["id"], "20.00")
+    assert p.status_code == 201, p.text
+    assert (await aprobar(cliente, administrador, p.json()["id"])).status_code == 200
+    [c] = await _rondas_en_el_registro(cliente, administrador, proy)
+    assert (c["campo"], c["anterior"], c["nuevo"]) == ("rondas_mezcla", "3", "4")
+    assert c["autor"]["id"] == str(administrador.id), c["autor"]  # el Administrador que aprobo, no el uuid nulo ni el cliente

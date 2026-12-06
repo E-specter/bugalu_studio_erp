@@ -94,11 +94,16 @@ async def test_caducar_reservas_con_otra_reserva_viva_no_avisa(
 
 
 def adicional_vencida(sql: Ejecutar, id_reserva: str) -> None:
+    # Nace con `vence` en el futuro: si naciera vencida, el pg_cron de caducidad podria adelantarse a la llamada del test.
     sql("update public.reserva set precio = '{\"total\": 100}'::jsonb where id = %s", UUID(id_reserva))  # la reserva real siempre lo trae
     sql(
-        "insert into public.cuota (id_reserva, hito, monto, vence) values (%s, 'adicional', 10, now() - interval '1 minute')",
+        "insert into public.cuota (id_reserva, hito, monto, vence) values (%s, 'adicional', 10, now() + interval '1 day')",
         UUID(id_reserva),
     )
+
+
+def vencer_adicionales(sql: Ejecutar, ids_reserva: list[str]) -> None:
+    sql("update public.cuota set vence = now() - interval '1 minute' where hito = 'adicional' and id_reserva = any(%s::uuid[])", [UUID(x) for x in ids_reserva])
 
 
 async def test_caducar_cuotas_adicionales_avisa_una_vez_por_proyecto(
@@ -115,6 +120,7 @@ async def test_caducar_cuotas_adicionales_avisa_una_vez_por_proyecto(
     for p in (a, b):
         await listo_salvo_la_reserva(cliente, administrador, cliente_a, personal, p)
     assert (saldados(sql, a), saldados(sql, b)) == (0, 0)
+    vencer_adicionales(sql, [ra, rb1, rb2])  # justo antes de llamar a la funcion
     assert sql("select public.caducar_cuotas_adicionales()")[0][0] >= 3
     assert sql("select count(*) from public.cuota where id_reserva = any(%s::uuid[]) and hito = 'adicional' and estado = 'anulada'", [UUID(x) for x in (ra, rb1, rb2)]) == [(3,)]
     assert (saldados(sql, a), saldados(sql, b)) == (1, 1)

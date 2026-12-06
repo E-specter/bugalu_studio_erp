@@ -227,3 +227,21 @@ test('navegacion: un cliente no ve CAMBIOS', async ({ page }) => {
   await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Reservas' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Cambios' })).toBeHidden();
 });
+
+test('RF-11: la subida de rondas pagada con credito sale como «Sistema» (autor con uuid nulo), sin errores', async ({ page }) => {
+  const consola = vigilarConsola(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const sistema = { id: 'c9', cambiado_en: '2026-11-16T13:30:00Z', autor: { id: '00000000-0000-0000-0000-000000000000', nombre: 'Sistema' }, recurso: 'proyecto', id_recurso: 'p1', nombre_recurso: 'Disco de prueba', campo: 'rondas_mezcla', anterior: '3', nuevo: '4' };
+  await base(page, json(200, [sistema, ...CAMBIOS]));
+  await page.goto('/app/cambios');
+  const fila = page.getByRole('table').getByRole('row').nth(1);
+  await expect(fila).toContainText('Sistema');
+  await expect(fila).toContainText('Disco de prueba');
+  await expect(fila).toContainText('RONDAS DE MEZCLA');
+  await expect(fila).toContainText('3 rondas');
+  await expect(fila).toContainText('4 rondas');
+  await expect(page.getByRole('status')).toHaveText('6 cambios del 17 oct al 16 nov');
+  await expect(page.getByRole('button', { name: 'Reintentar' })).toHaveCount(0);
+  await sinViolaciones(page);
+  expect(consola).toEqual([]);
+});
