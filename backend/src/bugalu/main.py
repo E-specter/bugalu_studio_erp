@@ -27,6 +27,13 @@ from bugalu.modulos.cotizaciones.infraestructura.entrada.http.router import (
 from bugalu.modulos.cotizaciones.infraestructura.salida.repositorio_postgres import (
     RepositorioCotizacionesPostgres,
 )
+from bugalu.modulos.entregables.infraestructura.entrada.ejecucion import (
+    generar_escuchas_una_vez,
+    limpiar_subidas_una_vez,
+)
+from bugalu.modulos.entregables.infraestructura.entrada.http.router import (
+    router as router_entregables,
+)
 from bugalu.modulos.identidad.infraestructura.entrada.http.router import router as router_identidad
 from bugalu.modulos.identidad.infraestructura.entrada.http.router_textos import (
     router as router_textos,
@@ -72,6 +79,14 @@ async def _ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
             (
                 lambda: limpiar_una_vez(pool, configuracion),
                 configuracion.intervalo_limpieza_adjuntos,
+            ),
+            (
+                lambda: generar_escuchas_una_vez(pool, configuracion),
+                configuracion.intervalo_generacion_escucha,
+            ),
+            (
+                lambda: limpiar_subidas_una_vez(pool, configuracion),
+                configuracion.intervalo_limpieza_subidas,
             ),
         ]
         google = (
@@ -135,6 +150,7 @@ def crear_app() -> FastAPI:
     app.include_router(router_personal, prefix="/api/v1")
     app.include_router(router_equipos, prefix="/api/v1")
     app.include_router(router_proyectos, prefix="/api/v1")
+    app.include_router(router_entregables, prefix="/api/v1")
     app.include_router(router_cotizaciones, prefix="/api/v1")
     app.include_router(router_calendario, prefix="/api/v1")
     app.include_router(router_reportes, prefix="/api/v1")

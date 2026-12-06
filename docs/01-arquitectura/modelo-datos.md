@@ -99,8 +99,8 @@ Las capturas van al bucket privado `comprobantes` ([ADR-003](../00-proyecto/deci
 | Tabla | Campos clave | Relaciones |
 |---|---|---|
 | `proyecto_musical` | `id`, `folio` (`P-AAAA-NNNNN`), `estado` (`propuesto`/`activo`/`rechazado`), `nombre`, `genero`, `fecha_entrega`, `nota`, `notas` (solo administrador e ingeniero), `motivo_rechazo`, `rondas_mezcla`/`rondas_master` y sus consumidas (0 a 10) | `id_cliente` → usuario · `id_ingeniero` → usuario (opcional) · `id_cotizacion` (sin FK hasta RF-02). Con `fase_proyecto`, `tema_proyecto` y `avance_tema` (RF-08); vistas `fase_proyecto_estado` y `proyecto_avance`. Detalle en [modelo-datos-proyectos](modelo-datos-proyectos.md) |
-| `version_audio` | `id`, `nombre_archivo`, `numero_version`, `ruta_almacenamiento`, `tamano_bytes`, `formato`, `estado_revision` | `id_proyecto` → proyecto_musical · `id_ingeniero` → usuario |
-| `observacion_tecnica` | `id`, `marca_tiempo_ms`, `categoria`, `texto`, `ronda` | `id_version` → version_audio |
+| `version_audio` | `id`, `tipo`, `pista`, `mayor`, `menor`, `nombre_archivo`, `duracion_ms`, `frecuencia_hz`, `bits`, `canales`, `estado`, `ruta_original`, `escucha_*`, `ruta_escucha`, `picos` | `id_proyecto` → proyecto_musical · `id_tema` → tema_proyecto · `id_subido_por` → usuario · reservas en `subida_audio` · [detalle](modelo-datos-entregables.md) |
+| `observacion_tecnica` | `id`, `marca_tiempo_ms`, `categoria`, `texto`, `estado`, `ronda`, `atendida`, `enviada_en` | `id_version` → version_audio · `id_cliente` → usuario |
 
 ## Entidades faltantes para cubrir los RF
 

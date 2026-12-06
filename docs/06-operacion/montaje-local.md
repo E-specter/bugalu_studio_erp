@@ -50,6 +50,11 @@ Variables de `backend/.env` (`.env` está ignorado por git):
 | `URL_SUPABASE` | Obligatoria. `API_URL` (puerto 45621); de ahí sale el JWKS con el que se verifican los JWT (espera máxima 5 s; si falla o no es JSON, 503 `autenticacion_no_disponible`) |
 | `CLAVE_PUBLICABLE_SUPABASE` | `PUBLISHABLE_KEY`; **obligatoria**: la API la envía como `apikey` a Storage junto al token del usuario (RF-05) y las pruebas la usan para el alta de usuarios |
 | `CLAVE_SERVICIO_SUPABASE_PRUEBAS` | Solo pruebas: `SERVICE_ROLE_KEY` local. Las pruebas de pagos la leen directamente del entorno (o de `backend/.env`) y borran con ella, por la API de Storage, los objetos que crean; `Configuracion` y `src/` no la conocen, ni existe en producción |
+| `CLAVE_SERVICIO_SUPABASE` | Entregables (RF-09): `SERVICE_ROLE_KEY`. El bucket `entregables` es privado y no tiene políticas para usuarios, así que solo esta clave reserva la subida firmada, lee la cabecera del WAV por rangos, borra y firma las descargas. Es la única clave de servicio que `src/` conoce: solo en `backend/.env` o el entorno, nunca en git, registros ni el navegador. Vacía = las rutas de entregables responden 503 `almacenamiento_no_disponible` y las tareas de escucha esperan |
+| `URL_SUPABASE_PUBLICA` | Opcional: la URL de Storage que ve el navegador (subida TUS y descargas firmadas). Vacía = `URL_SUPABASE`. En producción, el dominio público |
+| `RUTA_FFMPEG` | ffmpeg con `libopus` para la copia de escucha: nombre en el `PATH` o ruta completa (por defecto `ffmpeg`). Sin él la escucha reintenta 3 veces y queda en `error` con «Falta ffmpeg en el servidor» |
+| `INTERVALO_GENERACION_ESCUCHA` | Segundos entre pasadas que generan copias de escucha (por defecto 15; `0` la desactiva) |
+| `INTERVALO_LIMPIEZA_SUBIDAS` | Segundos entre limpiezas de reservas de subida sin confirmar pasadas 24 h (por defecto 3600; `0` la desactiva) |
 | `EXIGIR_INTEGRACION` | Solo pruebas, opcional. `EXIGIR_INTEGRACION=1` (CI) convierte el salto de las pruebas de integración, cuando no hay stack o `.env`, en fallo. Sin ella se saltan con el motivo. Las pruebas unitarias no dependen de `backend/.env` |
 | `ORIGENES_PERMITIDOS` | Orígenes del frontend, separados por comas (`http://localhost:4321,http://127.0.0.1:4321`). Vacío = sin CORS: el navegador bloquea las llamadas del frontend |
 | `SMTP_HOST` / `SMTP_PUERTO` | Servidor de correo de la bandeja `notificacion`. En local, Mailpit: `127.0.0.1` y `45625` (`[local_smtp] smtp_port` en `supabase/config.toml`); los correos se ven en `http://127.0.0.1:45624` |
@@ -100,6 +105,15 @@ Tras cambiar `supabase/config.toml`: `npx supabase stop` y `npx supabase start`.
 - **Google y Meta (desactivados por defecto):** el cliente OAuth, `supabase/.env` (copia de `supabase/.env.example`, ignorado por git) y `enabled = true` en `[auth.external.google]` o `[auth.external.facebook]`: [credenciales-oauth](credenciales-oauth.md).
 - **PostgREST** (`/rest/v1`) no expone `public` (`[api] schemas = ["graphql_public"]`; la lista vacía vuelve al valor por defecto, que incluye `public`): `GET /rest/v1/usuario` da 404 `PGRST205` y `POST /rest/v1/rpc/es_administrador` da 404 `PGRST202`. Los datos solo se leen por el backend (ADR-007).
 - **Requisito de despliegue (pagos):** `LimitePagos` solo rechaza `POST /api/v1/pagos` por `Content-Length`; sin esa cabecera (chunked) Starlette vuelca el multipart a disco antes del 413. En producción el proxy limita el cuerpo: [produccion-servicios](produccion-servicios.md#proxy-inverso-con-límite-de-cuerpo).
+
+## Entregables de audio (RF-09)
+
+- **Subida directa:** la API reserva una ruta (`entregables/<proyecto>/<version>.wav`) y devuelve la URL firmada de Storage (`POST /object/upload/sign/...`). El navegador sube por TUS a `<URL de Storage>/upload/resumable/sign` con el `token` en la cabecera `x-signature`, metadatos `bucketName=entregables`, `objectName=<ruta>`, `contentType` y trozos de 6 MB, y `x-upsert: false`. **Ojo:** la subida firmada va por el sufijo `/sign`; en `/upload/resumable` a secas Storage ignora la firma y responde 403 por RLS (verificado contra Storage 1.90). El token vale 2 horas (`expira_en` de la respuesta); si caduca, se reserva otra subida. La API nunca recibe el archivo.
+- **Tope de 2 GB:** la migración `rf09_entregables_tablas` sube el `file_size_limit` del bucket `entregables` a 2147483648; `[storage] file_size_limit = "2GiB"` en `supabase/config.toml` sube el tope global (tras cambiarlo, reinicia el stack; el límite del bucket ya basta en local: se verificó una subida de 115 MB sin reiniciar).
+- **Confirmar:** lee la cabecera por rangos de bytes (`Range`), valida el WAV (PCM 16/24/32, coma flotante de 32, EXTENSIBLE, 44,1 a 192 kHz, 1 o 2 canales) y que el tamaño sea el anunciado; si no vale, borra el objeto y responde 422 `formato_no_admitido`.
+- **Escucha:** una tarea de la API (`INTERVALO_GENERACION_ESCUCHA`) descarga el WAV a un temporal, genera con ffmpeg Opus a 160 kb/s (`escucha/<proyecto>/<version>.opus`, `audio/ogg`) y 1000 picos, y los guarda. Falla = reintento con espera creciente; a la tercera, `error` visible al equipo, que lo reintenta con `POST /versiones/{id}/escucha/reintentar`.
+- **ffmpeg en producción:** el servidor de la API necesita ffmpeg con `libopus` (`ffmpeg -encoders | findstr libopus`). Las pruebas no lo exigen.
+- **Reservas sin confirmar:** pasadas 24 h, la tarea de limpieza borra el objeto parcial y descarta la reserva.
 
 ## Problemas frecuentes
 

@@ -24,6 +24,11 @@ class Configuracion(BaseSettings):
     timeout_pool_segundos: float = 5
     # Clave publicable (`apikey`) de Supabase: Auth en las pruebas y Storage en la API.
     clave_publicable_supabase: str
+    # Clave de servicio de Storage (entregables, RF-09): el bucket no tiene politicas para
+    # `authenticated`; solo ella reserva subidas, lee la cabecera, borra y firma. Nunca al front.
+    clave_servicio_supabase: SecretStr = SecretStr("")
+    # URL de Storage que ve el navegador (subidas TUS y descargas firmadas); vacia = `url_supabase`.
+    url_supabase_publica: str = ""
     # Origenes del frontend, separados por comas. Vacio = sin CORS.
     origenes_permitidos: str = ""
     # Correo saliente (ADR-009): en local, el SMTP de Mailpit del stack (supabase/config.toml).
@@ -40,6 +45,11 @@ class Configuracion(BaseSettings):
     intervalo_envio_correos: int = 30
     # Segundos entre limpiezas de adjuntos huerfanos del Libro de Reclamaciones; 0 la desactiva.
     intervalo_limpieza_adjuntos: int = 3600
+
+    # Escucha de entregables (RF-09 CA-06): ffmpeg (ruta o nombre en el PATH) y tareas; 0 las apaga.
+    ruta_ffmpeg: str = "ffmpeg"
+    intervalo_generacion_escucha: int = 15
+    intervalo_limpieza_subidas: int = 3600
 
     # Calendario de Google (RF-19): con las cuatro variables la sincronizacion se enciende; si falta
     # cualquiera, esta apagada (CA-02). El token jamas va a registros ni a la base.
@@ -86,6 +96,10 @@ class Configuracion(BaseSettings):
         if self.smtp_usuario and urlparse(self.url_publica).hostname in _HOSTS_LOCALES:
             raise ValueError("SMTP_USUARIO exige URL_PUBLICA con el dominio real, no una URL local")
         return self
+
+    @property
+    def url_storage_publica(self) -> str:
+        return (self.url_supabase_publica or self.url_supabase).rstrip("/")
 
     @property
     def lista_origenes_permitidos(self) -> list[str]:

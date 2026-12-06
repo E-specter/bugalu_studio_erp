@@ -596,3 +596,27 @@ class AsesoriaNoValida(DatosInvalidos):
 
 class CotizacionVencida(Conflicto):
     codigo = "cotizacion_vencida"
+
+
+class SubidaConfirmada(Conflicto):
+    codigo = "subida_confirmada"
+
+
+class SubidaIncompleta(DatosInvalidos):
+    codigo = "subida_incompleta"
+
+
+class EscuchaNoLista(Conflicto):
+    codigo = "escucha_no_lista"
+
+
+class DemasiadasObservaciones(Conflicto):
+    codigo = "demasiadas_observaciones"
+
+
+class SinObservaciones(Conflicto):
+    codigo = "sin_observaciones"
+
+
+class RondasAgotadas(Conflicto):
+    codigo = "rondas_agotadas"

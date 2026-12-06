@@ -9,24 +9,31 @@ import json
 from psycopg import Error
 
 from bugalu.compartido.errores import (
+    ArchivoMuyGrande,
     AsesoriaNoValida,
     ConfirmacionNoValida,
     CotizacionVencida,
     CuotasNoSuman,
     DatosInvalidos,
+    DemasiadasObservaciones,
     ErrorDeNegocio,
+    EscuchaNoLista,
     EstadoNoValido,
     FaseConAvance,
     FechaFueraDeEntrega,
     FechaInvalida,
+    FormatoNoAdmitido,
     IngenieroNoValido,
     LineaNoValida,
     NoEncontrado,
     ProyectoNoValido,
     ReservaNoVinculable,
+    RondasAgotadas,
     RondasInsuficientes,
     ServicioNoReservable,
+    SinObservaciones,
     SinPermiso,
+    SubidaConfirmada,
     TemaConAvance,
 )
 
@@ -46,6 +53,13 @@ _DE_DOMINIO: dict[str, tuple[type[ErrorDeNegocio], str]] = {
     "asesoria_no_valida": (AsesoriaNoValida, "La asesoría no admite una cotización."),
     "cotizacion_vencida": (CotizacionVencida, "La cotización ya venció."),
     "servicio_no_reservable": (ServicioNoReservable, "El servicio no se reserva en el calendario."),
+    "formato_no_admitido": (FormatoNoAdmitido, "Solo se admite WAV sin pérdida."),
+    "archivo_muy_grande": (ArchivoMuyGrande, "El archivo pasa de 2 GB."),
+    "subida_confirmada": (SubidaConfirmada, "La subida ya se confirmó."),
+    "escucha_no_lista": (EscuchaNoLista, "La copia de escucha aún no está lista."),
+    "demasiadas_observaciones": (DemasiadasObservaciones, "La versión ya tiene 100 observaciones."),
+    "sin_observaciones": (SinObservaciones, "Escribe al menos una observación antes de enviar."),
+    "rondas_agotadas": (RondasAgotadas, "Se acabaron las rondas de cambios de este tipo."),
 }
 
 

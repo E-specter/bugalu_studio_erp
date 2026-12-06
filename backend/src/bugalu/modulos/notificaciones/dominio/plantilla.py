@@ -120,6 +120,15 @@ AVISOS.update(
         "proyecto_asignado": _aviso("PROYECTO", "Ver el proyecto", _FICHA_PROYECTO),
     }
 )
+_REVISION = "/app/proyectos/version?id={id_version}"  # RF-09, precision 1: el sitio es estatico
+AVISOS.update(
+    {
+        "version_lista": _aviso("ENTREGABLE", "Escuchar la versión", _REVISION),
+        "multipistas_entregadas": _aviso("ENTREGABLE", "Ver mi proyecto", _FICHA_PROYECTO),
+        "cambios_pedidos": _aviso("REVISIÓN", "Ver las observaciones", _REVISION),
+        "version_aprobada": _aviso("REVISIÓN", "Ver la versión", _REVISION),
+    }
+)
 # El ingeniero que sale ya no ve la ficha (404): su boton lleva a la lista.
 _PROYECTOS_DEL_INGENIERO = _aviso("PROYECTO", "Ver mis proyectos", "/app/proyectos/")
 _FICHA_COTIZACION = "/app/cotizaciones/detalle?id={id_cotizacion}"
