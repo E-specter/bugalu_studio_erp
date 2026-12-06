@@ -101,6 +101,8 @@ Los planes de pago de Workspace permiten reuniones de grupo de hasta 24 h. Como 
 
 ## 6. Procedimiento
 
+Paso a paso detallado, con estado y solución de problemas: [autorizar-calendario-google](autorizar-calendario-google.md).
+
 Se hace con la cuenta del estudio. Los nombres de la consola van en inglés.
 
 1. En `https://console.cloud.google.com`, crea un proyecto nuevo (p. ej. `bugalu-calendario`).
