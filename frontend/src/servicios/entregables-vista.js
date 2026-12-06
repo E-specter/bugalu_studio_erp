@@ -270,8 +270,9 @@ export class IslaEntregables extends IslaGestion {
     boton.textContent = 'Preparando descarga…';
     try {
       const { url } = await urlOriginal(tarjeta.dataset.version);
-      // La URL firmada lleva Content-Disposition: attachment: navegar a ella descarga sin salir de la ficha (sin blob: son hasta 2 GB).
-      location.assign(url);
+      // La URL firmada lleva Content-Disposition: attachment: un iframe oculto descarga sin navegar (no dispara beforeunload de la cola; sin blob: son hasta 2 GB).
+      this.marcoDescarga ??= this.appendChild(Object.assign(document.createElement('iframe'), { hidden: true }));
+      this.marcoDescarga.src = url;
     } catch (e) {
       if (e.estado === 401 || e.estado === 403) return this.sesion(e.estado);
       error.hidden = false;
