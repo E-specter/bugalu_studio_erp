@@ -18,6 +18,8 @@ Capa "Métrica" de "Indicadores generales" (`161:609`, `145:2885`, `169:4267`; 2
 
 Fila de 4 en escritorio (hueco `espacio-3`), 2 por fila en móvil.
 
+Con valores largos (montos «S/ 12 450,00», horas «152 h 30 min») hay **una métrica por fila por debajo de `punto-quiebre-tableta`**: a media pantalla de 320 px no caben. Entre tableta y escritorio, 2 por fila ([reportes](../pantallas/RF-14-reportes.md#datos)).
+
 ## Variantes
 
 | Variante | Diferencia | Uso |

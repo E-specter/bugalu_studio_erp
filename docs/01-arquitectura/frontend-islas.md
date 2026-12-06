@@ -68,5 +68,6 @@ frontend/
 | Estado del calendario de Google del estudio: configuración, última sincronización, pendientes y error (`<bugalu-estado-calendario>`, `islas/EstadoCalendario.astro`, montada en `/app/agenda`; solo para el Administrador) | [RF-19](../03-requerimientos/RF-19.md) |
 | Cotizaciones a medida: lista, ficha, borrador del profesional, edición del Administrador y pago de cuotas (`<bugalu-cotizaciones>`, `islas/Cotizaciones.astro`, páginas `/app/cotizaciones/{index,detalle,nueva,editar,pagar}`) | [RF-02](../03-requerimientos/RF-02.md) |
 | Constancia de asistencia de una asesoría realizada, lista para imprimir o guardar en PDF (`<bugalu-constancia>`, `islas/Constancia.astro`, página `/app/asesorias/constancia?id=`) | [RF-15](../03-requerimientos/RF-15.md) |
+| Reportes del mes del Administrador: cuatro secciones con sus métricas y tablas, mes por URL y descarga CSV (`<bugalu-reportes>`, `islas/Reportes.astro`, página `/app/reportes`; solo para el Administrador, [spec](../07-diseno/pantallas/RF-14-reportes.md)) | [RF-14](../03-requerimientos/RF-14.md) |
 
 El contador de PAGOS de la navegación no es isla: lo pinta el script de `LayoutApp` que ya carga el perfil ([navegación lateral](../07-diseno/componentes/navegacion-lateral.md#variantes)).

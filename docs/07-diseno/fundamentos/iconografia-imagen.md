@@ -45,6 +45,7 @@ Figma usa dos sistemas: glifos de texto como marcadores en las pantallas del `er
 | Pagos (destino del Administrador) | `receipt` |
 | Registro de cambios / textos legales (destinos del Administrador) | `history` / `file-text` |
 | Libro de reclamaciones (destino RECLAMOS del Administrador) | `book-open` |
+| Reportes del mes (destino REPORTES del Administrador, RF-14) | `chart-column` |
 | Abrir en una pestaña nueva (captura de pago) | `external-link` |
 | Cerrar, quitar | `x` |
 | Buscar | `search` |

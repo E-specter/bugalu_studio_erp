@@ -38,7 +38,7 @@ Cifras alineadas a la derecha con `tabular-nums`; texto a la izquierda.
 
 ## Adaptabilidad
 
-< `punto-quiebre-escritorio`: cada fila pasa a tarjeta con pares etiqueta/valor (`<dl>`) en una columna. Si se necesita la tabla completa, contenedor con `overflow-x: auto` y `tabindex="0"` + `aria-label`.
+< `punto-quiebre-escritorio`: cada fila pasa a tarjeta con pares etiqueta/valor (`<dl>`) en una columna. Si se necesita la tabla completa, contenedor con `overflow-x: auto` y `tabindex="0"` + `aria-label`. En una tabla con desplazamiento, la primera columna es `position: sticky` con `color-fondo-superficie` para no perder la fila al desplazar ([reportes](../pantallas/RF-14-reportes.md#composición)).
 
 Dentro de un [panel](panel.md) Lateral (`medida-columna-lateral`) la tabla es **siempre** tarjeta, también en escritorio: a ese ancho las columnas parten palabras y botones letra a letra (revisión visual TAREA-RF04-6, F3 CIERRES y R2 FERIADOS). En las tarjetas, una celda vacía no pinta su rótulo. Excepción: Partidas (ver Código).
 
