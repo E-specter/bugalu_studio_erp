@@ -1,7 +1,7 @@
 """Cifras de un reporte: el mes pedido contra el anterior (RF-14 CA-03) y su paso a CSV (CA-08)."""
 
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
 
 from bugalu.compartido.csv_seguro import neutralizar
@@ -29,7 +29,8 @@ class Linea:
         """Porcentaje con un decimal; None si el mes anterior vale 0 o no hay."""
         if self.razon or not self.anterior or self.actual is None:
             return None
-        return ((self.actual - self.anterior) / self.anterior * 100).quantize(_DECIMO)
+        cambio = (self.actual - self.anterior) / self.anterior * 100
+        return cambio.quantize(_DECIMO, ROUND_HALF_UP)
 
 
 def pivotar(filas: list[FilaSql]) -> list[Linea]:
@@ -62,7 +63,7 @@ def _porcentaje(numerador: Decimal | None, divisor: Decimal | None) -> Decimal |
     """0 a 100 con un decimal; None si no hay divisor (sin horas publicadas o sin sesiones)."""
     if numerador is None or not divisor:
         return None
-    return (numerador / divisor * 100).quantize(_DECIMO)
+    return (numerador / divisor * 100).quantize(_DECIMO, ROUND_HALF_UP)
 
 
 def _total(lineas: list[Linea], seccion: str, destino: str) -> Linea:
