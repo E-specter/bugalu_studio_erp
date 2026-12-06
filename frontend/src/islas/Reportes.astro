@@ -198,6 +198,7 @@ const principal = { titulo: 'Reportes' };
   class Reportes extends IslaGestion {
     mes = '';
     parcial = false;
+    hasta = null;
 
     iniciar() {
       const actual = mesActual();
@@ -209,7 +210,13 @@ const principal = { titulo: 'Reportes' };
         const ancla = e.target.closest('.reportes-secciones a');
         if (csv) this.descargar(csv);
         else if (reintento) this.reintentar(reintento.closest('[data-reporte]').dataset.reporte);
-        else if (ancla) this.enfocarSeccion(ancla.hash.slice(1), true);
+        else if (ancla) {
+          // El salto nativo devuelve el foco al body: se hace a mano y el hash queda en la URL.
+          e.preventDefault();
+          history.replaceState(null, '', ancla.hash);
+          this.seccion(ancla.hash.slice(1))?.scrollIntoView();
+          this.enfocarSeccion(ancla.hash.slice(1), true);
+        }
       });
     }
 
@@ -233,6 +240,8 @@ const principal = { titulo: 'Reportes' };
       this.parcial = this.mes === actual;
       selector.value = this.mes;
       this.mostrar('datos');
+      // Una sola region viva: el Aviso Informacion fijo nace con role="status".
+      this.querySelectorAll('[data-salida] .aviso[role]').forEach((a) => a.removeAttribute('role'));
       this.pintarPeriodo();
       let resultados;
       try {
@@ -256,7 +265,7 @@ const principal = { titulo: 'Reportes' };
       const anterior = nombreMes(mesAnterior(this.mes));
       const mes = mayuscula(nombreMes(this.mes));
       // El mes en curso se compara con el mismo tramo de dias del anterior (contrato de RF-14).
-      this.querySelector('[data-periodo]').textContent = this.parcial ? `${mes} hasta hoy, ${diaMes(hoyLima())}. Se compara con el mismo tramo de ${anterior}.` : `${mes}. Se compara con ${anterior}.`;
+      this.querySelector('[data-periodo]').textContent = this.parcial ? `${mes} hasta hoy, ${diaMes(this.hasta ?? hoyLima())}. Se compara con el mismo tramo de ${anterior}.` : `${mes}. Se compara con ${anterior}.`;
       this.querySelector('[data-hasta-hoy]').hidden = !this.parcial;
     }
 
@@ -275,6 +284,12 @@ const principal = { titulo: 'Reportes' };
       estado.replaceChildren(el('p', 'reportes-estado', 'Cargando…'));
       try {
         const reporte = await obtenerReporte(clave, this.mes);
+        // «Hasta hoy» y la fecha de corte las dicta la API (parcial + hasta); el reloj solo sirve mientras no responde o si no trae `hasta`.
+        if (reporte.parcial && reporte.hasta && reporte.hasta !== this.hasta) {
+          this.parcial = true;
+          this.hasta = reporte.hasta;
+          this.pintarPeriodo();
+        }
         if (sinMovimientos(reporte)) {
           estado.replaceChildren(el('p', 'reportes-vacio-titulo', `Sin movimientos en ${nombreMes(this.mes)}`), el('p', null, SECC[clave].vacio));
         } else {
