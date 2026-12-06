@@ -50,8 +50,8 @@ Todos los componentes interactivos los cumplen; cada ficha solo documenta lo que
 | Tarjeta de proyecto | [tarjeta-proyecto](tarjeta-proyecto.md) | `componentes/TarjetaProyecto.astro` | Borrador |
 | Tarjeta de profesional | [tarjeta-profesional](tarjeta-profesional.md) | `componentes/TarjetaProfesional.astro` | Implementado (RF-15) |
 | Lista de eventos | [lista-eventos](lista-eventos.md) | `componentes/ListaEventos.astro` | Borrador |
-| Archivo | [archivo](archivo.md) | `componentes/Archivo.astro` | Implementado (Adjunto y Lectura; Descarga entra con RF-12) |
-| Tarjeta de versión | [tarjeta-version](tarjeta-version.md) | `componentes/TarjetaVersion.astro` | Borrador (ampliada para RF-09 y RF-10; sin implementar) |
+| Archivo | [archivo](archivo.md) | `componentes/Archivo.astro` | Implementado (Adjunto, Lectura y Descarga con RF-12) |
+| Tarjeta de versión | [tarjeta-version](tarjeta-version.md) | `componentes/TarjetaVersion.astro` | Borrador (ampliada para RF-09, RF-10 y RF-12; sin implementar) |
 | Comentario | [comentario](comentario.md) | `componentes/Comentario.astro` | Borrador (ampliado para RF-10; sin implementar) |
 | Marco de registro | [marco-registro](marco-registro.md) | `componentes/MarcoRegistro.astro` | Implementado |
 | Resumen legal | [resumen-legal](resumen-legal.md) | `componentes/ResumenLegal.astro` | Implementado (RF-17): plantillas en `componentes/internos/PlantillasResumenLegal.astro`; las islas lo llenan con `servicios/resumen-legal.js` (Aceptación, Reserva, Pago, Perfil, Privacidad) |

@@ -1,7 +1,7 @@
 ---
 id: pantalla-rf-11-posproduccion
 titulo: Pantalla — Posproducción y saldo del proyecto (encargo, cuotas, rondas extra y precios sugeridos)
-estado: borrador
+estado: aprobado
 depende_de: [RF-11, RF-05, RF-10, RF-20, pantalla-rf-08-ficha, pantalla-rf-09-entregables, pantalla-rf-10-revision, pantalla-rf-05-registrar-pago, pantalla-rf-03-franjas, pantalla-rf-20-cambios-sensibles, diseno-brief, patron-estructura-app, patron-formularios, patron-tablas-y-tableros, patron-estados-sistema, comp-panel, comp-tabla, comp-metrica, comp-campo, comp-casilla, comp-etiqueta-tecnica, comp-barra-acciones, comp-boton, comp-aviso]
 ---
 
@@ -119,3 +119,13 @@ Permisos: el ingeniero no ve S1 ni la página de pago (404 de la ficha o 403). E
 - **leader (backend):** confirmar que `Saldo.cuotas[]` trae `pagable` y `pagos[]` de la `Cuota` de RF-05 (rechazo y "Pagar"), y si incluye las anuladas. Para RF-10 convendría `tipo` en las de `ronda_extra`: hoy el texto usa su `concepto`.
 - **leader:** `nota` del encargo sin límite en el contrato; la spec asume 300. Sin endpoint de vista previa, el IGV exacto solo se ve tras encargar (decisión 3).
 - **documentador:** clave `pago-registrado` en la lista cerrada de la [ficha](RF-08-ficha.md#estados); orden del principal con S1; fila de `<bugalu-posproduccion>` en [frontend-islas](../../01-arquitectura/frontend-islas.md) y en el [catálogo](../componentes/README.md); copy de los correos de CA-07 (no es parte de esta tarea).
+
+## Enmiendas de implementación (2026-12-06)
+
+- En móvil, CUOTAS va en tarjetas.
+- ENCARGAR usa un `<fieldset>` por tema.
+- La vista previa de IGV se calcula en el navegador.
+- Los tres precios sugeridos son soles enteros de 1 a 99 999 y se guardan por `PATCH /parametros`, fuera de la revisión de cambios sensibles.
+- Con un pago de proyecto no se ofrece crédito.
+- Un pago en validación se ve como «En validación».
+- La revisión de pagos de un proyecto dice «Proyecto».

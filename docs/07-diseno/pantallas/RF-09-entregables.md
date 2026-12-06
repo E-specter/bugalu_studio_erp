@@ -138,3 +138,7 @@ Lo implementado y auditado (ronda 3, APROBADO) cambia estos puntos de la spec:
 - Tras una reserva vencida, la fila ofrece «Volver a subir».
 - Un 413 ofrece «Elegir otro archivo».
 - La descarga del original llega como adjunto firmado.
+
+## Ampliación por RF-12 (2026-12-06)
+
+La descarga del máster aprobado y de las multipistas, con enlaces de 7 días, es de [RF-12](../../03-requerimientos/RF-12.md) y se ve en la [spec de descargas](RF-12-descargas.md). Esta pantalla no la muestra; la mezcla y el historial siguen sin descarga.

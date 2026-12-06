@@ -45,8 +45,8 @@ Orden de implementación (fase 7, revisado por el usuario el 2026-11-16 y el 202
 | [RF-08](03-requerimientos/RF-08.md) | Administrar ficha de proyecto musical | `proyectos` | implementado |
 | [RF-09](03-requerimientos/RF-09.md) | Cargar y versionar entregables de audio | `entregables` | implementado |
 | [RF-10](03-requerimientos/RF-10.md) | Auditar audio y registrar observaciones técnicas | `entregables` | implementado |
-| [RF-11](03-requerimientos/RF-11.md) | Cobrar posproducción | `pagos` | aprobado |
-| [RF-12](03-requerimientos/RF-12.md) | Descargar máster digital definitivo | `entregables` | aprobado |
+| [RF-11](03-requerimientos/RF-11.md) | Cobrar posproducción | `pagos` | implementado |
+| [RF-12](03-requerimientos/RF-12.md) | Descargar máster digital definitivo | `entregables` | implementado |
 | [RF-13](03-requerimientos/RF-13.md) | Evaluar calidad y cierre de servicio | `proyectos` | borrador |
 | [RF-14](03-requerimientos/RF-14.md) | Generar reportes de operatividad y gestión | `reportes` | implementado (etapa A implementada el 2026-12-06; etapa B tras RF-09 a RF-13) |
 | [RF-15](03-requerimientos/RF-15.md) | Agendar asesoría artística | `asesorias` | implementado (2026-11-19) |
@@ -92,6 +92,6 @@ Empresa: [requisitos-empresariales](06-operacion/requisitos-empresariales.md) (t
 | 4 | Esqueleto frontend (Astro, layouts, `tokens.css` desde el brief, componentes base, cliente API) | dev_frontend | Hecho |
 | 5 | Skills propias del proyecto ([herramientas-mcp](06-operacion/herramientas-mcp.md#skills-propias-del-proyecto)) | leader | Hecho |
 | 6 | Auditoría del esqueleto contra arquitectura, convenciones y brief | dev_audit (Opus) | Hecho |
-| 7 | Implementación por RF en el orden indicado arriba | todos | En curso: RF-01, RF-03, RF-04, RF-05, RF-06, RF-20, RF-17 (etapa A), RF-18, RF-16, RF-15 (etapas A, B y C), RF-08, RF-02 y RF-19 hechos |
+| 7 | Implementación por RF en el orden indicado arriba | todos | En curso: RF-01, RF-03, RF-04, RF-05, RF-06, RF-20, RF-17 (etapa A), RF-18, RF-16, RF-15 (etapas A, B y C), RF-08, RF-02, RF-19, RF-14A, RF-09, RF-10, RF-11 y RF-12 hechos |
 
 Planes de implementación: `superpowers/plans/`. Spec original congelada: `superpowers/specs/PROYECTO-v0.2.md`.

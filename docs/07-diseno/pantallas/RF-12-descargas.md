@@ -1,7 +1,7 @@
 ---
 id: pantalla-rf-12-descargas
 titulo: Pantalla — Descarga del máster y las multipistas (enlaces de 7 días)
-estado: borrador
+estado: aprobado
 depende_de: [RF-12, RF-11, RF-09, pantalla-rf-09-entregables, pantalla-rf-11-posproduccion, pantalla-rf-08-ficha, diseno-brief, patron-audio-y-versiones, patron-estados-sistema, comp-panel, comp-tarjeta-version, comp-archivo, comp-boton, comp-aviso, comp-etiqueta-tecnica]
 ---
 
@@ -95,3 +95,11 @@ Permisos: el cliente nunca ve el contador; el Administrador no ve D1 ni el aviso
 - **leader (backend):** `GET /proyectos/{id}/descargas` trae solo el último enlace vigente: el contador del Administrador contaría solo ese. Para "por versión" (CA-03) haría falta la suma de todos sus enlaces (`descargas_total`).
 - **leader:** el correo `proyecto_saldado` (RF-11 CA-07) debe enlazar a `/app/proyectos/detalle?id={id}#descargas`; su copy no es parte de esta tarea.
 - **documentador:** [entregables](RF-09-entregables.md) dice que el cliente "no descarga": anotar la ampliación por RF-12.
+
+## Enmiendas de implementación (2026-12-06)
+
+- La mezcla y el historial del cliente no llevan botón de descarga.
+- Si falla `/descargas`, aparece un aviso con «Reintentar» y un motivo propio en los botones.
+- El 401 vuelve a `#descargas`.
+- La descarga va por un iframe oculto.
+- Un máster sin línea de máster en un encargo vivo ni cotización no se descarga ([RN-06](../../02-dominio/reglas-negocio.md)).
