@@ -71,6 +71,8 @@ backend/
 | `reportes` | [RF-14](../03-requerimientos/RF-14.md) |
 | `notificaciones` | Transversal ([RF-06](../03-requerimientos/RF-06.md)) |
 
+`reportes` (etapa A) solo lee, no importa de otros módulos y no tiene entidades propias: la agregación vive en cuatro funciones SQL del administrador (`reporte_ocupacion`, `reporte_ingresos`, `reporte_cancelaciones`, `reporte_personal`, una consulta por reporte con el mes y el anterior) y el dominio las pivota en cifras (`actual`, `anterior`, `variacion`), totales y filas de CSV. El CSV seguro (BOM y `neutralizar`) vive en `compartido/csv_seguro.py`, también para `reclamaciones`.
+
 ## Correspondencia con el análisis BCE del informe
 
 | BCE (informe RUP) | Implementación |

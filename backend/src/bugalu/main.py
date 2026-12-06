@@ -56,6 +56,7 @@ from bugalu.modulos.reclamaciones.infraestructura.entrada.http.limite import Lim
 from bugalu.modulos.reclamaciones.infraestructura.entrada.http.router import (
     router as router_reclamaciones,
 )
+from bugalu.modulos.reportes.infraestructura.entrada.http.router import router as router_reportes
 from bugalu.modulos.reservas.infraestructura.entrada.http.router import router as router_reservas
 
 
@@ -136,4 +137,5 @@ def crear_app() -> FastAPI:
     app.include_router(router_proyectos, prefix="/api/v1")
     app.include_router(router_cotizaciones, prefix="/api/v1")
     app.include_router(router_calendario, prefix="/api/v1")
+    app.include_router(router_reportes, prefix="/api/v1")
     return app

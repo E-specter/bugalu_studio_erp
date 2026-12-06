@@ -1,10 +1,10 @@
 """Exportacion CSV para Indecopi (CA-11): todas las columnas, con las celdas neutralizadas."""
 
-import csv
-import io
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta, timezone
 
+from bugalu.compartido.csv_seguro import a_csv as _a_csv
+from bugalu.compartido.csv_seguro import neutralizar  # reexportado: las pruebas lo importan de aqui
 from bugalu.modulos.reclamaciones.dominio.modelos import Hoja
 
 COLUMNAS = (
@@ -15,21 +15,10 @@ COLUMNAS = (
     "medio_respuesta", "adjuntos", "revisar_spam", "respuesta_texto", "respuesta_enviada_en",
     "respuesta_referencia_carta", "respondida_en", "respondida_por",
 )  # fmt: skip
-_PELIGROSAS = ("=", "+", "-", "@", "\t", "\r")
-
-
-def neutralizar(celda: str) -> str:
-    """Una celda que empieza por `= + - @` (o tabulador) la ejecutaria Excel como formula."""
-    return "'" + celda if celda.startswith(_PELIGROSAS) else celda
 
 
 def a_csv(filas: Sequence[Mapping[str, str]]) -> str:
-    salida = io.StringIO()
-    escritor = csv.writer(salida, lineterminator="\r\n")
-    escritor.writerow(COLUMNAS)
-    for fila in filas:
-        escritor.writerow(neutralizar(fila[c]) for c in COLUMNAS)
-    return "\ufeff" + salida.getvalue()  # BOM: Excel abre UTF-8 con tildes
+    return _a_csv(COLUMNAS, ([neutralizar(fila[c]) for c in COLUMNAS] for fila in filas))
 
 
 _LIMA = timezone(timedelta(hours=-5))  # Lima no tiene horario de verano

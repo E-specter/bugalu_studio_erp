@@ -123,6 +123,10 @@ class RangoInvalido(DatosInvalidos):
     codigo = "rango_invalido"
 
 
+class MesInvalido(DatosInvalidos):
+    codigo = "mes_invalido"
+
+
 class DuracionInvalida(DatosInvalidos):
     codigo = "duracion_invalida"
 
