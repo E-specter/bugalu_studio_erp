@@ -4,6 +4,7 @@ import { obtenerPerfil } from './api.js';
 import { IslaGestion, hacerUnico } from './isla-gestion.js';
 import { quitarError, mostrarAviso, enfocarAviso, limpiarAvisos } from './formulario.js';
 import { obtenerProyecto, sello, nombreCliente, plural } from './proyectos.js';
+import { obtenerSaldo } from './posproduccion.js';
 import {
   obtenerVersion, urlEscucha, listarObservaciones, crearObservacion, editarObservacion, borrarObservacion, pedirCambios, aprobarVersion, marcarAtendida,
   TIPOS, TIPOS_MINUS, CATEGORIAS, ESTADOS_VERSION, WHATSAPP, identificador, tiempo, leerTiempo, fechaAbsoluta,
@@ -70,6 +71,7 @@ export class IslaRevision extends IslaGestion {
     const [p, obs] = await Promise.all([obtenerProyecto(v.id_proyecto), multipista ? [] : listarObservaciones(v.id)]);
     this.p = p;
     this.obs = obs;
+    this.cuotaRonda = await this.buscarCuotaRonda(v);
     this.sonido = null;
     this.fallaSonido = false;
     if (!multipista && v.escucha?.estado === 'lista') {
@@ -87,6 +89,18 @@ export class IslaRevision extends IslaGestion {
     this.mostrar('datos');
     this.pintar();
     return 'Revisión cargada.';
+  }
+
+  // RF-11: con las rondas agotadas, el cliente ve si ya tiene por pagar una ronda extra de este tipo. Sin cuota o con fallo (403, red): el texto de siempre.
+  async buscarCuotaRonda(v) {
+    const { pactadas, consumidas } = this.p.rondas?.[v.tipo] ?? { pactadas: 0, consumidas: 0 };
+    if (!this.cliente || v.estado !== 'en_revision' || consumidas < pactadas) return null;
+    try {
+      const { cuotas } = await obtenerSaldo(v.id_proyecto);
+      return (cuotas ?? []).find((c) => c.origen === 'ronda_extra' && (c.estado === 'pendiente' || c.estado === 'en_validacion') && (!c.tipo || c.tipo === v.tipo)) ?? null;
+    } catch {
+      return null;
+    }
   }
 
   // --- Pintado ---
@@ -510,7 +524,20 @@ export class IslaRevision extends IslaGestion {
     if (consumidas >= pactadas) {
       const aviso = nodo.querySelector('[data-agotadas]');
       aviso.hidden = false;
-      poner(aviso, '[data-agotadas-texto]', `Agotaste tus rondas de ${this.tipo}. Escríbenos para sumar más.`);
+      const cuota = this.cuotaRonda;
+      const boton = aviso.querySelector('[data-whatsapp]');
+      if (!cuota) poner(aviso, '[data-agotadas-texto]', `Agotaste tus rondas de ${this.tipo}. Escríbenos para sumar más.`);
+      else if (cuota.estado === 'en_validacion') {
+        poner(aviso, '[data-agotadas-texto]', `Agotaste tus rondas de ${this.tipo}. Ya registraste el pago de «${cuota.concepto}»: las rondas se suman cuando lo validemos.`);
+        boton.remove();
+      } else {
+        poner(aviso, '[data-agotadas-texto]', `Agotaste tus rondas de ${this.tipo}. Tienes por pagar «${cuota.concepto}»: las rondas se suman cuando validemos tu pago.`);
+        boton.removeAttribute('data-whatsapp');
+        boton.removeAttribute('target');
+        boton.removeAttribute('rel');
+        boton.href = `/app/proyectos/pagar?id=${encodeURIComponent(this.p.id)}&cuota=${encodeURIComponent(cuota.id)}`;
+        boton.replaceChildren('Pagar rondas extra');
+      }
       enviar.remove();
       nodo.querySelector('[data-motivo]').remove();
     } else {

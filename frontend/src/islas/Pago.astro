@@ -12,7 +12,7 @@ import CargaArchivos from './CargaArchivos.astro';
 import PlantillasResumenLegal from '../componentes/internos/PlantillasResumenLegal.astro';
 
 interface Props {
-  tipo?: 'asesoria' | 'cotizacion'; // RF-15 B: la cuota es de una asesoria (GET /asesorias/{id}); sin el, de sala
+  tipo?: 'asesoria' | 'cotizacion' | 'proyecto'; // RF-15 B: la cuota es de una asesoria (GET /asesorias/{id}); RF-11: de un proyecto (saldo); sin el, de sala
 }
 const principal = { titulo: 'Registrar pago' };
 const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
@@ -63,6 +63,7 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
           </dl>
           <p class="gestion-ayuda" data-igv hidden></p>
           <div class="pago-rechazo" data-rechazo hidden><Aviso variante="aviso" titulo=" " texto=" " /></div>
+          <div class="pago-rechazo" data-no-exigible hidden><Aviso variante="informacion" titulo="Esta cuota se paga al aprobar el último máster. Puedes adelantarla si quieres." /></div>
         </Panel>
       </aside>
       <div class="gestion-principal">
@@ -122,6 +123,8 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
   import { IslaGestion } from '../servicios/isla-gestion.js';
   import { obtenerAsesoria, textoCuotaAsesoria } from '../servicios/asesorias.js';
   import { obtenerCotizacion, cuotaTexto } from '../servicios/cotizaciones.js';
+  import { obtenerProyecto } from '../servicios/proyectos.js';
+  import { obtenerSaldo } from '../servicios/posproduccion.js';
   import { obtenerReserva, absoluta, faltan, textoCuota, ultimoRechazo } from '../servicios/reservas.js';
   import { registrarPago, obtenerInstrucciones, obtenerContacto } from '../servicios/pagos.js';
   import { listarCreditos, usarCredito, disponible } from '../servicios/creditos.js';
@@ -146,7 +149,9 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
     cancelada: 'Esta reserva está cancelada: ya no admite pagos.',
     resto: 'El resto se paga cuando tu reserva esté confirmada.',
     generica: 'Esta cuota ya no admite pagos.',
+    anulada: 'Esta cuota se anuló: ya no admite pagos.',
   };
+  const ORIGENES = { posproduccion: 'Posproducción', cotizacion: 'Cotización', ronda_extra: 'Ronda extra', reserva: 'Reserva' };
   const OPERACION = /^[A-Za-z0-9-]{4,40}$/;
   const centimos = (monto) => Math.round(Number(monto ?? 0) * 100);
   const decimal = (c) => (c / 100).toFixed(2);
@@ -164,13 +169,22 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
     get cotizacion() {
       return this.getAttribute('tipo') === 'cotizacion';
     }
+    // RF-11: la cuota es de un proyecto (GET /proyectos/{id} + /saldo); vuelve a la ficha, a su bloque de saldo.
+    get proyecto() {
+      return this.getAttribute('tipo') === 'proyecto';
+    }
+    get ancla() {
+      return this.proyecto ? '#saldo' : '';
+    }
     // Cotizacion: la cuota se paga con el mismo POST /pagos; se lee con GET /cotizaciones/{id} y se normaliza a la forma de reserva.
     leer(id) {
+      if (this.proyecto) return Promise.all([obtenerProyecto(id), obtenerSaldo(id)]).then(([p, s]) => ({ id: p.id, folio: p.folio, nombre: p.nombre, estado: p.estado, cuotas: s.cuotas ?? [] }));
       if (!this.cotizacion) return (this.asesoria ? obtenerAsesoria : obtenerReserva)(id);
       return obtenerCotizacion(id).then((c) => ({ ...c, estado: c.estado === 'aceptada' ? c.estado : 'cancelada', cuotas: c.cuotas.map((q) => ({ ...q, pagado: q.pagado ?? '0.00', pagable: q.estado === 'pendiente', hito: q.hito ?? 'fecha' })) }));
     }
     // Asesoria: "reserva" pasa a "asesoría" en lo que dice la pantalla (el resto de la API es el mismo).
     dicen(texto) {
+      if (this.proyecto) return texto.replace('Volver a la reserva', 'Volver al proyecto').replace('Volver a mis reservas', 'Volver al proyecto').replace('reserva', 'proyecto');
       if (this.cotizacion) return texto.replace('Volver a la reserva', 'Volver a la cotización').replace('Volver a mis reservas', 'Volver a mis cotizaciones').replace('reserva', 'cotización');
       return this.asesoria ? texto.replace('Volver a la reserva', 'Volver a la asesoría').replace('Volver a mis reservas', 'Volver a mis asesorías').replace('reserva', 'asesoría') : texto;
     }
@@ -205,6 +219,7 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
     mostrar(estado) {
       super.mostrar(estado);
       const aviso = this.querySelector('[data-salida] .aviso');
+      if (this.proyecto) return this.mostrarProyecto(estado, aviso);
       if (this.cotizacion && estado === 'sin-permiso') {
         aviso.querySelector('.aviso-titulo').textContent = 'Esta cotización no es tuya.';
         Object.assign(aviso.querySelector('.aviso-accion'), { textContent: 'Volver a mis cotizaciones', href: '/app/cotizaciones/' });
@@ -236,6 +251,25 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
       }
     }
 
+    // Proyecto: 404, 401 y 403 con el texto de la ficha y la vuelta al proyecto (o a la lista, sin acceso).
+    mostrarProyecto(estado, aviso) {
+      const enlace = this.querySelector('[data-salida] .aviso-accion, [data-salida] [data-volver]');
+      if (estado === 'no-encontrada') {
+        aviso.querySelector('.aviso-titulo').textContent = 'No encontramos esta cuota en tu proyecto.';
+        Object.assign(enlace, { textContent: 'Volver al proyecto', href: this.urlProyecto() });
+      } else if (estado === 'no-autenticado') {
+        llenarAviso(aviso, 'Tu sesión no es válida', 'Inicia sesión para ver este proyecto.');
+        Object.assign(enlace, { textContent: 'Ir al acceso', href: `/acceso?${new URLSearchParams({ volver: location.pathname + location.search })}` });
+      } else if (estado === 'sin-permiso') {
+        llenarAviso(aviso, 'No tienes acceso a los cobros de este proyecto.');
+        Object.assign(enlace, { textContent: 'Volver a proyectos', href: '/app/proyectos/' });
+      } else if (['no-pagable', 'sin-metodos', 'datos'].includes(estado)) enlace.firstChild.textContent = 'Volver al proyecto';
+    }
+
+    urlProyecto() {
+      return `/app/proyectos/detalle?id=${encodeURIComponent(new URLSearchParams(location.search).get('id') ?? '')}#saldo`;
+    }
+
     // --- Carga ---
 
     async pagar() {
@@ -246,7 +280,7 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
       let r, instrucciones;
       try {
         // Los creditos son un extra: sin ellos la pantalla sigue igual.
-        [r, instrucciones, this.creditos] = await Promise.all([this.leer(id), obtenerInstrucciones(), listarCreditos().then((l) => (Array.isArray(l) ? l : []), () => [])]);
+        [r, instrucciones, this.creditos] = await Promise.all([this.leer(id), obtenerInstrucciones(), this.proyecto ? [] : listarCreditos().then((l) => (Array.isArray(l) ? l : []), () => [])]);
       } catch (error) {
         if (error.estado !== 404) throw error;
         return this.mostrar('no-encontrada');
@@ -273,6 +307,7 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
 
     // Reserva y cuota -> mensaje de "no se puede pagar", o null si se puede. `codigo`: 409 recibido al enviar.
     noPagable(r, c, codigo) {
+      if (c.estado === 'anulada') return MSG.anulada;
       if (c.estado === 'pagada' || codigo === 'cuota_pagada') return MSG.pagada;
       if (c.estado === 'en_validacion' || codigo === 'pago_en_validacion') return MSG.validacion;
       if (r.estado === 'cancelada') return this.dicen(MSG.cancelada);
@@ -285,12 +320,12 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
       this.mostrar('no-pagable');
       const aviso = this.querySelector('[data-salida] .aviso');
       llenarAviso(aviso, texto);
-      aviso.querySelector('.aviso-accion').href = this.urlReserva();
+      aviso.querySelector('.aviso-accion').href = this.urlReserva() + this.ancla;
     }
 
     async sinMetodos() {
       this.mostrar('sin-metodos');
-      this.querySelector('[data-volver]').href = this.urlReserva();
+      this.querySelector('[data-volver]').href = this.urlReserva() + this.ancla;
       try {
         const { texto } = await obtenerContacto();
         const p = this.querySelector('[data-contacto]');
@@ -303,7 +338,7 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
     }
 
     urlReserva() {
-      return `/app/${this.cotizacion ? 'cotizaciones' : this.asesoria ? 'asesorias' : 'reservas'}/detalle?id=${encodeURIComponent(this.reserva.id)}`;
+      return `/app/${this.cotizacion ? 'cotizaciones' : this.asesoria ? 'asesorias' : this.proyecto ? 'proyectos' : 'reservas'}/detalle?id=${encodeURIComponent(this.reserva.id)}`;
     }
 
     // Ruta: Inicio / Reservas / {folio} / Pagar.
@@ -321,14 +356,18 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
         this.querySelector('[data-campo="folio"]').previousElementSibling.textContent = 'Asesoría';
         this.querySelector('[data-campo="servicio"]').previousElementSibling.textContent = 'Profesional';
         campo('servicio', prof.nombre_artistico || prof.nombre || '—');
+      } else if (this.proyecto) {
+        this.querySelector('[data-campo="folio"]').previousElementSibling.textContent = 'Proyecto';
+        this.querySelector('[data-campo="servicio"]').previousElementSibling.textContent = 'Nombre';
+        campo('servicio', r.nombre);
       } else if (this.cotizacion) {
         this.querySelector('[data-campo="folio"]').previousElementSibling.textContent = 'Cotización';
         this.querySelector('[data-campo="servicio"]').previousElementSibling.textContent = 'Título';
         campo('servicio', r.titulo);
       } else campo('servicio', typeof r.servicio === 'object' ? r.servicio.nombre : r.servicio);
-      if (this.cotizacion) this.querySelector('[data-campo="fecha"]').parentElement.remove();
+      if (this.cotizacion || this.proyecto) this.querySelector('[data-campo="fecha"]').parentElement.remove();
       else campo('fecha', `${diaMesAnio(fechaDe(r.inicio))}, ${horaDe(r.inicio)}–${horaDe(r.fin)}`);
-      campo('cuota', this.cotizacion ? cuotaTexto(c) : this.asesoria ? textoCuotaAsesoria(c, total) : textoCuota(c, total));
+      campo('cuota', this.proyecto ? `${ORIGENES[c.origen] ?? c.origen} · ${c.concepto}` : this.cotizacion ? cuotaTexto(c) : this.asesoria ? textoCuotaAsesoria(c, total) : textoCuota(c, total));
       campo('importe', soles(c.monto));
       const igv = r.precio?.impuesto?.porcentaje ?? r.parametros_aplicados?.porcentaje_igv ?? r.politica?.porcentaje_igv;
       const nota = this.querySelector('[data-igv]');
@@ -339,8 +378,9 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
       const ms = limite ? Date.parse(limite) - Date.now() : 0;
       if (ms > 0) campo('vence', `${absoluta(limite)} · ${faltan(ms)}`);
       else this.querySelector('[data-fila="vence"]').remove();
+      this.querySelector('[data-no-exigible]').hidden = !(this.proyecto && c.exigible === false);
       const rechazo = ultimoRechazo(c);
-      if (rechazo) {
+      if (rechazo?.motivo_rechazo && rechazo.registrado_en) {
         const caja = this.querySelector('[data-rechazo]');
         caja.hidden = false;
         llenarAviso(caja.querySelector('.aviso'), `Rechazamos tu pago del ${absoluta(rechazo.registrado_en)}: «${rechazo.motivo_rechazo}»`, 'Corrígelo y regístralo de nuevo.');
@@ -356,7 +396,7 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
       }
       this.querySelector('#pago-monto').value = mostrarImporte(this.falta);
       this.ayudaMonto();
-      this.querySelector('[data-volver]').href = this.urlReserva();
+      this.querySelector('[data-volver]').href = this.urlReserva() + this.ancla;
       this.pintarCredito();
       this.pintarMetodos(activos);
       this.resumenPago();
@@ -535,7 +575,7 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
       if (revision) datos.append('enviar_a_revision', 'true');
       datos.append('captura', carga.archivo, carga.archivo.name);
       this.enviar(this.querySelector('[data-registrar]'), 'Registrando pago…', () => registrarPago(datos), () => {
-        location.assign(`${this.urlReserva()}&aviso=pago-registrado`);
+        location.assign(`${this.urlReserva()}&aviso=pago-registrado${this.ancla}`);
       }, true);
     }
 

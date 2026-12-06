@@ -1,0 +1,237 @@
+---
+// <bugalu-posproduccion proyecto rol cliente estado> (spec RF-11-posproduccion): contenido del panel S1 de la ficha del proyecto.
+// Lo monta <bugalu-proyectos vista="detalle"> dentro del panel S1, solo para el cliente y el Administrador. La logica vive en servicios/posproduccion.js.
+import Panel from '../componentes/Panel.astro';
+import Aviso from '../componentes/Aviso.astro';
+import Boton from '../componentes/Boton.astro';
+import Campo from '../componentes/Campo.astro';
+import Casilla from '../componentes/Casilla.astro';
+import Tabla from '../componentes/Tabla.astro';
+import Metrica from '../componentes/Metrica.astro';
+import EtiquetaTecnica from '../componentes/EtiquetaTecnica.astro';
+import BarraAcciones from '../componentes/BarraAcciones.astro';
+import PlantillasFormulario from '../componentes/internos/PlantillasFormulario.astro';
+---
+
+<bugalu-posproduccion class="posproduccion" data-gestion vista="posproduccion">
+  <div data-avisos></div>
+  <p class="visualmente-oculto" role="status" data-anuncio></p>
+  <div data-salida><p class="panel-cargando" aria-busy="true">Cargando cobros…</p></div>
+
+  <!-- Estados del sistema: atributo propio (data-estado-pos) para no confundirse con los templates de la ficha que contiene esta isla. -->
+  <template data-estado-pos="cargando"><p class="panel-cargando" aria-busy="true">Cargando cobros…</p></template>
+  <template data-estado-pos="no-autenticado"><Aviso variante="aviso" titulo=" " texto=" " accion={{ etiqueta: 'Ir al acceso', href: '/acceso/interno' }} /></template>
+  <template data-estado-pos="sin-permiso"><Aviso variante="error" titulo=" " texto=" " /></template>
+  <template data-estado-pos="error"><Aviso variante="error" titulo=" " texto=" "><div class="pos-accion"><Boton variante="secundario" data-reintentar>Reintentar</Boton></div></Aviso></template>
+  <template data-estado-pos="no-encontrada"><Aviso variante="informacion" titulo=" " texto=" " /></template>
+  <template data-estado-pos="datos">
+    <div class="pos">
+      <p class="gestion-ayuda" data-ayuda tabindex="-1"></p>
+      <div class="pos" data-cuerpo></div>
+    </div>
+  </template>
+  <PlantillasFormulario />
+
+  <!-- Piezas sueltas -->
+  <template data-pieza="pos-metrica"><dl class="metricas pos-metricas"><Metrica etiqueta="Saldo pendiente" valor=" " metadato=" " /></dl></template>
+  <template data-pieza="pos-saldado"><p class="pos-saldado"><EtiquetaTecnica variante="exito" texto="Saldado" /></p></template>
+  <template data-pieza="pos-etiqueta"><EtiquetaTecnica texto=" " /></template>
+  <template data-pieza="pos-boton-sec"><Boton variante="secundario">Acción</Boton></template>
+  <template data-pieza="pos-boton-peligro"><Boton variante="peligro">Acción</Boton></template>
+  <template data-pieza="pos-enlace-sec"><Boton variante="secundario" href="#">Enlace</Boton></template>
+  <template data-pieza="pos-seccion"><section class="pos-seccion"><h3 class="pos-titulo"></h3><div class="pos-cuerpo-seccion" data-cuerpo-seccion></div></section></template>
+  <template data-pieza="pos-tabla-cuotas"><Tabla titulo="Cuotas del proyecto" columnas={['Cuota', 'Importe', 'Pagado', 'Estado', '']} numericas={[1, 2]} /></template>
+  <template data-pieza="pos-tabla-encargo"><Tabla titulo="Encargo de posproducción por tema" variante="partidas" columnas={['Tema', 'Mezcla', 'Máster']} numericas={[1, 2]} /></template>
+  <template data-pieza="pos-casilla"><Casilla nombre="usar" etiqueta=" " data-pos-casilla /></template>
+  <template data-pieza="pos-monto"><Campo tipo="number" nombre="monto" etiqueta="Monto (S/)" min="0.01" max="99999.99" step="0.01" inputmode="decimal" autocomplete="off" /></template>
+  <template data-pieza="pos-radio"><Casilla tipo="radio" nombre="tipo" valor="" etiqueta=" " detalle=" " /></template>
+
+  <template data-pieza="pos-encargar">
+    <Panel titulo="ENCARGAR POSPRODUCCIÓN" nivel={3} ayuda="Marca por tema lo que encargas. Los montos vienen de los precios sugeridos; cámbialos si hace falta.">
+      <form novalidate method="post" class="gestion-formulario" data-formulario="pos-encargar">
+        <div data-aviso-precios></div>
+        <div class="pos-temas" data-temas></div>
+        <Campo tipo="area" id="pos-nota" nombre="nota" etiqueta="Nota" maxlength="300" rows="3" ayuda="Opcional. Hasta 300 caracteres." />
+        <output class="pos-suma" aria-live="polite" data-pos-suma="encargo"></output>
+        <BarraAcciones variante="formulario">
+          <Boton slot="secundaria" variante="secundario" data-pos-volver>Volver a la ficha</Boton>
+          <Boton slot="principal" tipo="submit" data-envio>Revisar encargo</Boton>
+        </BarraAcciones>
+      </form>
+    </Panel>
+  </template>
+  <template data-pieza="pos-revisar">
+    <Panel titulo="REVISAR ENCARGO" nivel={3}>
+      <form novalidate method="post" class="gestion-formulario" data-formulario="pos-revisar">
+        <Tabla titulo="Líneas del encargo" variante="partidas" columnas={['Tema', 'Tipo', 'Monto']} numericas={[2]} />
+        <p class="gestion-ayuda" data-igv></p>
+        <p class="gestion-ayuda" data-cuotas></p>
+        <BarraAcciones variante="formulario">
+          <Boton slot="secundaria" variante="secundario" data-pos-corregir>Corregir encargo</Boton>
+          <Boton slot="principal" tipo="submit" data-envio>Encargar posproducción</Boton>
+        </BarraAcciones>
+      </form>
+    </Panel>
+  </template>
+  <template data-pieza="pos-anular">
+    <Panel titulo="ANULAR ENCARGO" nivel={3}>
+      <form novalidate method="post" class="gestion-formulario" data-formulario="pos-anular">
+        <Campo tipo="area" id="pos-motivo" nombre="motivo" etiqueta="Motivo" obligatorio maxlength="300" rows="4" ayuda="Hasta 300 caracteres. Lo lee el cliente." />
+        <p class="gestion-ayuda" data-consecuencias></p>
+        <BarraAcciones variante="formulario">
+          <Boton slot="secundaria" variante="secundario" data-pos-volver>Volver a la ficha</Boton>
+          <Boton slot="principal" tipo="submit" variante="peligro" data-envio>Anular encargo</Boton>
+        </BarraAcciones>
+      </form>
+    </Panel>
+  </template>
+  <template data-pieza="pos-cobrar">
+    <Panel titulo="COBRAR RONDAS EXTRA" nivel={3}>
+      <form novalidate method="post" class="gestion-formulario" data-formulario="pos-cobrar">
+        <div data-aviso-precios></div>
+        <div class="campo">
+          <fieldset class="gestion-grupo">
+            <legend>Tipo</legend>
+            <div class="pos-tipos" data-tipos></div>
+          </fieldset>
+        </div>
+        <Campo tipo="selector" id="pos-cantidad" nombre="cantidad" etiqueta="Cantidad de rondas" />
+        <Campo tipo="number" id="pos-precio" nombre="precio" etiqueta="Precio por ronda (S/)" obligatorio min="0.01" max="99999.99" step="0.01" inputmode="decimal" autocomplete="off" />
+        <output class="pos-suma" aria-live="polite" data-pos-suma="rondas"></output>
+        <p class="gestion-ayuda" data-consecuencias></p>
+        <BarraAcciones variante="formulario">
+          <Boton slot="secundaria" variante="secundario" data-pos-volver>Volver a la ficha</Boton>
+          <Boton slot="principal" tipo="submit" data-envio>Cobrar rondas extra</Boton>
+        </BarraAcciones>
+      </form>
+    </Panel>
+  </template>
+</bugalu-posproduccion>
+
+<script>
+  // @ts-nocheck
+  import { IslaPosproduccion } from '../servicios/posproduccion.js';
+  if (!customElements.get('bugalu-posproduccion')) customElements.define('bugalu-posproduccion', IslaPosproduccion);
+</script>
+
+<style is:global>
+  .posproduccion .pos,
+  .posproduccion .pos-seccion,
+  .posproduccion .pos-cuerpo-seccion,
+  .posproduccion .pos-temas,
+  .posproduccion .pos-tipos {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-4);
+    min-inline-size: 0;
+  }
+  .posproduccion .pos-titulo {
+    margin: 0;
+    color: var(--color-texto-principal);
+    font-family: var(--fuente-familia-tecnica);
+    font-size: var(--fuente-tamano-micro);
+    text-transform: uppercase;
+  }
+  .posproduccion .pos-accion {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-4);
+  }
+  .posproduccion .pos-accion .boton,
+  .posproduccion .pos-cuerpo-seccion > .boton {
+    inline-size: 100%;
+  }
+  .posproduccion .pos-cuota {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-1);
+  }
+  .posproduccion .pos-origen,
+  .posproduccion .pos-rotulo,
+  .posproduccion .pos-secundario {
+    color: var(--color-texto-secundario);
+    font-family: var(--fuente-familia-tecnica);
+    font-size: var(--fuente-tamano-micro);
+    text-transform: uppercase;
+  }
+  .posproduccion .pos-concepto,
+  .posproduccion .pos-nota-texto {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+  .posproduccion .pos-rechazo {
+    color: var(--color-texto-cuerpo);
+    font-size: var(--fuente-tamano-pequeno);
+  }
+  .posproduccion .pos-nota {
+    margin: 0;
+  }
+  .posproduccion .pos-rondas {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .posproduccion .pos-ronda {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-3);
+    padding-block-end: var(--espacio-3);
+    border-block-end: var(--borde-grosor-fino) solid var(--color-borde-tecnico);
+  }
+  .posproduccion .pos-ronda-datos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espacio-2) var(--espacio-3);
+    margin: 0;
+    color: var(--color-texto-principal);
+  }
+  .posproduccion .pos-ronda .boton {
+    align-self: flex-start;
+  }
+  .posproduccion .pos-saldado {
+    margin: 0;
+  }
+  .posproduccion .pos-tema {
+    display: grid;
+    gap: var(--espacio-3);
+    min-inline-size: 0;
+    margin: 0;
+    padding: var(--espacio-3);
+    border: var(--borde-grosor-fino) solid var(--color-borde-tecnico);
+  }
+  .posproduccion .pos-tema legend {
+    padding-inline: var(--espacio-1);
+    color: var(--color-texto-principal);
+    font-weight: var(--fuente-peso-titulo);
+    overflow-wrap: anywhere;
+  }
+  .posproduccion .pos-celda {
+    display: grid;
+    gap: var(--espacio-2);
+    min-inline-size: 0;
+  }
+  .posproduccion .pos-suma {
+    color: var(--color-texto-principal);
+    font-family: var(--fuente-familia-tecnica);
+    font-size: var(--fuente-tamano-micro);
+    text-transform: uppercase;
+  }
+  .posproduccion .pos-saldado,
+  .posproduccion .gestion-vacio-titulo {
+    margin: 0;
+  }
+  @media (min-width: 37.5em) { /* punto-quiebre-tableta */
+    .posproduccion .pos-tema {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .posproduccion .pos-accion .boton,
+    .posproduccion .pos-cuerpo-seccion > .boton {
+      inline-size: auto;
+      align-self: flex-start;
+    }
+  }
+</style>

@@ -182,6 +182,13 @@ const principal = vista === 'semana' ? { codigo: 'F1', titulo: 'Publicadas' } : 
               <Campo tipo="number" nombre="tope_horas_sesiones_perdidas" etiqueta="Tope por sesiones perdidas (horas de sala)" ayuda="Máximo de horas de reservas canceladas que se cobran por un daño intencional o un incumplimiento grave." obligatorio min="1" max="200" step="1" inputmode="numeric" />
             </div>
           </Panel>
+          <Panel codigo="P5" titulo="Precios de posproducción" ayuda="Solo sugieren: se precargan al encargar y al cobrar rondas extra, y los cambias en cada cobro. Cambiarlos no toca lo ya cobrado.">
+            <div class="gestion-formulario">
+              <Campo tipo="number" nombre="precio_sugerido_mezcla" etiqueta="Precio sugerido de mezcla (S/)" obligatorio min="0.01" max="99999.99" step="0.01" inputmode="decimal" />
+              <Campo tipo="number" nombre="precio_sugerido_master" etiqueta="Precio sugerido de máster (S/)" obligatorio min="0.01" max="99999.99" step="0.01" inputmode="decimal" />
+              <Campo tipo="number" nombre="precio_ronda_extra" etiqueta="Precio por ronda extra (S/)" obligatorio min="0.01" max="99999.99" step="0.01" inputmode="decimal" />
+            </div>
+          </Panel>
         </div>
         <div><Boton tipo="submit" data-envio>Guardar parámetros</Boton><p class="gestion-ayuda">{ayudaCambio}</p></div>
       </form>
@@ -222,7 +229,14 @@ const errorDanos = (entrada, invalido = false) => {
   if (entrada.name === 'tarifa_hora_gestion') return !v && !entrada.validity.badInput && !invalido ? 'Escribe la tarifa por hora de gestión.' : invalido || leerImporte(v) === null || Number(v) > 9999.99 ? ERROR_TARIFA : '';
   return !v && !entrada.validity.badInput && !invalido ? 'Escribe el tope de horas de sala.' : invalido || !/^\d+$/.test(v) || v < 1 || v > 200 ? ERROR_TOPE : '';
 };
-const esSensible = (nombre) => !nombre.startsWith('anticipacion_');
+// RF-11 CA-03: los tres precios sugeridos de posproduccion solo sugieren: no son sensibles. Viajan como texto decimal ("150.00").
+const PRECIOS = ['precio_sugerido_mezcla', 'precio_sugerido_master', 'precio_ronda_extra'];
+const ERROR_PRECIO = 'Escribe un importe de 0,01 a 99 999,99, con hasta dos decimales.';
+const precioValido = (texto) => {
+  const v = leerImporte(texto);
+  return v !== null && Number(v) >= 0.01 && Number(v) <= 99999.99 ? v : null;
+};
+const esSensible = (nombre) => !nombre.startsWith('anticipacion_') && !PRECIOS.includes(nombre);
 const errorLimite = (nombre) => {
   const [min, max] = LIMITES[nombre];
   return max ? `Escribe un número entero de ${min} a ${max}.` : min ? 'Escribe un número entero mayor que 0.' : 'Escribe un número entero de 0 o más.';
@@ -643,7 +657,7 @@ const errorLimite = (nombre) => {
 
     llenarParametros(datos) {
       this.cargado = datos;
-      [...PARAMETROS, ...DANOS].forEach((nombre) => (this.querySelector(`[name="${nombre}"]`).value = datos[nombre] ?? ''));
+      [...PARAMETROS, ...DANOS, ...PRECIOS].forEach((nombre) => (this.querySelector(`[name="${nombre}"]`).value = datos[nombre] ?? ''));
       this.querySelector('[data-por-fijar]').hidden = Number(datos.tarifa_hora_gestion) !== 0;
     }
 
@@ -670,9 +684,15 @@ const errorLimite = (nombre) => {
         const mensaje = errorDanos(entrada);
         if (mensaje) errores.push({ entrada, mensaje, texto: this.etiqueta(entrada) });
       });
+      // Un precio que la API aun no devolvio (sin valor cargado y vacio) ni se valida ni se envia.
+      const precios = PRECIOS.map((n) => formulario.querySelector(`[name="${n}"]`)).filter((c) => c.value.trim() || this.cargado[c.name] !== undefined);
+      precios.forEach(quitarError);
+      precios.forEach((entrada) => {
+        if (precioValido(entrada.value) === null) errores.push({ entrada, mensaje: ERROR_PRECIO, texto: this.etiqueta(entrada) });
+      });
       if (!this.validar(errores)) return;
-      const cuerpo = { ...Object.fromEntries(campos.map((c) => [c.name, Number(c.value)])), tarifa_hora_gestion: leerImporte(danos[0].value), tope_horas_sesiones_perdidas: Number(danos[1].value) };
-      const todos = [...PARAMETROS, ...DANOS];
+      const cuerpo = { ...Object.fromEntries(campos.map((c) => [c.name, Number(c.value)])), tarifa_hora_gestion: leerImporte(danos[0].value), tope_horas_sesiones_perdidas: Number(danos[1].value), ...Object.fromEntries(precios.map((c) => [c.name, precioValido(c.value)])) };
+      const todos = [...PARAMETROS, ...DANOS, ...precios.map((c) => c.name)];
       const cambiados = todos.filter((n) => Number(cuerpo[n]) !== Number(this.cargado[n]));
       const sensibles = cambiados.filter(esSensible);
       const boton = formulario.querySelector('[data-envio]');
@@ -689,7 +709,7 @@ const errorLimite = (nombre) => {
         cuerpo,
         peticion: { recurso: 'parametros', cambios: Object.fromEntries(sensibles.map((n) => [n, cuerpo[n]])) },
         resto: resto.length ? () => guardarParametros(Object.fromEntries(resto.map((n) => [n, cuerpo[n]]))) : null,
-        restoNombre: 'Anticipación',
+        restoNombre: resto.some((n) => PRECIOS.includes(n)) ? 'Anticipación y precios' : 'Anticipación',
         cambiado: 'Los parámetros se cambiaron',
         exito: async () => {
           await this.cargar();

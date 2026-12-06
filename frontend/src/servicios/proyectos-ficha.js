@@ -52,6 +52,7 @@ export const metodosFicha = {
       'proyecto-creado': [`Proyecto ${p.folio} creado`, `Avisamos a ${cliente}${p.ingeniero ? ` y a ${p.ingeniero.nombre}` : ''} por correo.`],
       'proyecto-aceptado': ['Proyecto aceptado: ya está activo con las fases de la plantilla', `Avisamos a ${cliente} por correo.`],
       'proyecto-rechazado': ['Propuesta rechazada', `Enviamos el motivo a ${cliente} por correo.`],
+      'pago-registrado': ['Pago registrado. Queda pendiente de validación', 'Te avisaremos por correo cuando el estudio lo revise.'],
       'datos-guardados': ['Cambios guardados.'],
       'fases-guardadas': ['Cambios guardados.'],
       'temas-guardados': ['Cambios guardados.'],
@@ -67,6 +68,7 @@ export const metodosFicha = {
     this.p = p;
     this.accion = null;
     this.sinPermiso = false;
+    this.s1 = null; // idem para S1 (posproduccion y saldo)
     this.e1 = null; // el panel E1 se conserva entre repintados (una subida en curso no se pierde) y se rehace al recargar
     this.cola = Promise.resolve();
     this.pendientes = 0;
@@ -81,6 +83,7 @@ export const metodosFicha = {
       this.secundario(nodo.querySelector('a.boton'));
       enfocarAviso(nodo);
     }
+    if (location.hash === '#saldo') this.querySelector('#saldo')?.scrollIntoView();
     return 'Ficha del proyecto cargada.';
   },
 
@@ -171,6 +174,7 @@ export const metodosFicha = {
       paneles.push(nodo);
     }
     if (p.estado === 'activo') paneles.push(this.panelE1());
+    if (this.verSaldo) paneles.push(this.panelS1());
     paneles.push(this.panelF2(), this.panelF3());
     if (p.estado === 'activo') {
       paneles.push(...this.panelF4());
@@ -191,6 +195,29 @@ export const metodosFicha = {
       isla.setAttribute('cliente', cliente(this.p.cliente));
     }
     return this.e1;
+  },
+
+  // S1 (RF-11): para el cliente y el Administrador, salvo propuesta o rechazo; el ingeniero no lo ve ni lo pide.
+  get verSaldo() { return (this.rol === 'administrador' || this.rol === 'cliente') && this.p.estado !== 'propuesto' && this.p.estado !== 'rechazado'; },
+
+  panelS1() {
+    if (!this.s1) {
+      this.s1 = this.pieza('s1');
+      this.s1.dataset.panel = 's1';
+      this.s1.id = 'saldo';
+      const isla = this.s1.querySelector('bugalu-posproduccion');
+      isla.setAttribute('proyecto', this.id);
+      isla.setAttribute('rol', this.rol);
+      isla.setAttribute('estado', this.p.estado);
+      isla.setAttribute('cliente', cliente(this.p.cliente));
+    }
+    return this.s1;
+  },
+
+  // S1 avisa de que una accion chocó con el estado del proyecto: se recarga la ficha con su estado actual.
+  async proyectoEstado() {
+    await this.cargar();
+    enfocarAviso(mostrarAviso(this, 'informacion', `Esto solo se hace en proyectos activos. Este está ${ESTADOS[this.p.estado]?.[0].toLowerCase() ?? 'cerrado'}.`));
   },
 
   async proyectoCambio() {

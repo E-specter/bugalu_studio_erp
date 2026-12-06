@@ -1,0 +1,15 @@
+---
+import LayoutApp from '../../../layouts/LayoutApp.astro';
+import EncabezadoPantalla from '../../../componentes/EncabezadoPantalla.astro';
+import Pago from '../../../islas/Pago.astro';
+---
+
+<LayoutApp titulo="Registrar pago">
+  <EncabezadoPantalla
+    titulo="Registrar pago"
+    indice="[P8] PRODUCCIÓN / MIS PROYECTOS"
+    ruta={[{ etiqueta: 'Inicio', href: '/app/' }, { etiqueta: 'Proyectos', href: '/app/proyectos/' }, { etiqueta: 'Proyecto', href: '/app/proyectos/' }, { etiqueta: 'Pagar' }]}
+    descripcion="Paga la cuota con el método que prefieras y sube la captura del comprobante. El estudio la revisa y te avisa por correo."
+  />
+  <Pago tipo="proyecto" />
+</LayoutApp>
