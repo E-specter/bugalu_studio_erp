@@ -43,8 +43,8 @@ Orden de implementación (fase 7, revisado por el usuario el 2026-11-16 y el 202
 | [RF-06](03-requerimientos/RF-06.md) | Gestionar estado de reserva y notificaciones | `reservas` | implementado |
 | [RF-07](03-requerimientos/RF-07.md) | Asignar personal técnico a sala | `personal` | implementado (etapas A, B y C) |
 | [RF-08](03-requerimientos/RF-08.md) | Administrar ficha de proyecto musical | `proyectos` | implementado |
-| [RF-09](03-requerimientos/RF-09.md) | Cargar y versionar entregables de audio | `entregables` | borrador |
-| [RF-10](03-requerimientos/RF-10.md) | Auditar audio y registrar observaciones técnicas | `entregables` | borrador |
+| [RF-09](03-requerimientos/RF-09.md) | Cargar y versionar entregables de audio | `entregables` | aprobado |
+| [RF-10](03-requerimientos/RF-10.md) | Auditar audio y registrar observaciones técnicas | `entregables` | aprobado |
 | [RF-11](03-requerimientos/RF-11.md) | Cobrar posproducción | `pagos` | borrador |
 | [RF-12](03-requerimientos/RF-12.md) | Descargar máster digital definitivo | `entregables` | borrador |
 | [RF-13](03-requerimientos/RF-13.md) | Evaluar calidad y cierre de servicio | `proyectos` | borrador |
