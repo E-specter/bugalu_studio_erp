@@ -125,7 +125,7 @@ test.describe('S1: presencia, datos y roles', () => {
     await expect(s1(page).getByRole('link', { name: /^Pagar 50 % al encargar/ })).toBeVisible();
   });
 
-  test('un pago en validación (forma real del backend: cuota pendiente, pagable:false, pago pendiente_validacion) se rotula EN VALIDACIÓN', async ({ page }) => {
+  test('un pago en validación (forma real del backend: cuota en_validacion, pagable:false, pago pendiente_validacion) se rotula EN VALIDACIÓN', async ({ page }) => {
     await montarS1(page, { rol: 'cliente', saldo: saldo([enValidacion(), cuota2()]) });
     await ficha(page);
     const fila = s1(page).locator('table').first().getByRole('row').filter({ hasText: '50 % al encargar' });
@@ -933,7 +933,7 @@ test.describe('Pagar una cuota del proyecto', () => {
   for (const [titulo, id, cuotas, texto] of [
     ['anulada', CU1, [cuota({ estado: 'anulada' })], 'Esta cuota se anuló: ya no admite pagos.'],
     ['pagada', CU1, [cuota({ estado: 'pagada', pagado: '440.00', pagable: false })], /ya está pagada|pagada/i],
-    ['en validación (forma real: pendiente, pagable:false, pago pendiente_validacion)', CU1, [enValidacion()], /validación|validando|ya registraste/i],
+    ['en validación (forma real: en_validacion, pagable:false, pago pendiente_validacion)', CU1, [enValidacion()], /validación|validando|ya registraste/i],
     ['no pagable', CU1, [cuota({ pagable: false })], 'Esta cuota ya no admite pagos.'],
   ]) {
     test(`cuota ${titulo}: aviso sin formulario y "Volver al proyecto"`, async ({ page }) => {
@@ -1034,7 +1034,8 @@ test.describe('P5: precios sugeridos en parámetros', () => {
     for (const [etiqueta, valor] of [[/Precio sugerido de mezcla/, '150'], [/Precio sugerido de máster/, '250'], [/Precio por ronda extra/, '90']]) {
       const c = page.getByLabel(etiqueta);
       await expect(c).toHaveValue(valor);
-      for (const [k, v] of [['min', '0.01'], ['max', '99999.99'], ['step', '0.01']]) await expect(c).toHaveAttribute(k, v);
+      // Ronda 3: el backend es StrictInt 1..99999, así que el campo exige enteros (no 0.01 ni 99999.99).
+      for (const [k, v] of [['min', '1'], ['max', '99999'], ['step', '1']]) await expect(c, `${k} de ${etiqueta}`).toHaveAttribute(k, v);
       await expect(c).toHaveAttribute('required', '');
     }
     const orden = await page.evaluate(() => {
@@ -1150,8 +1151,8 @@ test.describe('R4 de la revisión con una ronda extra por pagar', () => {
     await expect(page.getByRole('button', { name: 'Aprobar versión' })).toBeVisible();
   });
 
-  test('con el pago ya en validación (forma real: cuota pendiente, pagable:false, pago pendiente_validacion): "Ya registraste el pago…" sin enlace', async ({ page }) => {
-    await abrir(page, { cuotas: [cuotaRonda({ pagable: false, pagos: [{ id: PAGO1, estado: 'pendiente_validacion', monto: '180.00', registrado_en: '2026-11-14T15:00:00Z', motivo_rechazo: null }] })] });
+  test('con el pago ya en validación (forma real: cuota en_validacion, pagable:false, pago pendiente_validacion): "Ya registraste el pago…" sin enlace', async ({ page }) => {
+    await abrir(page, { cuotas: [cuotaRonda({ estado: 'en_validacion', pagable: false, pagos: [{ id: PAGO1, estado: 'pendiente_validacion', monto: '180.00', registrado_en: '2026-11-14T15:00:00Z', motivo_rechazo: null }] })] });
     await expect(agotadas(page)).toContainText('Agotaste tus rondas de mezcla. Ya registraste el pago de «2 rondas extra de mezcla»: las rondas se suman cuando lo validemos.');
     await expect(agotadas(page).getByRole('link')).toHaveCount(0);
   });

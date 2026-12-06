@@ -438,6 +438,20 @@ test.describe('Administrador', () => {
     await expect(tarjeta(page, 'PRJ00012_Intro_Mezcla_v2.1.wav')).not.toContainText(/Descargas del cliente|El cliente aún no la descarga/);
   });
 
+  // Ronda 3: el esquema `Version` trae SIEMPRE `descargable` (bool, false para el Administrador); el contador no puede depender de él.
+  test('forma real: las versiones de E1 traen descargable:false para el Administrador y el contador sigue apareciendo', async ({ page }) => {
+    const t = ENT_MASTER();
+    const falso = (v) => ({ ...v, descargable: false });
+    t.mezcla = t.mezcla.map(falso);
+    t.master = t.master.map(falso);
+    t.multipistas = t.multipistas.map((m) => ({ ...m, versiones: m.versiones.map(falso) }));
+    await montarDescargas(page, { rol: 'administrador', descargas: descargasAdmin({ total: 3 }), ent: [t, TEMA_VACIO] });
+    await ficha(page);
+    await abrirTemas(page);
+    await expect(tarjeta(page, NOMBRE_MASTER)).toContainText('Descargas del cliente: 3 · última el 14 nov 2026, 10:00');
+    await expect(tarjeta(page, NOMBRE_VOZ)).toContainText('El cliente aún no la descarga.');
+  });
+
   test('contador en cero: "El cliente aún no la descarga."', async ({ page }) => {
     await montarDescargas(page, { rol: 'administrador', descargas: descargasAdmin({ total: 0, conEnlace: false }) });
     await ficha(page);

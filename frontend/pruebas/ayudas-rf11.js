@@ -3,8 +3,8 @@
 // La API se simula con page.route (nunca la base ni la API real). "Hoy" es el domingo 15 nov 2026, 10:00 en Lima.
 //
 // FORMA REAL del backend (verificada en backend/src/.../esquemas_posproduccion.py y en las migraciones rf11): la `Cuota` de un proyecto trae
-// `estado` solo `pendiente | pagada | anulada` (nunca `en_validacion`); un pago en validacion se ve en `pagos[].estado = pendiente_validacion` y
-// `pagable: false`. Los precios sugeridos de `GET/PATCH /parametros` son enteros (StrictInt 1..99999).
+// `estado` `pendiente | en_validacion | pagada | anulada`: desde 20270113100000 (precision 8d) un pago `pendiente_validacion` marca la cuota
+// `en_validacion` con `pagable: false` (ronda 3 de auditoria; antes seguia `pendiente`). Los precios sugeridos de `GET/PATCH /parametros` son enteros (StrictInt 1..99999).
 import { PID, T1, T2, VID, vid, version, proyecto, ENT_INTRO, TEMA_VACIO, montarFicha, ficha, simular, json, errorApi, sinNulos } from './ayudas-rf09.js';
 
 export { PID, T1, T2, VID, vid, version, proyecto, ENT_INTRO, TEMA_VACIO, montarFicha, ficha, simular, json, errorApi };
@@ -24,8 +24,8 @@ export const cuota = (extra = {}) => ({
 });
 export const cuota2 = (extra = {}) => cuota({ id: CU2, hito: 'al_aprobar_version', concepto: '50 % al aprobar el último máster', exigible: false, ...extra });
 export const cuotaRonda = (extra = {}) => cuota({ id: CU3, hito: 'ronda_extra', origen: 'ronda_extra', tipo: 'mezcla', concepto: '2 rondas extra de mezcla', monto: '180.00', ...extra });
-// Un pago en validacion tal como lo emite el backend real: la cuota sigue `pendiente`, `pagable: false` y el pago va en `pagos[]`.
-export const enValidacion = (extra = {}) => cuota({ pagable: false, pagos: [{ id: PAGO1, estado: 'pendiente_validacion', monto: '440.00', registrado_en: '2026-11-14T15:00:00Z', motivo_rechazo: null }], ...extra });
+// Un pago en validacion tal como lo emite el backend real (precision 8d): cuota `en_validacion`, `pagable: false` y el pago en `pagos[]`.
+export const enValidacion = (extra = {}) => cuota({ estado: 'en_validacion', pagable: false, pagos: [{ id: PAGO1, estado: 'pendiente_validacion', monto: '440.00', registrado_en: '2026-11-14T15:00:00Z', motivo_rechazo: null }], ...extra });
 export const rechazada = (extra = {}) => cuota({ pagos: [{ id: PAGO1, estado: 'rechazado', monto: '440.00', registrado_en: '2026-11-14T15:00:00Z', motivo_rechazo: 'Comprobante ilegible' }], ...extra });
 
 export const saldo = (cuotas = [cuota(), cuota2()], extra = {}) => {

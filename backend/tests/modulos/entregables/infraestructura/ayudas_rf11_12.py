@@ -1,8 +1,8 @@
 """RF-11 y RF-12 (dev-audit, 2026-12-06): ayudas y limpieza de las pruebas de posproduccion cobrada y descargas.
 
 Todo lo que crean cuelga de proyectos `Prueba RF09 ` de usuarios `@prueba.bugalu.pe`: antes de que `entregables_limpios`
-borre los proyectos, aqui se borran (en este orden) las capturas de Storage, los comprobantes, los creditos y las cuotas
-de esas reservas, las cuotas del proyecto, las rondas extra, los encargos y las reservas vinculadas. La configuracion de
+borre los proyectos, aqui se borran (en este orden) las capturas de Storage, los comprobantes y las cuotas de esas
+reservas, las cuotas del proyecto, las rondas extra, los encargos y las reservas vinculadas. La configuracion de
 IGV y los precios sugeridos se restauran tal como estaban.
 """
 
@@ -57,7 +57,7 @@ def posproduccion_limpia(configuracion: Configuracion, request: pytest.FixtureRe
             "where id_proyecto = any(%s) or id_reserva = any(%s))",
             (ids, reservas),
         )
-        c.execute("delete from public.credito where id_reserva = any(%s)", (reservas,))
+        # Los creditos de esas reservas son inmutables (credito_inmutable): solo se van en cascada con su reserva.
         c.execute("delete from public.cuota where id_proyecto = any(%s) or id_reserva = any(%s)", (ids, reservas))
         c.execute("delete from public.ronda_extra where id_proyecto = any(%s)", (ids,))
         c.execute("delete from public.encargo_posproduccion where id_proyecto = any(%s)", (ids,))
