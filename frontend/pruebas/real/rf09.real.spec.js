@@ -182,7 +182,8 @@ test('3. el cliente ve la mezcla, la escucha, deja observaciones y pide cambios;
   const p = paginaCliente;
   await ficha(p);
   await e1(p).locator('details.ent-tema').first().locator(':scope > summary').click();
-  await expect(e1(p).getByRole('button', { name: `Descargar WAV ${nombreMezcla1}` })).toHaveAttribute('aria-disabled', 'true');
+  // RF-12 (desvio aceptado): la mezcla del cliente no lleva boton de descarga; solo master y multipista Actual.
+  await expect(e1(p).getByRole('button', { name: `Descargar WAV ${nombreMezcla1}` })).toHaveCount(0);
   await expect(e1(p).getByText('Archivo original')).toHaveCount(0);
   await e1(p).getByRole('link', { name: /Abrir revisión de Intro, Mezcla V1\.0/ }).click();
   await p.waitForURL(/\/app\/proyectos\/version\?id=/);

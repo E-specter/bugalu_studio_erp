@@ -45,6 +45,11 @@ update public.proyecto_musical set estado = 'activo', rondas_mezcla = 7 where id
 set local role authenticated;
 select public.t13_como('ad');
 select ok((public.cobrar_ronda_extra(current_setting('t13.p')::uuid, 'mezcla', 3) ->> 'estado') = 'por_pagar', 'ronda de 3 por pagar (7 + 3 = 10)');
+reset role;
+-- exigir_espacio_de_rondas es interna (ronda 4): authenticated y service_role no la ejecutan; se prueba con el rol dueno,
+-- como la llama la funcion publica de RF-20. Los claims (administrador o cliente) siguen vigentes en la transaccion.
+select ok(not has_function_privilege(r, 'public.exigir_espacio_de_rondas(uuid, text, integer)', 'execute'), r || ' no ejecuta exigir_espacio_de_rondas')
+  from unnest(array['authenticated', 'service_role']) r;
 select is(public.t13_err(format('select public.exigir_espacio_de_rondas(%L, %L, 7)', current_setting('t13.p'), 'rondas_mezcla')), 'ok', '7 + 3 = 10: cabe');
 select is(public.t13_err(format('select public.exigir_espacio_de_rondas(%L, %L, 8)', current_setting('t13.p'), 'rondas_mezcla')),
   'P0001 ronda_extra_pendiente', '8 + 3 = 11: ronda_extra_pendiente');
@@ -52,7 +57,10 @@ select is(public.t13_err(format('select public.exigir_espacio_de_rondas(%L, %L, 
   'el master no cuenta la ronda de mezcla');
 select public.t13_como('c1');
 select is(public.t13_err(format('select public.exigir_espacio_de_rondas(%L, %L, 1)', current_setting('t13.p'), 'rondas_mezcla')),
-  '42501 sin_permiso', 'el cliente no la ejecuta');
+  '42501 sin_permiso', 'el cliente no pasa la comprobacion de administrador');
+set local role authenticated;
+select is(public.t13_err(format('select public.exigir_espacio_de_rondas(%L, %L, 1)', current_setting('t13.p'), 'rondas_mezcla')) like '42501%', true,
+  'authenticated no puede llamarla directamente');
 select is(public.t13_err(format('select public.revisar_proyecto_saldado(%L)', current_setting('t13.p'))) like '42501%', true,
   'el cliente no dispara la revision del aviso');
 reset role;

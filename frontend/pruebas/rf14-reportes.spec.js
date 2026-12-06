@@ -3,6 +3,7 @@
 import { test, expect } from '@playwright/test';
 import { API, json, errorApi, sinViolaciones, vigilarConsola } from './ayudas-acceso.js';
 import { simular, fallos } from './ayudas-admin.js';
+import { ORIGEN } from './puertos.js';
 import {
   SECCIONES, NOMBRES, TITULOS, C, C0, P, ocupacion, ocupacionVacia, ingresos, ingresosVacio, cancelaciones, cancelacionesVacio, personal, personalVacio,
   comoRol, simularReportes, seccion, filas, metrica, aviso, selectorMes,
@@ -673,7 +674,7 @@ test.describe('descarga del CSV', () => {
 // ==================== Accesibilidad y adaptacion ====================
 test.describe('accesibilidad y adaptacion', () => {
   test('sin JS: aviso «necesita JavaScript» y controles y secciones ocultos', async ({ browser }) => {
-    const contexto = await browser.newContext({ javaScriptEnabled: false, baseURL: 'http://localhost:4341' });
+    const contexto = await browser.newContext({ javaScriptEnabled: false, baseURL: ORIGEN });
     const page = await contexto.newPage();
     await page.goto(MES);
     // Playwright no lee el texto de <noscript>: se mira lo que ve la persona (innerText) y si esta a la vista.

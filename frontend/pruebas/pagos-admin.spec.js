@@ -177,6 +177,47 @@ for (const t of tamanos) {
   });
 }
 
+// RF-11 (ronda 4): un pago de una cuota de proyecto habla del proyecto, no de una reserva.
+const PROYECTO = { id: 'y1', folio: 'P-2026-00012', inicio: '2026-11-01T15:00:00Z', estado: 'activo', tipo: 'proyecto' };
+
+test('revisar un pago de proyecto: folio al proyecto, rótulos «Proyecto», sin «reserva» ni confirmación de sesión', async ({ page }) => {
+  const consola = vigilarConsola(page);
+  await base(page, { detalle: pago({ reserva: PROYECTO, cuota: { id: 'c1', hito: 'al_encargar', monto: '225.00' } }) });
+  await page.goto(REVISAR);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('REVISAR PAGO');
+  const seccion = page.getByRole('region', { name: /Proyecto$/ });
+  await expect(seccion.getByRole('link', { name: 'P-2026-00012' })).toHaveAttribute('href', '/app/proyectos/detalle?id=y1');
+  await expect(seccion.getByText('Proyecto', { exact: true })).toBeVisible(); // rotulo del dt
+  await expect(page.locator('.encabezado-descripcion')).toContainText('del proyecto P-2026-00012');
+  await expect(page.locator('.encabezado-descripcion')).not.toContainText('reserva');
+  await expect(page.getByText('Al aprobar, la cuota queda pagada y avisamos al cliente. No se puede deshacer.')).toBeVisible();
+  await expect(page.getByText(/se confirma/)).toHaveCount(0);
+  await expect(page.getByRole('region', { name: /Reserva$/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Rechazar pago' }).click();
+  await expect(page.getByText('La cuota sigue pendiente y el cliente verá el motivo.')).toBeVisible();
+  await expect(page.getByText('El cliente lo verá en su proyecto y en el correo. Di qué corregir.')).toBeVisible();
+  await sinViolaciones(page);
+  expect(consola).toEqual([]);
+});
+
+// Hallazgo de la ronda 4: HITOS de Pagos.astro solo conoce al_reservar y al_terminar; las cuotas de proyecto salen con su identificador.
+for (const hito of ['al_encargar', 'al_aprobar_version', 'ronda_extra']) {
+  test(`revisar un pago de proyecto: el hito ${hito} sale con un texto legible, no con su identificador`, async ({ page }) => {
+    await base(page, { detalle: pago({ reserva: PROYECTO, cuota: { id: 'c1', hito, monto: '225.00' } }) });
+    await page.goto(REVISAR);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('REVISAR PAGO');
+    await expect(page.getByText(new RegExp(hito))).toHaveCount(0);
+  });
+}
+
+test('lista: la cuota de un pago de proyecto sale con un texto legible, no con su identificador', async ({ page }) => {
+  await base(page, { lista: [pago({ reserva: PROYECTO, cuota: { id: 'c1', hito: 'al_encargar', monto: '225.00' } })] });
+  await page.goto('/app/pagos/');
+  await expect(tabla(page)).toHaveCount(2);
+  await expect(tabla(page).nth(1)).toContainText('P-2026-00012');
+  await expect(tabla(page).nth(1)).not.toContainText('al_encargar');
+});
+
 test('revisar: orden de foco, abrir captura, folio, rechazar, aprobar', async ({ page }) => {
   await base(page);
   await page.goto(REVISAR);

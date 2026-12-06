@@ -549,6 +549,26 @@ test.describe('Enviar cambios y aprobar (cliente)', () => {
     expect(consola).toEqual([]);
   });
 
+  const master = () => version({ tipo: 'master', mayor: 1, menor: 0, nombre_archivo: 'PRJ00012_Intro_Master_v1.0.wav' });
+
+  test('el género del tipo (ronda 4): «del máster» en el panel de enviar y en el aviso', async ({ page }) => {
+    await abrir(page, { v: master(), observaciones: dos() });
+    await r4(page).getByRole('button', { name: 'Enviar cambios' }).click();
+    await expect(page.getByText('Vas a enviar 2 observaciones del máster V1.0. Esto consume 1 ronda de máster: usarás 1 de 3. Después no podrás editarlas ni agregar otras a esta versión.')).toBeVisible();
+    await page.getByRole('button', { name: 'Enviar cambios y usar 1 ronda' }).click();
+    await expect(page.getByText('Enviaste 2 observaciones en la ronda 1 de máster. Avisamos al estudio por correo.')).toBeVisible();
+  });
+
+  test('el género del tipo (ronda 4): «el máster» al aprobar (panel y aviso); nunca «la máster»', async ({ page }) => {
+    const { e } = await abrir(page, { v: master(), observaciones: dos() });
+    await r4(page).getByRole('button', { name: 'Aprobar versión' }).click();
+    await expect(page.getByText('Apruebas el máster V1.0 tal como está. No consume rondas y ya no podrás dejar observaciones en esta versión. Se descartarán tus 2 observaciones sin enviar.')).toBeVisible();
+    await page.getByRole('button', { name: 'Aprobar versión' }).click();
+    await expect(page.getByText(/Aprobaste el máster V1\.0\. Avisamos al estudio por correo\. Descartamos 2 observaciones sin enviar\./)).toBeVisible();
+    expect(e.llamadas.filter((l) => l[1].endsWith('/aprobar'))).toHaveLength(1);
+    await expect(page.getByText(/la máster|del mezcla|el mezcla/)).toHaveCount(0);
+  });
+
   test('409 sin_observaciones: «Deja al menos una observación antes de enviar cambios.»', async ({ page }) => {
     const { e } = await abrir(page, { observaciones: dos() });
     e.pedirCon = () => errorApi(409, 'sin_observaciones');
