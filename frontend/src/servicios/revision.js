@@ -483,8 +483,9 @@ export class IslaRevision extends IslaGestion {
 
   async estadoNoValido(texto) {
     await this.cargar();
+    const proyecto = { en_cierre: 'en cierre', cerrado: 'cerrado' }[this.p?.estado];
     const estado = (ESTADOS_VERSION[this.v?.estado]?.[0] ?? 'cerrada').toLowerCase();
-    enfocarAviso(mostrarAviso(this, 'informacion', `Esta versión ya no admite observaciones: está ${estado}`, texto ? `Lo que escribiste: ${texto}` : ''));
+    enfocarAviso(mostrarAviso(this, 'informacion', proyecto ? `Este proyecto está ${proyecto}: ya no admite observaciones` : `Esta versión ya no admite observaciones: está ${estado}`, texto ? `Lo que escribiste: ${texto}` : ''));
   }
 
   // --- R4: rondas y cierre ---

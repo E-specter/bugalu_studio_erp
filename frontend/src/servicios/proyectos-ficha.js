@@ -671,6 +671,10 @@ export const metodosFicha = {
     this.accionar(boton, 'Desvinculando…', () => desvincularReserva(this.id, boton.dataset.desvincular), async () => {
       await this.cargar();
       enfocarAviso(mostrarAviso(this, 'exito', `Reserva ${folio} desvinculada. Su precio y sus pagos no cambian.`));
+    }, async (e) => {
+      if (e.estado !== 409 || e.codigo !== 'estado_no_valido') return false;
+      await this.proyectoEstado();
+      return true;
     });
   },
 

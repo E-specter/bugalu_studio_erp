@@ -8,11 +8,12 @@ import PlantillasFormulario from './PlantillasFormulario.astro';
 interface Props {
   principal: { codigo?: string; titulo: string };
   noEncontrada?: { etiqueta: string; href: string };
+  textoCarga?: string;
 }
-const { principal, noEncontrada } = Astro.props;
+const { principal, noEncontrada, textoCarga } = Astro.props;
 ---
 
-<template data-estado="cargando"><Panel {...principal} cargando /></template>
+<template data-estado="cargando"><Panel {...principal} cargando textoCarga={textoCarga} /></template>
 
 <template data-estado="no-autenticado">
   <Panel {...principal}><Aviso variante="aviso" titulo=" " texto=" " accion={{ etiqueta: 'Ir al acceso interno', href: '/acceso/interno' }} /></Panel>

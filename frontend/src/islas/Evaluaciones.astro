@@ -18,9 +18,9 @@ const principal = { titulo: 'EVALUACIONES' };
 <bugalu-evaluaciones class="evaluaciones" data-gestion vista="evaluaciones">
   <div data-avisos></div>
   <p class="visualmente-oculto" role="status" data-anuncio></p>
-  <div data-salida><Panel {...principal} cargando /></div>
+  <div data-salida><Panel {...principal} cargando textoCarga="Cargando opiniones…" /></div>
 
-  <EstadosIsla principal={principal} />
+  <EstadosIsla principal={principal} textoCarga="Cargando opiniones…" />
   <template data-estado="datos">
     <div class="eva">
       <form class="eva-controles" method="get" novalidate data-formulario="filtros">

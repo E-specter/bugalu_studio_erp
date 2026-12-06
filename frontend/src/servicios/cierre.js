@@ -5,7 +5,7 @@ import { IslaGestion } from './isla-gestion.js';
 import { quitarError, ponerError, mostrarAviso, enfocarAviso, limpiarAvisos } from './formulario.js';
 import { sello, fechaTexto } from './proyectos.js';
 import { identificador, tiempo, WHATSAPP } from './entregables.js';
-import { fechaDe, horaDe, diaMesAnio, hoyLima, sumarDias, instante } from './formatos.js';
+import { fechaDe, horaDe, diaMesAnio, hoyLima, instante } from './formatos.js';
 import { obtenerParametros } from './franjas.js';
 import { listarTextosLegales } from './textos-legales.js';
 import { vigenteDe, enlacesDe } from './aceptaciones.js';
@@ -125,10 +125,9 @@ export class IslaCierre extends IslaGestion {
   get personal() { return !this.cliente; }
   get nombreCliente() { return this.getAttribute('cliente') || 'el cliente'; }
   get historial() { return this.c.historial ?? []; }
-  // Primer cierre del historial (conformidad o sin respuesta): fija el plazo de 30 dias de la encuesta.
-  get primerCierre() { return [...this.historial].filter((h) => h.evento === 'conformidad' || h.evento === 'sin_respuesta').sort((a, b) => Date.parse(a.en) - Date.parse(b.en))[0]; }
   get ultimoCierre() { return [...this.historial].filter((h) => h.evento === 'conformidad' || h.evento === 'sin_respuesta').sort((a, b) => Date.parse(b.en) - Date.parse(a.en))[0]; }
-  get finPlazo() { return this.primerCierre && sumarDias(fechaDe(this.primerCierre.en), 30); }
+  // Unica fuente del plazo: `encuesta_hasta` del servidor (null = aun no hay primer cierre).
+  get finPlazo() { return this.c.encuesta_hasta ? fechaDe(this.c.encuesta_hasta) : null; }
 
   // --- Carga ---
 
@@ -168,7 +167,7 @@ export class IslaCierre extends IslaGestion {
   }
 
   get puedeEvaluar() {
-    return !this.ev && !this.errorEv && !this.plazoTerminado && (this.c.estado === 'en_cierre' || (this.finPlazo && hoyLima() <= this.finPlazo));
+    return !this.ev && !this.errorEv && !this.plazoTerminado && (this.finPlazo ? hoyLima() <= this.finPlazo : this.c.estado === 'en_cierre');
   }
 
   // --- Pintado ---
@@ -734,7 +733,8 @@ export class IslaCierre extends IslaGestion {
           return true;
         }
         if (e.estado === 422) {
-          this.validar(e.codigo === 'checklist_incompleto' ? [incompleto] : [{ entrada: lufs, mensaje: eLufs, texto: 'LUFS integrado' }]);
+          const por = { pico_real: { entrada: pico, mensaje: ePico, texto: 'Pico real' }, observacion: { entrada: observacion, mensaje: eObs, texto: 'Observación' } };
+          this.validar(e.codigo === 'checklist_incompleto' ? [incompleto] : [por[e.detalles?.campo] ?? { entrada: lufs, mensaje: eLufs, texto: 'LUFS integrado' }]);
           return true;
         }
         return false;

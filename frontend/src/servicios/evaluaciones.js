@@ -44,8 +44,14 @@ export class IslaEvaluaciones extends IslaGestion {
 
   async evaluaciones() {
     const filtros = this.leerFiltros();
-    const incoherente = filtros.desde && filtros.hasta && filtros.hasta < filtros.desde;
-    const datos = incoherente ? { evaluaciones: [], promedios: {} } : await listarEvaluaciones(filtros);
+    let incoherente = filtros.desde && filtros.hasta && filtros.hasta < filtros.desde;
+    const vacia = { evaluaciones: [], promedios: {} };
+    // 422 del servidor por las fechas: se dice lo mismo que la validacion local.
+    const datos = incoherente ? vacia : await listarEvaluaciones(filtros).catch((e) => {
+      if (e.estado !== 422) throw e;
+      incoherente = true;
+      return vacia;
+    });
     this.filtros = filtros;
     this.lista = datos.evaluaciones ?? [];
     this.mostrar('datos');

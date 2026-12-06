@@ -6,9 +6,10 @@ interface Props {
   variante?: 'base' | 'sin-borde' | 'destacado' | 'tecnico' | 'lateral';
   nivel?: 2 | 3 | 4;
   cargando?: boolean;
+  textoCarga?: string;
   id?: string;
 }
-const { codigo, titulo, ayuda, variante = 'base', nivel = 2, cargando = false, id: idPropio, class: clase } = Astro.props as Props & {
+const { codigo, titulo, ayuda, variante = 'base', nivel = 2, cargando = false, textoCarga = 'Cargando…', id: idPropio, class: clase } = Astro.props as Props & {
   class?: string;
 };
 const Titulo = `h${nivel}` as 'h2';
@@ -26,7 +27,7 @@ const idTitulo = `${idPropio ?? `panel-${titulo.toLowerCase().normalize('NFD').r
     {Astro.slots.has('acciones') && <div class="panel-acciones"><slot name="acciones" /></div>}
   </header>
   <div class="panel-cuerpo" aria-busy={cargando ? 'true' : undefined}>
-    {cargando ? <p class="panel-cargando">Cargando…</p> : <slot />}
+    {cargando ? <p class="panel-cargando">{textoCarga}</p> : <slot />}
   </div>
 </section>
 
