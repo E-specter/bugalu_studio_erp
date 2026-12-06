@@ -559,6 +559,7 @@ test.describe('N2 a N8', () => {
     await page.goto(PASO4);
     await expect(total(page)).toBeVisible();
     await confirmar(page);
+    await expect(aviso(page)).toBeVisible(); // carrera: medir con el aviso ya pintado y la pagina quieta
     const [a, r] = await Promise.all([aviso(page).boundingBox(), page.locator('.res-rejilla').boundingBox()]);
     expect(r.y - (a.y + a.height)).toBeGreaterThanOrEqual(20);
   });

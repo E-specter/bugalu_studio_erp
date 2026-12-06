@@ -269,13 +269,17 @@ test('isla: 403 quita el bloque sin mensaje y la agenda sigue', async ({ page })
   expect(consola).toEqual([]);
 });
 
-test('isla: 401 muestra el aviso de sesion con el enlace al acceso interno y ?volver=', async ({ page }) => {
+// Ronda 3: un 401 ya no deja la isla (la agenda muestra su propio aviso de sesion): invierte la prueba de la ronda 2.
+test('isla: un 401 quita el bloque (no queda en el DOM ni repite el aviso de sesion)', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  const consola = vigilarConsola(page);
   await agenda(page, 'administrador', (r) => r.fulfill(errorApi(401, 'no_autenticado')));
-  const aviso = isla(page).locator('.aviso');
-  await expect(aviso).toContainText('Tu sesión no es válida. Inicia sesión para continuar.');
-  const enlace = aviso.getByRole('link', { name: 'Ir al acceso interno' });
-  await expect(enlace).toHaveAttribute('href', `/acceso/interno?volver=${encodeURIComponent('/app/agenda/?fecha=2026-11-16')}`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(isla(page)).toHaveCount(0);
+  await expect(page.getByText('Calendario de Google')).toHaveCount(0);
+  await expect(page.locator('bugalu-estado-calendario .aviso')).toHaveCount(0);
+  await expect(page.locator('.aviso').filter({ hasText: 'Tu sesión no es válida' })).toHaveCount(1); // el de la agenda, no el de la isla
+  expect(consola).toEqual([]);
 });
 
 // Desvio 1 del frontend: "Si la agenda ya muestra su 401, el bloque no repite el suyo" (RF-19-estado-calendario, tabla de Estados).
@@ -302,6 +306,7 @@ for (const rol of ['personal', 'profesional', 'cliente']) {
     await page.waitForTimeout(800);
     await expect(page.getByText('Calendario de Google')).toHaveCount(0);
     await expect(page.locator('bugalu-estado-calendario:visible')).toHaveCount(0);
+    await expect(isla(page), 'ronda 3: la isla ni siquiera queda oculta en el DOM de otro rol').toHaveCount(0);
     expect(pedidas).toBe(0);
   });
 }
@@ -349,6 +354,7 @@ test('isla: un ultimo error sin espacios (200 caracteres) no desborda la pagina 
 test('isla: a 390 la Barra pone el dato bajo el texto', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await agenda(page, 'administrador', ok(estado({ pendientes: 3 })));
+  await expect(isla(page).locator('.indicador-dato')).toBeVisible(); // carrera: medir solo con el dato ya pintado
   const texto = await isla(page).locator('.indicador-texto').boundingBox();
   const dato = await isla(page).locator('.indicador-dato').boundingBox();
   expect(dato.y).toBeGreaterThanOrEqual(texto.y + texto.height - 1);
@@ -588,6 +594,159 @@ test.describe('agenda de asesorias', () => {
       await sinViolaciones(page);
       expect(consola).toEqual([]);
       await page.screenshot({ path: `pruebas/capturas/rf19-agenda-meet-${rol}-${ancho}.png`, fullPage: true });
+    });
+  }
+});
+
+
+// =============================== Ronda 3: "Para el auditor" ===============================
+test('isla: la isla no suma peticiones a /perfil (el Administrador pide las mismas que el personal) y pide /calendario/estado una vez', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const contar = async (rol) => {
+    const perfiles = [];
+    const escucha = (q) => { if (new URL(q.url()).pathname.endsWith('/perfil')) perfiles.push(q.url()); };
+    page.on('request', escucha);
+    const vistas = await agenda(page, rol, ok(estado()));
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    if (rol === 'administrador') await expect(isla(page).locator('.indicador')).toBeVisible();
+    await page.waitForTimeout(500);
+    page.off('request', escucha);
+    return { perfiles: perfiles.length, estado: vistas.length };
+  };
+  const personal = await contar('personal');
+  const admin = await contar('administrador');
+  expect(admin.perfiles, 'el Administrador pide mas /perfil que el personal: la isla sigue pidiendo el suyo').toBe(personal.perfiles);
+  expect(admin.estado).toBe(1);
+  expect(personal.estado).toBe(0);
+});
+
+test('isla: tras quitar la isla de otro rol el resto de islas con data-solo siguen en su sitio', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await agenda(page, 'personal', ok(estado()));
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(isla(page)).toHaveCount(0);
+  await expect(page.locator('bugalu-calendario')).toBeVisible();
+  // Todo [data-solo] que el rol ve sigue en el DOM y visible; los ocultos sin data-quitar siguen en el DOM (solo se quitan las marcadas).
+  const marcados = await page.evaluate(() => [...document.querySelectorAll('[data-solo]')].map((e) => ({ solo: e.dataset.solo, quitar: 'quitar' in e.dataset, oculto: e.hidden })));
+  for (const m of marcados) expect(m.quitar && m.oculto, `data-solo="${m.solo}" quedo oculto y marcado para quitar`).toBe(false);
+});
+
+test.describe('Meet en camino no se pinta con pre_reservada ni presencial aunque la API mande meet_en_camino: true', () => {
+  const barra = (page) => page.locator('[data-estado-reserva]');
+  const ver = async (page, a) => {
+    await simular(page, 'GET', '/reservas/' + AID + '/cancelacion', json(200, { nivel: 1 }));
+    await simular(page, 'GET', `/asesorias/${AID}`, json(200, a));
+    await page.goto(`/app/asesorias/detalle?id=${AID}`);
+  };
+  test('lista del cliente', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 844 });
+    await comoCliente(page);
+    await simular(page, 'GET', '/asesorias/mias', json(200, [
+      resumen({ id: 'x3', folio: 'A-2026-00003', meet_en_camino: true }), // pre_reservada
+      virtualConfirmada({ id: 'x4', folio: 'A-2026-00004', modalidad: 'presencial', meet_en_camino: true }),
+    ]));
+    await page.goto('/app/asesorias/mias');
+    const filas = page.locator('[data-salida] tbody tr');
+    await expect(filas).toHaveCount(2);
+    await expect(vis(page.getByText(MEET))).toHaveCount(0);
+    for (const i of [0, 1]) await expect(vis(filas.nth(i).getByText(/por confirmar/i))).toHaveCount(1);
+  });
+  test('detalle del cliente: pre_reservada y presencial', async ({ page }) => {
+    await comoCliente(page);
+    await ver(page, asesoria({ meet_en_camino: true }));
+    await expect(page.locator('[data-campo="encuentro"]')).toHaveText('Por confirmar');
+    await expect(vis(page.getByText(MEET))).toHaveCount(0);
+    await expect(page.getByText('Ana Beat y el estudio te confirmarán el enlace antes de la cita.')).toBeVisible();
+    await ver(page, confirmada({ modalidad: 'presencial', meet_en_camino: true }));
+    await page.reload();
+    await expect(page.locator('[data-campo="encuentro"]')).toHaveText('Por confirmar');
+    await expect(vis(page.getByText(MEET))).toHaveCount(0);
+    await expect(barra(page)).not.toContainText(MEET);
+    await expect(page.getByText(/te confirmarán el lugar/)).toBeVisible();
+  });
+  for (const [rol, paraRol] of [['profesional', paraProfesional], ['administrador', paraAdmin]]) {
+    test(`gestion (${rol}): pre_reservada y presencial no dicen la frase ni la ayuda; siguen POR CONFIRMAR`, async ({ page }) => {
+      await comoCliente(page, rol);
+      const lugar = page.locator('[data-boton="lugar"]');
+      const proxima = (extra = {}) => confirmada({ inicio: dentroDe(24 * 60), fin: dentroDe(25 * 60), ...extra });
+      for (const a of [asesoria({ inicio: dentroDe(24 * 60), fin: dentroDe(25 * 60), meet_en_camino: true }), proxima({ modalidad: 'presencial', meet_en_camino: true })]) {
+        await simular(page, 'GET', `/asesorias/${AID}`, json(200, paraRol(a)));
+        await page.goto(`/app/asesorias/detalle?id=${AID}`);
+        await expect(page.locator('[data-campo="encuentro"]')).toHaveText('Por confirmar');
+        await expect(vis(page.getByText(MEET))).toHaveCount(0);
+        await expect(vis(lugar.getByText('¿No llega?', { exact: false }))).toHaveCount(0);
+        await expect(vis(lugar.getByText(/por confirmar/i))).toHaveCount(1);
+      }
+    });
+  }
+  test('agenda de asesorias: pre_reservada y presencial no muestran la frase', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 844 });
+    await comoCliente(page, 'administrador');
+    await simular(page, 'GET', '/profesionales', json(200, [PROF, PROF2]));
+    const lista = [
+      filaAgenda({ id: 'a3', folio: 'A-2026-00003', estado: 'pre_reservada', meet_en_camino: true }),
+      filaAgenda({ id: 'a4', folio: 'A-2026-00004', estado: 'confirmada', modalidad: 'presencial', vence_pago: undefined, meet_en_camino: true }),
+    ];
+    await simular(page, 'GET', '/asesorias', (r) => r.fulfill(json(200, new URL(r.request().url()).searchParams.get('por_cerrar') === 'true' ? [] : lista)));
+    await page.goto('/app/asesorias/agenda');
+    await expect(page.locator('[data-salida] tbody tr')).toHaveCount(2);
+    await expect(vis(page.getByText(MEET))).toHaveCount(0);
+    await expect(page.locator('[data-meet-camino]:visible')).toHaveCount(0);
+  });
+  test('agenda de sala (Agenda.astro): la fila solo dice la frase si es virtual y confirmada', async ({ page }) => {
+    // La fila de la agenda de sala usa los mismos datos; se cubre la agenda de asesorias arriba. Aqui solo se confirma que el molde oculto no se vuelve visible.
+    await page.setViewportSize({ width: 1440, height: 844 });
+    await comoCliente(page, 'administrador');
+    await simular(page, 'GET', '/profesionales', json(200, [PROF, PROF2]));
+    await simular(page, 'GET', '/asesorias', (r) => r.fulfill(json(200, new URL(r.request().url()).searchParams.get('por_cerrar') === 'true' ? [] : [filaAgenda({ id: 'a3', estado: 'pre_reservada', meet_en_camino: true })])));
+    await page.goto('/app/asesorias/agenda');
+    await expect(page.locator('[data-salida] tbody tr')).toHaveCount(1);
+    await expect(page.locator('[data-meet-camino]:visible')).toHaveCount(0);
+  });
+});
+
+test.describe('la etiqueta de estado no pisa la del bloque de lugar', () => {
+  for (const [rol, paraRol] of [['profesional', paraProfesional], ['administrador', paraAdmin]]) {
+    test(`${rol}: pre_reservada sin lugar: Estado dice el estado y el bloque de lugar sigue POR CONFIRMAR`, async ({ page }) => {
+      await comoCliente(page, rol);
+      await simular(page, 'GET', `/asesorias/${AID}`, json(200, paraRol(asesoria({ inicio: dentroDe(24 * 60), fin: dentroDe(25 * 60), meet_en_camino: false }))));
+      await page.goto(`/app/asesorias/detalle?id=${AID}`);
+      const lugar = page.locator('[data-boton="lugar"]');
+      await expect(lugar.locator('[data-lugar-pendiente]')).toBeVisible();
+      await expect(lugar.locator('[data-lugar-pendiente] .etiqueta')).toHaveText(/por confirmar/i);
+      const estadoEtiqueta = page.locator('.reservas-estados .etiqueta').first();
+      await expect(estadoEtiqueta).toHaveText(/pendiente de pago/i);
+      await expect(estadoEtiqueta).not.toHaveText(/por confirmar/i);
+      // ninguna etiqueta del bloque de lugar repite el estado
+      await expect(lugar.locator('.etiqueta').filter({ hasText: /pendiente de pago/i })).toHaveCount(0);
+    });
+  }
+});
+
+// Ronda 3, desvio 2: la frase va en el mismo `indicador-dato` tras un salto de linea (white-space: pre-line). Se lee como dos frases completas y se ve en su linea.
+test.describe('Barra Confirmada: la frase del Meet en el mismo dato tras un salto de linea', () => {
+  for (const ancho of [1440, 390]) {
+    test(`dos lineas visibles, texto continuo para el lector de pantalla y sin duplicar a ${ancho}`, async ({ page }) => {
+      await page.setViewportSize({ width: ancho, height: 844 });
+      await comoCliente(page);
+      await simular(page, 'GET', '/reservas/' + AID + '/cancelacion', json(200, { nivel: 1 }));
+      await simular(page, 'GET', `/asesorias/${AID}`, json(200, confirmada({ meet_en_camino: true })));
+      await page.goto(`/app/asesorias/detalle?id=${AID}`);
+      const barra = page.locator('[data-estado-reserva]');
+      await expect(barra).toContainText(MEET);
+      const dato = barra.locator('.indicador-dato');
+      expect(await dato.evaluate((e) => getComputedStyle(e).whiteSpace)).toBe('pre-line');
+      const textoDom = await dato.evaluate((e) => e.textContent);
+      expect(textoDom).toBe(`Te esperamos el 18 dic, a las 15:00.\n${MEET}`);
+      // lo que ve el usuario (innerText respeta pre-line): dos lineas
+      const visto = await dato.evaluate((e) => e.innerText.replace(/\r/g, ''));
+      expect(visto.split('\n').map((x) => x.trim()).filter(Boolean).length).toBeGreaterThanOrEqual(2);
+      // lector de pantalla: el arbol de accesibilidad trae ambas frases completas, cada una acabada en punto, sin region viva que la repita
+      const arbol = await barra.ariaSnapshot();
+      expect(arbol.replace(/\s+/g, ' ')).toContain('Te esperamos el 18 dic, a las 15:00. El enlace de Meet llegará por correo en unos minutos.');
+      expect(await barra.evaluate((b) => b.closest('[aria-live]') !== null || b.getAttribute('role') === 'alert')).toBe(false);
+      // un solo nodo de texto en el dato (no hay un elemento aparte con la frase)
+      expect(await dato.evaluate((e) => e.children.length)).toBe(0);
     });
   }
 });
