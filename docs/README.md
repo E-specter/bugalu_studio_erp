@@ -68,7 +68,7 @@ Orden de implementación (fase 7, revisado por el usuario el 2026-11-16 y el 202
 
 Montaje: desarrollo [montaje-local](06-operacion/montaje-local.md) · [pruebas-locales](06-operacion/pruebas-locales.md) — producción [produccion](06-operacion/produccion.md) · [produccion-supabase](06-operacion/produccion-supabase.md) · [produccion-servicios](06-operacion/produccion-servicios.md) · [produccion-exposicion](06-operacion/produccion-exposicion.md) · [produccion-mantenimiento](06-operacion/produccion-mantenimiento.md)
 
-[montaje-local](06-operacion/montaje-local.md) · [entornos](06-operacion/entornos.md) · [despliegue](06-operacion/despliegue.md) · [herramientas-mcp](06-operacion/herramientas-mcp.md) · [credenciales-oauth](06-operacion/credenciales-oauth.md) · [correo-gmail](06-operacion/correo-gmail.md) · [calendario-google](06-operacion/calendario-google.md)
+[montaje-local](06-operacion/montaje-local.md) · [entornos](06-operacion/entornos.md) · [despliegue](06-operacion/despliegue.md) · [herramientas-mcp](06-operacion/herramientas-mcp.md) · [credenciales-oauth](06-operacion/credenciales-oauth.md) · [correo-gmail](06-operacion/correo-gmail.md) · [calendario-google](06-operacion/calendario-google.md) · [autorizar-calendario-google](06-operacion/autorizar-calendario-google.md) (paso a paso para encender RF-19)
 
 Empresa: [requisitos-empresariales](06-operacion/requisitos-empresariales.md) (trámites legales y administrativos para operaciones)
 
