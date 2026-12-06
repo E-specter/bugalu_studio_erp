@@ -106,3 +106,4 @@ Tras "Reintentar", el foco va al título del panel. Permisos: el visitante y el 
 - **leader:** destinos de navegación nuevos: AGENDA (`calendar`) para personal y Administrador; registrar el modo `personal` y la vista `lista` de `<bugalu-calendario>` en [frontend-islas](../../01-arquitectura/frontend-islas.md).
 - **Ampliada por RF-18:** etiqueta NO ASISTIÓ en la cuadrícula y en LISTA, y la acción "Marcar no asistió · {folio}" en LISTA ([acciones del Administrador](RF-18-acciones-administrador.md#composición)).
 - **Ampliada por RF-07:** en `/app/agenda`, `acciones` del encabezado suma "Mis sesiones" (personal) y, al Administrador, el aviso de sesiones sin técnico sobre el panel AGENDA ([sesiones](RF-07-sesiones.md)).
+- **Ampliada por RF-19:** al Administrador, entre el aviso de sesiones sin técnico y el panel AGENDA, el estado del calendario de Google ([estado del calendario](RF-19-estado-calendario.md)).

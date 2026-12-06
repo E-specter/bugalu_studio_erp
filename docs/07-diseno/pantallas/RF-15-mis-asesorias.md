@@ -94,6 +94,19 @@ Amplía [créditos](RF-18-creditos.md):
 - ORIGEN con `origen.tipo = "asesoria"`: folio `A-…` enlazado a `/app/asesorias/detalle?id=`; tipo debajo con "· asesoría".
 - Ningún crédito ofrece devolución en dinero ([precisión 27 de RF-02](../../03-requerimientos/RF-02.md#precisiones-de-leader-para-la-cotización-2026-12-04-sobre-preguntas-de-las-specs)): la celda no lleva nota de devolución.
 
+## Ampliación RF-19: Meet en camino
+
+[RF-19](../../03-requerimientos/RF-19.md) CA-05 ([estado del calendario](RF-19-estado-calendario.md#meet-en-camino-ca-05)). Regla: `modalidad = virtual`, `estado = confirmada` y sin `enlace` (en la lista, `encuentro_pendiente`). `pre_reservada` sin enlace y presencial sin lugar no cambian.
+
+| Lugar | Hoy (POR CONFIRMAR) | Con la regla |
+|---|---|---|
+| Lista, celda MODALIDAD | Etiqueta Aviso POR CONFIRMAR | "El enlace de Meet llegará por correo en unos minutos." debajo de "Virtual", en `fuente-tamano-pequeno` y `color-texto-secundario`; sin etiqueta |
+| D1, ENLACE | Etiqueta POR CONFIRMAR | La misma frase como texto del `<dd>` |
+| Lateral, Barra `Confirmada` | "Enlace por confirmar" | La misma frase debajo de "Te esperamos el…" |
+| Lateral, párrafo de lugar | "{Profesional} y el estudio te confirmarán el enlace…" | No se pinta (la Barra ya lo dice) |
+
+Sin refresco automático: al llegar el correo y recargar, D1 muestra el enlace y el lateral, "Entrar a la videollamada". Se lee como texto normal, sin `aria-live`.
+
 ## Copy
 
 | Vista | Ruta e índice | Título | Descripción |

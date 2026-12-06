@@ -65,6 +65,10 @@ Las de [acciones del Administrador](RF-18-acciones-administrador.md#composición
 
 Secundario y no Primario: no toda asesoría termina en cotización. En 390 y 320 px el bloque baja con el lateral, tras el principal, y el botón va a ancho completo con `medida-control-tactil`; el folio no se parte. Sin JS: el `<noscript>` del detalle.
 
+## Ampliación RF-19: Meet en camino
+
+[RF-19](../../03-requerimientos/RF-19.md) CA-05 ([estado del calendario](RF-19-estado-calendario.md#meet-en-camino-ca-05)). Con `modalidad = virtual`, `estado = confirmada` y sin `enlace`, el bloque `LUGAR O ENLACE` del lateral (y ENLACE en D1) dice "El enlace de Meet llegará por correo en unos minutos." en lugar de POR CONFIRMAR, y no se pinta el aviso de menos de 48 h. "Registrar enlace" sigue igual, con la ayuda debajo: "¿No llega? Pega un enlace de Meet y lo usamos en lugar del automático." (un enlace pegado antes se respeta, CA-05). `pre_reservada` y presencial sin lugar siguen como arriba.
+
 ## Estados
 
 | Bloque | Situación | Forma y texto |

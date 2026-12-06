@@ -62,6 +62,10 @@ Sin lateral. Patrones: [tablas y tableros](../patrones/tablas-y-tableros.md). Ad
 
 Permisos: el profesional nunca ve el Selector ni asesorías ajenas (la API filtra; CA-16); no ve pagos ni montos.
 
+## Ampliación RF-19: Meet en camino
+
+[RF-19](../../03-requerimientos/RF-19.md) CA-05 ([estado del calendario](RF-19-estado-calendario.md#meet-en-camino-ca-05)). En la celda ASESORÍA, si la fila es `virtual`, `confirmada` y `encuentro_pendiente`, bajo "Virtual" va "El enlace de Meet llegará por correo en unos minutos." en `fuente-tamano-pequeno` y `color-texto-secundario` (también en la tarjeta de 390). Las demás filas no cambian. El detalle sigue [gestión](RF-15-gestion.md#ampliación-rf-19-meet-en-camino).
+
 ## Copy
 
 | Vista | Ruta e índice | Título | Descripción |
