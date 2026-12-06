@@ -45,8 +45,8 @@ Orden de implementación (fase 7, revisado por el usuario el 2026-11-16 y el 202
 | [RF-08](03-requerimientos/RF-08.md) | Administrar ficha de proyecto musical | `proyectos` | implementado |
 | [RF-09](03-requerimientos/RF-09.md) | Cargar y versionar entregables de audio | `entregables` | implementado |
 | [RF-10](03-requerimientos/RF-10.md) | Auditar audio y registrar observaciones técnicas | `entregables` | implementado |
-| [RF-11](03-requerimientos/RF-11.md) | Cobrar posproducción | `pagos` | borrador |
-| [RF-12](03-requerimientos/RF-12.md) | Descargar máster digital definitivo | `entregables` | borrador |
+| [RF-11](03-requerimientos/RF-11.md) | Cobrar posproducción | `pagos` | aprobado |
+| [RF-12](03-requerimientos/RF-12.md) | Descargar máster digital definitivo | `entregables` | aprobado |
 | [RF-13](03-requerimientos/RF-13.md) | Evaluar calidad y cierre de servicio | `proyectos` | borrador |
 | [RF-14](03-requerimientos/RF-14.md) | Generar reportes de operatividad y gestión | `reportes` | implementado (etapa A implementada el 2026-12-06; etapa B tras RF-09 a RF-13) |
 | [RF-15](03-requerimientos/RF-15.md) | Agendar asesoría artística | `asesorias` | implementado (2026-11-19) |
