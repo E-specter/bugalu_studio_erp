@@ -27,7 +27,8 @@ export class IslaEntregables extends IslaGestion {
   }
 
   iniciar() {
-    this.textosEstado = { 'no-autenticado': ['Tu sesión no es válida', 'Inicia sesión para ver los entregables.'] };
+    this.textosEstado = { 'no-autenticado': ['Tu sesión no es válida', 'Inicia sesión para ver los entregables.'], 'sin-permiso': ['No tienes acceso a los entregables de este proyecto'] };
+    this.noEncontrada = ['No encontramos los entregables de este proyecto'];
     this.mensajeError = (e) => (e.estado === 0 ? ['Sin conexión', 'Revisa tu red y vuelve a intentarlo.'] : e.estado === 503 ? ['Los entregables no responden', 'Inténtalo de nuevo en unos minutos.'] : ['Algo salió mal', 'Inténtalo de nuevo.']);
     this.abiertos = new Set();
     this.addEventListener('toggle', (e) => {
@@ -61,11 +62,20 @@ export class IslaEntregables extends IslaGestion {
     this.temas = await obtenerEntregables(this.idProyecto);
     this.mostrar('datos');
     this.pintar();
-    return null;
+    return 'Entregables cargados.';
   }
 
-  anunciar(texto) {
-    super.anunciar(texto ?? 'Entregables cargados.');
+  fallo(error) {
+    if (error.estado === 404) this.mostrar('no-encontrada');
+    else super.fallo(error);
+  }
+
+  // Tras repintar: el titulo de la base no existe aqui; el foco va a la ayuda (datos) o al aviso.
+  enfocar() {
+    const nodo = this.querySelector('[data-salida] [data-ayuda], [data-salida] .aviso');
+    if (!nodo) return;
+    nodo.tabIndex = -1;
+    nodo.focus();
   }
 
   async refrescar(conAviso = false) {
@@ -253,12 +263,15 @@ export class IslaEntregables extends IslaGestion {
     const error = tarjeta.querySelector('[data-error]');
     error.hidden = true;
     const original = boton.innerHTML;
+    const etiqueta = boton.getAttribute('aria-label');
     boton.disabled = true;
     boton.setAttribute('aria-busy', 'true');
+    boton.setAttribute('aria-label', `Preparando descarga… ${etiqueta.replace('Descargar WAV ', '')}`);
     boton.textContent = 'Preparando descarga…';
     try {
       const { url } = await urlOriginal(tarjeta.dataset.version);
-      Object.assign(document.createElement('a'), { href: url, download: '' }).click();
+      // La URL firmada lleva Content-Disposition: attachment: navegar a ella descarga sin salir de la ficha (sin blob: son hasta 2 GB).
+      location.assign(url);
     } catch (e) {
       if (e.estado === 401 || e.estado === 403) return this.sesion(e.estado);
       error.hidden = false;
@@ -267,6 +280,7 @@ export class IslaEntregables extends IslaGestion {
     boton.innerHTML = original;
     boton.disabled = false;
     boton.removeAttribute('aria-busy');
+    boton.setAttribute('aria-label', etiqueta);
     boton.focus();
   }
 
@@ -293,7 +307,7 @@ export class IslaEntregables extends IslaGestion {
   }
 
   sesion(estado) {
-    if (estado === 401) return this.sustituir('no-autenticado');
+    if (estado === 401) return (this.mostrar('no-autenticado'), this.enfocar());
     // 403 al subir: el rol cambió; la acción de subir desaparece.
     this.rol = 'cliente';
     this.cerrarSubida();

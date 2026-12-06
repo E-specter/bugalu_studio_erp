@@ -36,7 +36,7 @@ export function llenarAviso(aviso, titulo, texto) {
   if (texto) {
     parrafo.textContent = texto;
     parrafo.before(' ');
-  } else parrafo.remove();
+  } else parrafo?.remove();
 }
 
 // Aviso de resultado arriba del formulario. `enlaces`: [{texto, href}] (resumen de errores); `boton`: {texto, atributo} (Reintentar);

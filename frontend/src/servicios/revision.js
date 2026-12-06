@@ -244,6 +244,12 @@ export class IslaRevision extends IslaGestion {
     const estado = o.estado === 'borrador' ? ['Borrador', 'neutra'] : atendida ? ['Atendida', 'exito'] : ['Enviada', 'aviso'];
     nodo.dataset.obs = o.id;
     nodo.classList.add(atendida ? 'comentario-atendida' : `comentario-${o.estado}`);
+    if (o.estado === 'enviada') nodo.classList.remove('comentario-borrador'); // la pieza viene como borrador
+    if (this.cliente && o.estado === 'enviada' && o.ronda) {
+      const ronda = nodo.querySelector('[data-ronda]');
+      ronda.hidden = false;
+      ronda.textContent = `Ronda ${o.ronda}`;
+    }
     poner(nodo, '[data-autor]', nombreCliente(this.p.cliente));
     const palabras = (this.p.cliente?.nombre ?? '').trim().split(/\s+/).filter(Boolean);
     poner(nodo, '.avatar-iniciales', (palabras.length > 1 ? palabras[0][0] + palabras.at(-1)[0] : palabras[0]?.[0] ?? '').toUpperCase());

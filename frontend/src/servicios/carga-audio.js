@@ -182,7 +182,10 @@ export class CargaAudio {
       item.version = await confirmarSubida(item.subida.id);
       this.estado(item, 'hecha');
     } catch (e) {
-      if (e.estado === 409 && e.codigo === 'subida_confirmada') return this.estado(item, 'hecha');
+      if (e.estado === 409 && e.codigo === 'subida_confirmada') {
+        item.version = { nombre_archivo: item.subida.nombre_final }; // ya estaba confirmada: igual que un 201
+        return this.estado(item, 'hecha');
+      }
       this.falla(item, e, 'confirmar');
     }
   }
@@ -257,6 +260,7 @@ export class CargaAudio {
   }
 
   async confirmarYSeguir(item) {
+    this.detenida = false;
     await this.procesar(item);
     if (this.cancelado || this.detenida) return;
     await this.seguir();
@@ -293,11 +297,24 @@ export class CargaAudio {
     if (e.estado === 409 && c === 'estado_no_valido') this.dispatchEvent('estado-no-valido');
     if (e.estado === 404 && paso === 'reservar') this.dispatchEvent('tema-borrado');
     if (e.estado === 404 && paso === 'confirmar') return (this.estado(item, 'vencida'), this.detener());
+    if (e.estado === 422 && paso === 'reservar' && this.campos.tipo === 'multipista') return this.pistaInvalida(item);
     item.error = this.textoError(item, e, paso);
-    item.rechazo = e.estado === 422 && c === 'formato_no_admitido';
+    item.rechazo = e.estado === 413 || (e.estado === 422 && c === 'formato_no_admitido');
     item.incompleta = e.estado === 422 && c === 'subida_incompleta';
     this.estado(item, item.rechazo ? 'rechazado' : item.incompleta ? 'cortada' : 'error');
     this.detener();
+  }
+
+  // 422 al reservar una multipista: el nombre de la pista no pasa; vuelve a editarse bajo su campo, como en la validacion local.
+  pistaInvalida(item) {
+    removeEventListener('beforeunload', this.avisarAntes);
+    this.activa = false;
+    this.detenida = true; // la cola no sigue sola: el usuario corrige la pista y vuelve a enviar
+    Object.assign(item, { estado: 'lista', subida: null });
+    this.pintar();
+    this.dispatchEvent('cambio');
+    const campo = item.nodo.querySelector('[name="pista"]');
+    this.isla.closest('bugalu-entregables').validar([{ entrada: campo, mensaje: 'Escribe el nombre de la pista, hasta 60 caracteres.', texto: `Pista de ${item.archivo.name}` }]);
   }
 
   textoError(item, e, paso) {
