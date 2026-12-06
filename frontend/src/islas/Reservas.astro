@@ -78,7 +78,7 @@ const filtros = [
           <tr>
             <th scope="row"><span class="reservas-folio" data-folio></span><span class="gestion-motivo" data-servicio></span></th>
             <td data-etiqueta="Fecha"><span data-fecha></span><span class="gestion-motivo" data-horario></span></td>
-            <td data-etiqueta="Modalidad"><span data-modalidad></span><span data-por-confirmar hidden><EtiquetaTecnica texto="Por confirmar" variante="aviso" /></span></td>
+            <td data-etiqueta="Modalidad"><span data-modalidad></span><span data-por-confirmar hidden><EtiquetaTecnica texto="Por confirmar" variante="aviso" /></span><span class="gestion-motivo" data-meet-camino hidden></span></td>
             <td data-etiqueta="Estado"><EtiquetaTecnica texto="Estado" /><span class="gestion-motivo" data-motivo hidden></span><span class="gestion-motivo" data-plazo hidden></span></td>
             <td><Boton variante="secundario" href="#" data-accion>Ver asesoría<span class="visualmente-oculto" data-objeto></span></Boton></td>
           </tr>
@@ -216,9 +216,10 @@ const filtros = [
                 <div class="reservas-estado" data-boton="lugar" hidden>
                   <div data-lugar-falta hidden><Aviso variante="aviso" titulo=" " texto=" " /></div>
                   <dl class="gestion-datos">
-                    <div><dt data-lugar-dt>Lugar o enlace</dt><dd class="reservas-texto"><span data-lugar-valor></span><span data-lugar-pendiente hidden><EtiquetaTecnica texto="Por confirmar" variante="aviso" /></span></dd></div>
+                    <div><dt data-lugar-dt>Lugar o enlace</dt><dd class="reservas-texto"><span data-lugar-valor></span><span data-lugar-pendiente hidden><EtiquetaTecnica texto="Por confirmar" variante="aviso" /></span><span data-lugar-meet hidden></span></dd></div>
                   </dl>
                   <Boton variante="secundario" data-abrir="lugar">Registrar lugar</Boton>
+                  <p class="reservas-nota" data-lugar-ayuda-meet hidden>¿No llega? Pega un enlace de Meet y lo usamos en lugar del automático.</p>
                 </div>
                 <p class="reservas-nota" data-pide-admin hidden>¿No puedes darla? Pide al Administrador que la cancele por el estudio. El cliente podrá reprogramar contigo sin costo o pedir la devolución.</p>
                 <div data-panel="lugar" hidden>
@@ -613,6 +614,8 @@ const filtros = [
   const CUOTAS = { pendiente: ['Pendiente', 'aviso'], en_validacion: ['En validación', 'aviso'], pagada: ['Pagada', 'exito'], anulada: ['Anulada', 'neutra'] };
   // Panel de acción -> título (el folio se suma aparte, sin partirse).
   const TITULOS = { realizada: 'Marcar realizada · ', cancelar: 'Cancelar reserva ', inasistencia: 'Marcar inasistencia · ', excepcion: 'Tratar como nivel 1 · ', revertir: 'Revertir excepción · ', devolucion: 'Devolución íntegra · ', lugar: 'Lugar o enlace · ' };
+  // RF-19 CA-05: la API manda meet_en_camino solo si la sincronización con Google está activa.
+  const MEET_EN_CAMINO = 'El enlace de Meet llegará por correo en unos minutos.';
   const ENLACE_INVALIDO = 'Pega un enlace de Google Meet que empiece por https://meet.google.com/.';
   const ENLACE_MEET = /^https:\/\/meet\.google\.com\/[A-Za-z0-9/_?=&.%-]{1,200}$/;
   const AVISO_INVALIDO = 'El aviso no puede ser futuro ni anterior a cuando se hizo la reserva.';
@@ -861,7 +864,11 @@ const filtros = [
       if (ASES) {
         const ms = resto(r);
         oculto(raiz.querySelector('[data-plazo]'), ms !== null && ms > 0 ? `Paga antes del ${absoluta(r.vence_pago)} · ${faltan(ms)}` : null);
-        raiz.querySelector('[data-por-confirmar]').hidden = !(r.encuentro_pendiente && ['pre_reservada', 'confirmada'].includes(r.estado));
+        const enCamino = r.meet_en_camino === true && r.encuentro_pendiente;
+        raiz.querySelector('[data-por-confirmar]').hidden = enCamino || !(r.encuentro_pendiente && ['pre_reservada', 'confirmada'].includes(r.estado));
+        const meet = raiz.querySelector('[data-meet-camino]');
+        meet.hidden = !enCamino;
+        meet.textContent = enCamino ? MEET_EN_CAMINO : '';
         return;
       }
       const [texto, plazo] = pagoDe(r, resto(r));
@@ -1061,7 +1068,7 @@ const filtros = [
         const virtual = r.modalidad === 'virtual';
         const dato = virtual ? r.enlace : r.lugar;
         campo('modalidad', MODALIDADES[r.modalidad] ?? r.modalidad);
-        campo('encuentro', dato || (['pre_reservada', 'confirmada'].includes(r.estado) ? 'Por confirmar' : null));
+        campo('encuentro', dato || (r.meet_en_camino === true ? MEET_EN_CAMINO : ['pre_reservada', 'confirmada'].includes(r.estado) ? 'Por confirmar' : null));
         const etiquetaEncuentro = this.querySelector('[data-etiqueta-encuentro]');
         if (etiquetaEncuentro) etiquetaEncuentro.textContent = virtual ? 'Enlace' : 'Lugar';
         campo('condiciones', !prof && r.version_condiciones && `versión ${r.version_condiciones}`);
@@ -1282,7 +1289,7 @@ const filtros = [
       }
       if (r.estado === 'pre_reservada' && porValidar(r)) return ['pendiente', 'Pago en validación', 'Registraste tu pago. No caduca mientras el estudio lo revise; te avisaremos por correo.'];
       if (r.estado === 'pre_reservada' && ms > 0) return ['pendiente', `Paga antes del ${absoluta(r.vence_pago)}`, faltan(ms)];
-      if (r.estado === 'confirmada') return Date.parse(r.fin) < Date.now() ? ['neutro', 'Terminó', `${nombreProf(r.profesional)} confirmará tu asistencia y te enviaremos la constancia por correo.`] : ['correcto', 'Confirmada', `Te esperamos el ${diaMes(fechaDe(r.inicio))}, a las ${horaDe(r.inicio)}.`];
+      if (r.estado === 'confirmada') return Date.parse(r.fin) < Date.now() ? ['neutro', 'Terminó', `${nombreProf(r.profesional)} confirmará tu asistencia y te enviaremos la constancia por correo.`] : ['correcto', 'Confirmada', `Te esperamos el ${diaMes(fechaDe(r.inicio))}, a las ${horaDe(r.inicio)}.${r.meet_en_camino === true ? ` ${MEET_EN_CAMINO}` : ''}`];
       if (r.estado === 'realizada') return ['correcto', 'Realizada', r.constancia_disponible === false ? '' : 'Tu constancia de asistencia está lista.'];
       if (r.estado === 'no_asistio') return ['problema', 'No asistió', `No llegaste${t === null ? '' : ` en los primeros ${t} minutos`}. Lo pagado no se devuelve.${positivo(r.cancelacion?.credito) ? ` ${soles(r.cancelacion.credito)} pasaron a crédito, sin devolución.` : ''}`];
       return null;
@@ -1304,7 +1311,7 @@ const filtros = [
         a.className = a.className.replace(/boton-(primario|secundario)/, conPago || this.rol !== 'cliente' ? 'boton-secundario' : 'boton-primario'); // el primario del profesional es cerrar la asesoría
       }
       const vivo = ['pre_reservada', 'confirmada'].includes(r.estado) && !caducada(r);
-      nota.hidden = !(vivo && this.rol === 'cliente');
+      nota.hidden = !(vivo && this.rol === 'cliente') || (r.meet_en_camino === true && !dato); // la Barra ya dice que el enlace viene en camino
       if (nota.hidden) return;
       const quien = nombreProf(r.profesional);
       const que = virtual ? 'el enlace' : 'el lugar';
@@ -1592,10 +1599,15 @@ const filtros = [
       const dato = virtual ? r.enlace : r.lugar;
       this.querySelector('[data-lugar-dt]').textContent = virtual ? 'Enlace' : 'Lugar';
       this.querySelector('[data-lugar-valor]').textContent = dato ?? '';
-      this.querySelector('[data-lugar-pendiente]').hidden = Boolean(dato);
+      const enCamino = r.meet_en_camino === true && !dato;
+      this.querySelector('[data-lugar-pendiente]').hidden = Boolean(dato) || enCamino;
+      const meet = this.querySelector('[data-lugar-meet]');
+      meet.hidden = !enCamino;
+      meet.textContent = enCamino ? MEET_EN_CAMINO : '';
+      this.querySelector('[data-lugar-ayuda-meet]').hidden = !enCamino;
       this.querySelector('[data-abrir="lugar"]').textContent = `${dato ? 'Cambiar' : 'Registrar'} ${virtual ? 'enlace' : 'lugar'}`;
       const falta = this.querySelector('[data-lugar-falta]');
-      falta.hidden = !(gestiona && abierta && !dato && Date.parse(r.inicio) - ahora < 48 * 36e5);
+      falta.hidden = !(gestiona && abierta && !dato && !enCamino && Date.parse(r.inicio) - ahora < 48 * 36e5);
       if (!falta.hidden) llenarAviso(falta.querySelector('.aviso'), `Falta confirmar ${virtual ? 'el enlace' : 'el lugar'}`, 'El cliente lo espera antes de la cita.');
     }
 

@@ -4,6 +4,7 @@ import EncabezadoPantalla from '../../../componentes/EncabezadoPantalla.astro';
 import Boton from '../../../componentes/Boton.astro';
 import Calendario from '../../../islas/Calendario.astro';
 import Asignaciones from '../../../islas/Asignaciones.astro';
+import EstadoCalendario from '../../../islas/EstadoCalendario.astro';
 ---
 
 <LayoutApp titulo="Agenda de sala">
@@ -18,5 +19,7 @@ import Asignaciones from '../../../islas/Asignaciones.astro';
   </EncabezadoPantalla>
   <!-- RF-07: aviso de sesiones sin técnico (solo Administrador, solo con pendientes) sobre el panel AGENDA. -->
   <Asignaciones vista="aviso" />
+  <!-- RF-19: estado del calendario de Google (solo Administrador), con el ancla #calendario-google. -->
+  <EstadoCalendario />
   <Calendario modo="personal" />
 </LayoutApp>

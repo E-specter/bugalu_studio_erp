@@ -1,0 +1,172 @@
+---
+// <bugalu-estado-calendario>: estado de la sincronización con Google Calendar, solo Administrador. Spec RF-19-estado-calendario.
+import Aviso from '../componentes/Aviso.astro';
+import Boton from '../componentes/Boton.astro';
+import IndicadorEstado from '../componentes/IndicadorEstado.astro';
+---
+
+<!-- Nace oculto: sin JS no se pinta y el layout lo muestra solo al Administrador. -->
+<bugalu-estado-calendario class="estado-calendario" data-solo="administrador" hidden>
+  <section id="calendario-google" aria-labelledby="calendario-google-titulo">
+    <h2 id="calendario-google-titulo" class="visualmente-oculto" tabindex="-1">Calendario de Google</h2>
+    <div data-salida>
+      <IndicadorEstado variante="barra" tono="neutro" texto="CALENDARIO DE GOOGLE · CARGANDO…" aria-busy="true" />
+    </div>
+  </section>
+
+  <template data-estado="barra"><IndicadorEstado variante="barra" texto=" " dato=" " /></template>
+  <template data-estado="apagado">
+    <details class="estado-calendario-detalle">
+      <summary>Cómo activarlo</summary>
+      <p>Las reservas y asesorías funcionan igual: cada correo lleva su evento .ics y el enlace de Meet se registra a mano en cada asesoría virtual.</p>
+      <p>Para activarlo, quien administra el servidor sigue la guía <code>docs/06-operacion/calendario-google.md</code>. Los datos de acceso se guardan solo en el servidor; nunca se escriben aquí.</p>
+    </details>
+  </template>
+  <template data-estado="errores">
+    <Aviso variante="error" titulo=" " texto="Los reintentamos durante 24 horas sin éxito. Las reservas y asesorías siguen bien, pero esos eventos faltan o están desactualizados en el calendario del estudio. Si el error se repite, pide a quien administra el servidor que lo revise con la guía docs/06-operacion/calendario-google.md.">
+      <p class="aviso-texto" data-ultimo hidden></p>
+      <p class="aviso-texto" data-correcta></p>
+    </Aviso>
+  </template>
+  <template data-estado="desconectado">
+    <Aviso variante="error" titulo="El calendario de Google está desconectado" texto=" ">
+      <ol class="estado-calendario-pasos">
+        <li>Quien administra el servidor repite el paso 7 de la guía <code>docs/06-operacion/calendario-google.md</code> con la cuenta del estudio (unos 5 minutos).</li>
+        <li>Al correr la herramienta, le pasa <code>--calendario</code> con el valor de <code>GOOGLE_CALENDARIO_ID</code>, para no crear otro calendario.</li>
+        <li>Cambia <code>GOOGLE_CALENDARIO_TOKEN</code> en <code>backend/.env</code> por el token nuevo y reinicia el backend.</li>
+        <li>Recarga esta página: verás ENVIANDO y luego AL DÍA.</li>
+      </ol>
+      <p class="aviso-texto" data-ultimo hidden></p>
+    </Aviso>
+  </template>
+  <template data-estado="falla">
+    <Aviso variante="error" titulo=" " texto=" ">
+      <div class="estado-calendario-accion"><Boton variante="secundario" data-reintentar>Reintentar</Boton></div>
+    </Aviso>
+  </template>
+  <template data-estado="no-autenticado">
+    <Aviso variante="error" titulo="Tu sesión no es válida. Inicia sesión para continuar." accion={{ etiqueta: 'Ir al acceso interno', href: '/acceso/interno' }} />
+  </template>
+</bugalu-estado-calendario>
+
+<script>
+  // @ts-nocheck
+  import { obtenerPerfil } from '../servicios/api.js';
+  import { obtenerEstadoCalendario, estadoDe, relativa, absoluta } from '../servicios/calendario-estado.js';
+
+  const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+  class BugaluEstadoCalendario extends HTMLElement {
+    connectedCallback() {
+      this.cargar();
+    }
+
+    molde(nombre) {
+      return this.querySelector(`template[data-estado="${nombre}"]`).content.cloneNode(true);
+    }
+
+    // `piezas`: nodos nuevos del bloque; el estado no es una región viva, asi que el aviso pierde su role.
+    pintar(...piezas) {
+      piezas.forEach((p) => p.querySelectorAll?.('.aviso').forEach((a) => a.removeAttribute('role')));
+      this.querySelector('[data-salida]').replaceChildren(...piezas);
+    }
+
+    barra(tono, texto, dato) {
+      const nodo = this.molde('barra');
+      const barra = nodo.querySelector('.indicador');
+      barra.className = barra.className.replace(/indicador-(correcto|pendiente|problema|neutro)/, `indicador-${tono}`);
+      barra.querySelector('.indicador-texto').textContent = texto;
+      barra.querySelector('.indicador-dato').textContent = dato;
+      return nodo;
+    }
+
+    falla(titulo, reintentar = true) {
+      const nodo = this.molde('falla');
+      nodo.querySelector('.aviso-titulo').textContent = titulo;
+      nodo.querySelector('.aviso-texto').remove();
+      if (!reintentar) nodo.querySelector('.estado-calendario-accion').remove();
+      nodo.querySelector('[data-reintentar]')?.addEventListener('click', () => this.cargar(true));
+      this.pintar(nodo);
+    }
+
+    async cargar(reintento = false) {
+      this.querySelector('[data-salida]').replaceChildren(this.molde('barra'));
+      const espera = this.querySelector('.indicador');
+      espera.classList.replace('indicador-correcto', 'indicador-neutro');
+      espera.querySelector('.indicador-texto').textContent = 'CALENDARIO DE GOOGLE · CARGANDO…';
+      espera.querySelector('.indicador-dato').remove();
+      espera.setAttribute('aria-busy', 'true');
+      try {
+        if ((await obtenerPerfil()).rol !== 'administrador') return this.remove();
+        this.mostrar(await obtenerEstadoCalendario());
+      } catch (error) {
+        if (error.estado === 403) return this.remove(); // solo es del Administrador y la agenda sigue para el personal
+        if (error.estado === 401) this.pintar(this.molde('no-autenticado'));
+        else if (error.estado === 503) this.falla('No pudimos leer el estado del calendario. Inténtalo de nuevo en unos minutos.');
+        else if (error.estado === 0) this.falla('Sin conexión. Revisa tu red y vuelve a intentarlo.');
+        else this.falla('Algo salió mal al leer el estado del calendario.');
+      }
+      if (reintento) this.querySelector('h2').focus();
+    }
+
+    mostrar(e) {
+      const estado = estadoDe(e);
+      const sync = relativa(e.ultima_sincronizacion);
+      const dato = e.ultima_sincronizacion ? `Última sincronización ${sync}` : sync;
+      const conFecha = (nodo) => {
+        if (e.ultima_sincronizacion) nodo.querySelector('.indicador-dato').title = absoluta(e.ultima_sincronizacion);
+        return nodo;
+      };
+      const ultimo = (nodo) => {
+        const p = nodo.querySelector('[data-ultimo]');
+        if (!e.ultimo_error) return p.remove();
+        p.textContent = `Último error: «${e.ultimo_error}»`;
+        p.hidden = false;
+      };
+      if (estado === 'aldia') return this.pintar(conFecha(this.barra('correcto', 'CALENDARIO DE GOOGLE · AL DÍA', dato)));
+      if (estado === 'enviando') return this.pintar(conFecha(this.barra('pendiente', `CALENDARIO DE GOOGLE · ENVIANDO ${plural(e.pendientes, 'CAMBIO', 'CAMBIOS')}`, dato)));
+      if (estado === 'apagado') return this.pintar(this.barra('neutro', 'CALENDARIO DE GOOGLE · APAGADO', 'Sin configurar'), this.molde('apagado'));
+      const nodo = this.molde(estado);
+      if (estado === 'errores') {
+        nodo.querySelector('.aviso-titulo').textContent = e.en_error === 1 ? '1 cambio no llegó al calendario de Google' : `${e.en_error} cambios no llegaron al calendario de Google`;
+        nodo.querySelector('[data-correcta]').textContent = `Última sincronización correcta: ${e.ultima_sincronizacion ? sync : 'ninguna todavía'}`;
+      } else {
+        nodo.querySelector('.aviso-texto').textContent = `Google retiró el acceso de la plataforma. Reservas y asesorías siguen funcionando, pero sus eventos y enlaces de Meet esperan${e.pendientes > 0 ? `: ${plural(e.pendientes, 'cambio se enviará solo', 'cambios se enviarán solos')} al volver a autorizar.` : '.'}`;
+      }
+      ultimo(nodo);
+      this.pintar(nodo);
+    }
+  }
+
+  if (!customElements.get('bugalu-estado-calendario')) customElements.define('bugalu-estado-calendario', BugaluEstadoCalendario);
+</script>
+
+<style>
+  .estado-calendario:not([hidden]) {
+    display: block;
+    margin-block-end: var(--espacio-4);
+  }
+  .estado-calendario code {
+    overflow-wrap: anywhere;
+  }
+  .estado-calendario-pasos {
+    margin: 0;
+    padding-inline-start: var(--espacio-5);
+    color: var(--color-texto-cuerpo);
+  }
+  .estado-calendario-detalle {
+    margin-block-start: var(--espacio-2);
+    color: var(--color-texto-cuerpo);
+  }
+  .estado-calendario-detalle summary {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--medida-control-tactil);
+    color: var(--color-texto-principal);
+    font-weight: var(--fuente-peso-medio);
+    cursor: pointer;
+  }
+  .estado-calendario-accion {
+    margin-block-start: var(--espacio-2);
+  }
+</style>

@@ -59,7 +59,7 @@ const principal = { codigo: 'E3', titulo: 'Asesorías' };
   </template>
   <template data-fila>
     <tr>
-      <th scope="row"><span class="agenda-folio" data-folio></span><span class="gestion-motivo" data-modalidad></span></th>
+      <th scope="row"><span class="agenda-folio" data-folio></span><span class="gestion-motivo" data-modalidad></span><span class="gestion-motivo" data-meet-camino hidden>El enlace de Meet llegará por correo en unos minutos.</span></th>
       <td data-etiqueta="Fecha"><span data-fecha></span><span class="gestion-motivo" data-horario></span></td>
       <td data-etiqueta="Cliente" data-cliente></td>
       <td data-etiqueta="Profesional" data-profesional></td>
@@ -254,6 +254,7 @@ const principal = { codigo: 'E3', titulo: 'Asesorías' };
         const fila = molde.content.cloneNode(true).firstElementChild;
         fila.querySelector('[data-folio]').textContent = a.folio;
         fila.querySelector('[data-modalidad]').textContent = MODALIDADES[a.modalidad] ?? a.modalidad ?? '';
+        fila.querySelector('[data-meet-camino]').hidden = a.meet_en_camino !== true;
         fila.querySelector('[data-fecha]').textContent = diaMesAnio(fechaDe(a.inicio));
         fila.querySelector('[data-horario]').textContent = `${horaDe(a.inicio)}–${horaDe(a.fin)}`;
         fila.querySelector('[data-cliente]').textContent = persona(a.cliente);
