@@ -182,6 +182,7 @@ const principal = vista === 'semana' ? { codigo: 'F1', titulo: 'Publicadas' } : 
               <Campo tipo="number" nombre="tope_horas_sesiones_perdidas" etiqueta="Tope por sesiones perdidas (horas de sala)" ayuda="Máximo de horas de reservas canceladas que se cobran por un daño intencional o un incumplimiento grave." obligatorio min="1" max="200" step="1" inputmode="numeric" />
             </div>
           </Panel>
+          <div id="P5">
           <Panel codigo="P5" titulo="Precios de posproducción" ayuda="Solo sugieren: se precargan al encargar y al cobrar rondas extra, y los cambias en cada cobro. Cambiarlos no toca lo ya cobrado.">
             <div class="gestion-formulario">
               <Campo tipo="number" nombre="precio_sugerido_mezcla" etiqueta="Precio sugerido de mezcla (S/)" obligatorio min="1" max="99999" step="1" inputmode="numeric" />
@@ -189,6 +190,7 @@ const principal = vista === 'semana' ? { codigo: 'F1', titulo: 'Publicadas' } : 
               <Campo tipo="number" nombre="precio_ronda_extra" etiqueta="Precio por ronda extra (S/)" obligatorio min="1" max="99999" step="1" inputmode="numeric" />
             </div>
           </Panel>
+          </div>
         </div>
         <div><Boton tipo="submit" data-envio>Guardar parámetros</Boton><p class="gestion-ayuda">{ayudaCambio}</p></div>
       </form>
@@ -653,7 +655,7 @@ const errorLimite = (nombre) => {
       const datos = await obtenerParametros();
       this.mostrar('datos');
       this.llenarParametros(datos);
-      return 'Parámetros de reserva';
+      return 'Parámetros';
     }
 
     llenarParametros(datos) {

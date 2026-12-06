@@ -53,6 +53,7 @@ export const metodosFicha = {
       'proyecto-aceptado': ['Proyecto aceptado: ya está activo con las fases de la plantilla', `Avisamos a ${cliente} por correo.`],
       'proyecto-rechazado': ['Propuesta rechazada', `Enviamos el motivo a ${cliente} por correo.`],
       'pago-registrado': ['Pago registrado. Queda pendiente de validación', 'Te avisaremos por correo cuando el estudio lo revise.'],
+      'pagado-con-credito': ['Pagaste la cuota con tu crédito.'],
       'datos-guardados': ['Cambios guardados.'],
       'fases-guardadas': ['Cambios guardados.'],
       'temas-guardados': ['Cambios guardados.'],

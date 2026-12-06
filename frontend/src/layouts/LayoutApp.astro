@@ -30,6 +30,7 @@ const destinos = [
   { etiqueta: 'Accesos', href: '/app/solicitudes/', icono: 'user-plus' as const, solo: 'administrador' },
   { etiqueta: 'Usuarios', href: '/app/usuarios/', icono: 'users' as const, solo: 'administrador' },
   { etiqueta: 'Franjas', href: '/app/franjas/', icono: 'calendar-cog' as const, solo: 'administrador' },
+  { etiqueta: 'Parámetros', href: '/app/franjas/parametros', icono: 'sliders-horizontal' as const, solo: 'administrador' }, // RF-11 (d): precios sugeridos y reglas de reserva
   { etiqueta: 'Asesorías', href: '/app/asesorias/', icono: 'messages-square' as const, solo: 'administrador' },
   { etiqueta: 'Tarifas', href: '/app/tarifas/', icono: 'tag' as const, solo: 'administrador' },
   { etiqueta: 'Cambios', href: '/app/cambios/', icono: 'history' as const, solo: 'administrador' },
@@ -56,7 +57,7 @@ const actual = destinos.map((d) => d.href).filter((href) => href === Astro.url.p
     </CabeceraApp>
 
     <!-- < punto-quiebre-escritorio: fija bajo la fila 1 de la cabecera (estructura-app, "Lo fijo") -->
-    <div class="app-nav-tactil"><NavegacionTactil destinos={destinos.slice(0, -8)} {actual} /></div>
+    <div class="app-nav-tactil"><NavegacionTactil destinos={destinos.slice(0, -9)} {actual} /></div>
 
     <!-- >= punto-quiebre-escritorio -->
     <div class="app-nav-lateral"><NavegacionLateral {destinos} {actual} neutro /></div>

@@ -237,8 +237,9 @@ export class IslaPosproduccion extends IslaGestion {
     }
     tabla.querySelector('tbody').append(...temas.map((t) => {
       const cabecera = Object.assign(document.createElement('th'), { scope: 'row', textContent: t.nombre });
-      const mezcla = celda('Mezcla', t.mezcla ? soles(t.mezcla) : '—');
-      const master = celda('Máster', t.master ? soles(t.master) : '—');
+      const importe = (m) => (m == null ? '—' : Number(m) === 0 ? 'Cortesía' : soles(m));
+      const mezcla = celda('Mezcla', importe(t.mezcla));
+      const master = celda('Máster', importe(t.master));
       mezcla.className = master.className = 'tabla-num';
       return filaDe(cabecera, mezcla, master);
     }));
@@ -331,9 +332,23 @@ export class IslaPosproduccion extends IslaGestion {
   cambio(entrada) {
     if (entrada.matches('[data-pos-casilla]')) {
       const campo = this.querySelector(`#${entrada.getAttribute('aria-controls')}`);
-      if (campo) campo.disabled = !entrada.checked;
-    } else if (entrada.matches('[name="tipo"]')) this.opcionesCantidad();
+      const cortesia = this.querySelector(`[data-pos-cortesia][aria-controls="${campo?.id}"]`);
+      if (campo) campo.disabled = !entrada.checked || cortesia.checked;
+      if (cortesia) cortesia.disabled = !entrada.checked;
+    } else if (entrada.matches('[data-pos-cortesia]')) this.cortesia(entrada);
+    else if (entrada.matches('[name="tipo"]')) this.opcionesCantidad();
     this.sumar();
+  }
+
+  // Cortesia: el monto queda en 0,00 y deshabilitado; al desmarcar vuelve lo que habia.
+  cortesia(casilla) {
+    const campo = this.querySelector(`#${casilla.getAttribute('aria-controls')}`);
+    if (casilla.checked) {
+      campo.dataset.previo = campo.value;
+      campo.value = '0.00';
+    } else if (campo.dataset.previo !== undefined) campo.value = campo.dataset.previo;
+    campo.disabled = casilla.checked;
+    quitarError(campo);
   }
 
   // Abre un panel de accion en el lugar del boton; el foco va a su titulo.
@@ -401,10 +416,17 @@ export class IslaPosproduccion extends IslaGestion {
     }
     if (!this.sugeridos) nodo.querySelector('[data-aviso-precios]').append(this.aviso('informacion', 'No pudimos cargar los precios sugeridos. Escribe los montos.'));
     this.temas.forEach((tema, i) => temas.append(this.filaTema(tema, i)));
+    nodo.querySelector('[data-aviso-precios]').after(this.enlacePrecios());
     nodo.querySelector('[name="nota"]').value = this.borrador?.nota ?? '';
     // El resumen se calcula con el panel ya en el DOM.
     queueMicrotask(() => this.sumar());
     return nodo;
+  }
+
+  enlacePrecios() {
+    const enlace = this.pieza('enlace-sec');
+    Object.assign(enlace, { href: '/app/franjas/parametros#P5', textContent: 'Cambiar precios sugeridos' });
+    return enlace;
   }
 
   aviso(variante, titulo, texto) {
@@ -434,8 +456,21 @@ export class IslaPosproduccion extends IslaGestion {
       monto.querySelector('label').textContent = `Monto de ${TIPOS_MINUS[tipo]} (S/)`;
       entrada.value = previo?.[tipo]?.monto ?? mostrarMontoCampo(this.sugeridos?.[tipo]);
       entrada.disabled = !casilla.checked;
+      const cortesia = this.pieza('casilla');
+      const marca = cortesia.querySelector('input');
+      delete marca.dataset.posCasilla;
+      Object.assign(marca.dataset, { posCortesia: '' });
+      marca.setAttribute('aria-controls', entrada.id);
+      cortesia.querySelector('.casilla-etiqueta').textContent = 'Cortesía, sin cobro';
+      marca.disabled = !casilla.checked;
+      if (previo?.[tipo]?.cortesia) {
+        marca.checked = true;
+        entrada.dataset.previo = previo[tipo].monto;
+        entrada.value = '0.00';
+        entrada.disabled = true;
+      }
       const celdaTipo = el('div', 'pos-celda');
-      celdaTipo.append(caja, monto);
+      celdaTipo.append(caja, monto, cortesia);
       grupo.append(celdaTipo);
     }
     return grupo;
@@ -453,9 +488,10 @@ export class IslaPosproduccion extends IslaGestion {
       grupo.querySelectorAll('[data-pos-casilla]').forEach((casilla) => {
         const entrada = this.querySelector(`#${casilla.getAttribute('aria-controls')}`);
         quitarError(entrada);
-        filas[idTema][casilla.dataset.tipo] = { marcada: casilla.checked, monto: entrada.value };
+        const cortesia = this.querySelector(`[data-pos-cortesia][aria-controls="${entrada.id}"]`).checked;
+        filas[idTema][casilla.dataset.tipo] = { marcada: casilla.checked, monto: cortesia ? entrada.dataset.previo : entrada.value, cortesia };
         if (!casilla.checked) return;
-        const monto = importeValido(entrada.value);
+        const monto = cortesia ? '0.00' : importeValido(entrada.value);
         if (monto === null) errores.push({ entrada, mensaje: ERROR_MONTO, texto: `Monto de ${TIPOS_MINUS[casilla.dataset.tipo]} de ${nombre}` });
         else lineas.push({ id_tema: idTema, tema: nombre, tipo: casilla.dataset.tipo, monto });
       });
@@ -472,6 +508,7 @@ export class IslaPosproduccion extends IslaGestion {
       limpiarAvisos(this);
       return enfocarAviso(mostrarAviso(this, 'error', 'Marca al menos una mezcla o un máster.'));
     }
+    if (lineas.some((l) => Number(l.monto) === 0) && !nota.value.trim()) errores.push({ entrada: nota, mensaje: 'Explica la cortesía en la nota.', texto: 'Nota' });
     if (!this.validar(errores)) return;
     this.borrador = { filas, lineas, nota: nota.value.trim() };
     this.accion = 'revisar';
@@ -491,7 +528,7 @@ export class IslaPosproduccion extends IslaGestion {
     const tabla = nodo.querySelector('tbody');
     tabla.append(...lineas.map((l) => {
       const cabecera = Object.assign(document.createElement('th'), { scope: 'row', textContent: l.tema });
-      const monto = celda('Monto', soles(l.monto));
+      const monto = celda('Monto', Number(l.monto) === 0 ? 'Cortesía' : soles(l.monto));
       monto.className = 'tabla-num';
       return filaDe(cabecera, celda('Tipo', TIPOS[l.tipo]), monto);
     }));
@@ -504,10 +541,12 @@ export class IslaPosproduccion extends IslaGestion {
       if (igv) f.className = 'tabla-igv';
       return f;
     }));
+    const sinCobro = centimos(suma) === 0;
+    nodo.querySelector('[data-igv]').hidden = sinCobro;
     nodo.querySelector('[data-igv]').textContent = !imp ? 'El desglose de IGV se calcula al encargar.'
       : imp.incluido ? `Incluye IGV (${porcentaje(imp.porcentaje)}). El desglose se guarda al encargar y no cambia aunque cambie el IGV.`
       : `Más IGV (${porcentaje(imp.porcentaje)}): el total con IGV se calcula al encargar y no cambia aunque cambie el IGV.`;
-    nodo.querySelector('[data-cuotas]').textContent = `Se cobra en dos cuotas: 50 % ahora y 50 % cuando ${this.nombreCliente} apruebe el último máster. Las dos se pueden pagar desde hoy. Avisamos a ${this.nombreCliente} por correo.`;
+    nodo.querySelector('[data-cuotas]').textContent = sinCobro ? 'Sin cobro: no se crean cuotas.' : `Se cobra en dos cuotas: 50 % ahora y 50 % cuando ${this.nombreCliente} apruebe el último máster. Las dos se pueden pagar desde hoy. Avisamos a ${this.nombreCliente} por correo.`;
     return nodo;
   }
 
@@ -523,6 +562,7 @@ export class IslaPosproduccion extends IslaGestion {
       if (e.estado === 409 && e.codigo === 'con_cotizacion') return this.recargarCon('Este proyecto nació de una cotización y se cobra con su plan de cuotas. No necesita encargo.');
       if (e.estado === 422) {
         this.corregir();
+        if (e.codigo === 'nota_requerida') return this.validar([{ entrada: this.querySelector('[name="nota"]'), mensaje: 'Explica la cortesía en la nota.', texto: 'Nota' }]) || true;
         enfocarAviso(mostrarAviso(this, 'error', 'Revisa los montos', 'El servidor no aceptó el encargo. Corrígelo y vuelve a revisarlo.'));
         return true;
       }
@@ -538,13 +578,21 @@ export class IslaPosproduccion extends IslaGestion {
       let total = 0;
       let n = 0;
       this.querySelectorAll('[data-pos-casilla]:checked').forEach((c) => {
-        const v = importeValido(this.querySelector(`#${c.getAttribute('aria-controls')}`).value);
+        const v = this.querySelector(`[data-pos-cortesia][aria-controls="${c.getAttribute('aria-controls')}"]`).checked ? '0.00' : importeValido(this.querySelector(`#${c.getAttribute('aria-controls')}`).value);
         if (v !== null) {
           total += centimos(v);
           n += 1;
         }
       });
       salida.textContent = `Suma de los temas: ${soles(decimal(total))} · ${plural(n, 'línea', 'líneas')}`;
+      // Con alguna cortesia la nota es obligatoria.
+      const nota = this.querySelector('[name="nota"]');
+      const exige = this.querySelector('[data-pos-cortesia]:checked:not(:disabled)') !== null;
+      nota.required = exige;
+      const etiqueta = nota.closest('.campo');
+      etiqueta.querySelector('.campo-etiqueta').childNodes[1]?.remove();
+      if (exige) etiqueta.querySelector('.campo-etiqueta').append(Object.assign(document.createElement('span'), { textContent: ' (obligatorio)' }));
+      etiqueta.querySelector('.campo-ayuda').textContent = `${exige ? 'Explica la cortesía.' : 'Opcional.'} Hasta 300 caracteres.`;
     } else {
       const precio = importeValido(this.querySelector('[name="precio"]').value);
       const cantidad = Number(this.querySelector('[name="cantidad"]').value) || 0;

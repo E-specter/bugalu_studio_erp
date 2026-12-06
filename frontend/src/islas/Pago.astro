@@ -280,7 +280,7 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
       let r, instrucciones;
       try {
         // Los creditos son un extra: sin ellos la pantalla sigue igual.
-        [r, instrucciones, this.creditos] = await Promise.all([this.leer(id), obtenerInstrucciones(), this.proyecto ? [] : listarCreditos().then((l) => (Array.isArray(l) ? l : []), () => [])]);
+        [r, instrucciones, this.creditos] = await Promise.all([this.leer(id), obtenerInstrucciones(), listarCreditos().then((l) => (Array.isArray(l) ? l : []), () => [])]);
       } catch (error) {
         if (error.estado !== 404) throw error;
         return this.mostrar('no-encontrada');
