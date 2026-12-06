@@ -17,8 +17,8 @@ export const marcarRealizada = (idDevolucion, nota) => pedir(`/api/v1/devolucion
 
 export const TIPOS_CREDITO = { nivel_1: 'Cancelación (nivel 1)', nivel_2: 'Cancelación (nivel 2)', reprogramacion: 'Diferencia al reprogramar', excepcion: 'Caso excepcional', cambio_tecnico: 'Cambio de técnico', equipo: 'Alquiler de equipo', cotizacion: 'Cotización caducada', sobrepago: 'Pago de más' };
 // Pantalla del origen del crédito: {id_reserva, folio, tipo: 'sala'|'asesoria'} o {id_cotizacion, folio, tipo: 'cotizacion'}.
-const DESTINOS = { sala: '/app/reservas/detalle', asesoria: '/app/asesorias/detalle', cotizacion: '/app/cotizaciones/detalle' };
-export const enlaceOrigen = (o) => `${DESTINOS[o.tipo]}?id=${encodeURIComponent(o.id_cotizacion ?? o.id_reserva)}`;
+const DESTINOS = { sala: '/app/reservas/detalle', asesoria: '/app/asesorias/detalle', cotizacion: '/app/cotizaciones/detalle', proyecto: '/app/proyectos/detalle' };
+export const enlaceOrigen = (o) => `${DESTINOS[o.tipo]}?id=${encodeURIComponent(o.id_cotizacion ?? o.id_reserva ?? o.id_proyecto)}`;
 const DIA = 864e5;
 const centimos = (monto) => Math.round(Number(monto) * 100);
 

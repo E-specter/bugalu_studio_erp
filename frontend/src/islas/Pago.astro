@@ -378,7 +378,9 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
       const ms = limite ? Date.parse(limite) - Date.now() : 0;
       if (ms > 0) campo('vence', `${absoluta(limite)} · ${faltan(ms)}`);
       else this.querySelector('[data-fila="vence"]').remove();
-      this.querySelector('[data-no-exigible]').hidden = !(this.proyecto && c.exigible === false);
+      // Si no aplica se quita (no solo se oculta): un `.aviso` oculto dentro de [data-salida] confunde a quien busca el aviso de la pantalla.
+      if (this.proyecto && c.exigible === false) this.querySelector('[data-no-exigible]').hidden = false;
+      else this.querySelector('[data-no-exigible]').remove();
       const rechazo = ultimoRechazo(c);
       if (rechazo?.motivo_rechazo && rechazo.registrado_en) {
         const caja = this.querySelector('[data-rechazo]');
@@ -431,7 +433,7 @@ const AYUDA_MONTO = 'El que pagaste de verdad, con céntimos (225,00).';
 
     // Credito aplicado: si cubrio la cuota se va al detalle (la reserva ya esta confirmada si era el adelanto); si no, se recarga con lo que falta.
     async tras(r, importe) {
-      const c = (r.cuotas ?? []).find((x) => x.id === this.cuota.id);
+      const c = r.cuotas ? r.cuotas.find((x) => x.id === this.cuota.id) : r; // reserva: {cuotas}; proyecto: la Cuota misma
       if (!c || c.estado === 'pagada' || centimos(c.pagado) >= centimos(c.monto)) {
         const confirma = this.reserva.estado === 'pre_reservada' && r.estado === 'confirmada';
         return location.assign(`${this.urlReserva()}&aviso=${confirma && !this.asesoria ? 'pagado-con-credito-confirmada' : 'pagado-con-credito'}`);
