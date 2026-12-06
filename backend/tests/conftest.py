@@ -62,6 +62,11 @@ def _entorno_aislado(
     """Las pruebas unitarias no dependen de backend/.env: el entorno gana a ese archivo."""
     monkeypatch.setenv("INTERVALO_ENVIO_CORREOS", "0")  # sin tarea periodica en las pruebas
     monkeypatch.setenv("INTERVALO_LIMPIEZA_ADJUNTOS", "0")
+    # RF-19 CA-02: ninguna prueba llama a Google, aunque backend/.env ya tenga el token real.
+    for variable in ("CLIENTE_ID", "SECRETO", "TOKEN", "ID"):
+        monkeypatch.setenv(f"GOOGLE_CALENDARIO_{variable}", "")
+    monkeypatch.setenv("INTERVALO_SINCRONIZACION_CALENDARIO", "0")
+    monkeypatch.setenv("INTERVALO_COMPROBACION_CALENDARIO", "0")
     if request.node.get_closest_marker("integracion") is None:
         monkeypatch.setenv("URL_BASE_DATOS", "postgresql://u:p@127.0.0.1:1/db")
         monkeypatch.setenv("URL_SUPABASE", "http://127.0.0.1:45621")

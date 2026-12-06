@@ -52,7 +52,16 @@ def tipos_mime(parte: Message) -> Any:
 
 
 def test_todos_los_tipos_de_aviso_estan_cubiertos() -> None:
-    assert set(DATOS_AVISOS) == set(AVISOS)
+    # RF-19: `calendario_desconectado` va fuera de AVISOS a proposito (plantilla.py, `_CALENDARIO`).
+    assert set(DATOS_AVISOS) == set(AVISOS) | {"calendario_desconectado"}
+
+
+def test_calendario_desconectado_es_aviso_de_administrador_con_enlace_al_estado() -> None:
+    msg, correo = mensaje("calendario_desconectado")
+    destino = f"{URL}/app/agenda#calendario-google"
+    assert destino in correo.cuerpo and destino in correo.html
+    assert "// CALENDARIO" in correo.cuerpo
+    assert not any(p.get_content_type() == "text/calendar" for p in msg.walk())
 
 
 @pytest.mark.parametrize("tipo", sorted(set(DATOS_AVISOS) - TIPOS_CON_EVENTO))

@@ -220,4 +220,5 @@ DATOS_AVISOS: dict[str, dict[str, Any]] = {
         "id": "h-1", "numero": "000000042-2026", "tipo": None,
         "vence_respuesta": "2027-04-01T04:59:59+00:00", "dias": 3,
     }]},
+    "calendario_desconectado": {},  # RF-19: la base lo encola sin datos (`calendario_desconectar`)
 }  # fmt: skip
