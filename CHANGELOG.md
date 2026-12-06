@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06
+
+- **RF-14 etapa A, reportes de gestión (implementado; auditoría aprobada tras 3 rondas):** `/app/reportes` para el Administrador con ocupación de salas, ingresos, cancelaciones y asistencia, y personal y asesorías, por mes y frente al mes anterior (el mes en curso, contra el mismo tramo de días), con totales, porcentajes con un decimal (mitad alejándose de cero) y descarga CSV por reporte. Agregación en SQL (`reporte_*`, `security definer`, solo administrador); con 5000 reservas cada reporte responde en menos de 0,3 s. CSV seguro movido a `compartido`. Migraciones `20270109100000` y `20270109110000`. Límite aceptado: el saldo de créditos de meses pasados se reconstruye y cambia si una aplicación se revierte después del cierre. Backend a221a6a, 3f32284; frontend 22b3b31, 5366090; pruebas d8fd8a1, e79dc68, 428706d.
+
+- **RF-19, operación:** paso a paso para autorizar la cuenta del estudio en `docs/06-operacion/autorizar-calendario-google.md`; la parte B espera a que Google verifique la cuenta.
+
 ## 2026-12-05
 
 - **RF-19 Calendario de Google y Meet (implementado; auditoría aprobada en ronda 3, `7ae5ddf`):** las reservas y asesorías confirmadas se sincronizan por reconciliación con un calendario aparte «Bugalú · Plataforma» de la cuenta del estudio (OAuth propio, `calendar.app.created`, invitados sin correo de Google, `iCalUID` igual al UID del `.ics`); las asesorías virtuales generan su Meet y el enlace llega por correo; reprogramar actualiza y cancelar borra; nunca bloquea la confirmación; estado y alerta de acceso revocado para el Administrador en `/app/agenda`. Herramienta `autorizar_calendario`. Sin las variables `GOOGLE_CALENDARIO_*`, todo sigue como antes. Migraciones `20270108100000` a `20270108120000`. Backend a49cac1, 79f270c; frontend bcb6e52, 7ae5ddf; pruebas 10c0f17, 24fbfbb. Pendiente: prueba contra Google real tras la autorización de la cuenta.
