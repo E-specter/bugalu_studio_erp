@@ -57,7 +57,7 @@ WantedBy=multi-user.target
 `sudo systemctl daemon-reload && sudo systemctl enable --now bugalu-api`; registro: `journalctl -u bugalu-api -f`.
 
 - Es la orden de `playwright.real.config.js` sin recarga. El puerto 8080 evita el 8000 del gateway de Supabase.
-- Un solo proceso (sin `--workers`): la tarea de correos corre en cada proceso. La bandeja usa `skip locked` y no duplicaría envíos, pero uno basta.
+- **Un solo proceso, obligatorio** (sin `--workers` y sin una segunda copia del servicio; decisión del usuario, 2026-12-06): las tareas de fondo (correos, calendario, copias de escucha de RF-09, limpieza de subidas) corren en cada proceso. La bandeja usa `skip locked`, pero una copia de escucha que tarde más que su arriendo (30 min) se generaría dos veces con dos procesos.
 - `--forwarded-allow-ips 127.0.0.1`: uvicorn toma la IP del visitante de `X-Forwarded-For` **solo** si la petición llega de Caddy (127.0.0.1). Sin esto, el límite de 5 hojas por hora por IP del Libro de Reclamaciones valdría para todo el estudio. Nunca pongas `*`: cualquiera elegiría su IP con una cabecera.
 
 **Servicio en Windows,** con [NSSM](https://nssm.cc) en una consola de administrador:
