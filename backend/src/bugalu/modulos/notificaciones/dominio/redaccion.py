@@ -21,6 +21,7 @@ from bugalu.modulos.notificaciones.dominio.redaccion_rf15 import (
 )
 from bugalu.modulos.notificaciones.dominio.redaccion_rf16 import REDACTORES_RF16
 from bugalu.modulos.notificaciones.dominio.redaccion_rf18 import REDACTORES_RF18
+from bugalu.modulos.notificaciones.dominio.redaccion_rf19 import REDACTORES_RF19
 
 Instrucciones = Sequence[tuple[str, str]]  # (metodo, texto) de los metodos activos
 _HITOS = {
@@ -238,6 +239,8 @@ def redactar(
         return REDACTORES_RF15[tipo](datos)
     if tipo in REDACTORES_RF18:
         return REDACTORES_RF18[tipo](datos)
+    if tipo in REDACTORES_RF19:
+        return REDACTORES_RF19[tipo](datos)
     if tipo in REDACTORES_RF16:
         return REDACTORES_RF16[tipo](datos)
     if tipo not in _REDACTORES:

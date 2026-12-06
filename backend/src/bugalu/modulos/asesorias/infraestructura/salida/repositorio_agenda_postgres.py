@@ -7,6 +7,7 @@ from uuid import UUID
 from psycopg import AsyncConnection, errors
 from psycopg.types.json import Jsonb
 
+from bugalu.compartido.configuracion import obtener_configuracion
 from bugalu.compartido.errores import (
     AntesDelInicio,
     ConstanciaNoDisponible,
@@ -247,6 +248,9 @@ class RepositorioAgendaPostgres:
         nombres = await self._reservas.nombres_de_clientes(
             list({i for f in con_dinero for i in (f[24], f[26]) if i})
         )
+        calendario_activo = obtener_configuracion().calendario_configurado and bool(
+            (await self._filas("select public.calendario_activo()"))[0][0]
+        )
         resultado = []
         for f in filas:
             notas = None
@@ -290,6 +294,7 @@ class RepositorioAgendaPostgres:
                     reprogramaciones=tuple(reprogramaciones.get(f[0], [])) if detalle else (),
                     eleccion_estudio=f[16] if detalle else None,
                     devolucion=devoluciones.get(f[0]) if detalle else None,
+                    calendario_activo=calendario_activo,
                 )
             )
         return resultado

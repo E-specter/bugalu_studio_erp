@@ -144,6 +144,8 @@ def _aviso_de(tipo: str, datos: dict[str, Any]) -> Aviso:
     """Quien reclama puede no tener cuenta: la copia y la respuesta lo mandan a WhatsApp."""
     if tipo in _SIN_CUENTA_SI_FALTA and not datos.get("con_cuenta"):
         return _SIN_CUENTA
+    if tipo == "calendario_desconectado":
+        return _CALENDARIO
     if tipo == "proyecto_asignado" and datos.get("quitado"):
         return _PROYECTOS_DEL_INGENIERO
     if tipo in ("pago_aprobado", "pago_rechazado") and datos.get("id_cotizacion"):
@@ -165,6 +167,8 @@ def _aviso_de(tipo: str, datos: dict[str, Any]) -> Aviso:
 
 
 _GENERICO = _aviso("AVISO", "Ir a la plataforma", "/app")
+# RF-19: el estado del calendario vive en la agenda del Administrador. Fuera de AVISOS a proposito.
+_CALENDARIO = _aviso("CALENDARIO", "Ver el estado", "/app/agenda#calendario-google", True)
 
 
 @dataclass(frozen=True)

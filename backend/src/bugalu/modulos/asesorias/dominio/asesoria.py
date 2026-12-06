@@ -81,6 +81,17 @@ class Asesoria:
     reprogramaciones: tuple[Reprogramacion | CambioDeHorario, ...] = ()
     eleccion_estudio: str | None = None
     devolucion: Devolucion | None = None
+    calendario_activo: bool = False  # RF-19: sincronizacion configurada y no pausada
+
+    @property
+    def meet_en_camino(self) -> bool:
+        """Virtual confirmada sin enlace: Google lo genera y llega por correo (RF-19 CA-05)."""
+        return (
+            self.calendario_activo
+            and self.modalidad == "virtual"
+            and self.estado == "confirmada"
+            and not self.enlace
+        )
 
     @property
     def duracion(self) -> int:

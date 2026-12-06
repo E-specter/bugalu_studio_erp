@@ -41,6 +41,27 @@ class Configuracion(BaseSettings):
     # Segundos entre limpiezas de adjuntos huerfanos del Libro de Reclamaciones; 0 la desactiva.
     intervalo_limpieza_adjuntos: int = 3600
 
+    # Calendario de Google (RF-19): con las cuatro variables la sincronizacion se enciende; si falta
+    # cualquiera, esta apagada (CA-02). El token jamas va a registros ni a la base.
+    google_calendario_cliente_id: str = ""
+    google_calendario_secreto: SecretStr = SecretStr("")
+    google_calendario_token: SecretStr = SecretStr("")
+    google_calendario_id: str = ""
+    # Segundos entre sincronizaciones y entre comprobaciones del token; 0 las desactiva.
+    intervalo_sincronizacion_calendario: int = 30
+    intervalo_comprobacion_calendario: int = 86400
+
+    @property
+    def calendario_configurado(self) -> bool:
+        return all(
+            (
+                self.google_calendario_cliente_id,
+                self.google_calendario_secreto.get_secret_value(),
+                self.google_calendario_token.get_secret_value(),
+                self.google_calendario_id,
+            )
+        )
+
     @model_validator(mode="after")
     def _smtp_con_usuario_exige_clave_y_starttls(self) -> Configuracion:
         if self.smtp_usuario and not self.smtp_clave.get_secret_value():

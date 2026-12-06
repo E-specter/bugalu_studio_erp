@@ -1,13 +1,13 @@
 ---
 id: operacion-calendario-google
 titulo: Calendario de Google y Meet con la cuenta personal del estudio
-estado: borrador
+estado: implementado
 depende_de: [RF-19, RF-15, RF-04, ADR-007, ADR-011, ADR-014, operacion-correo-gmail]
 ---
 
 # Calendario de Google y Meet con la cuenta personal del estudio
 
-Investigación para [RF-19](../03-requerimientos/RF-19.md) (2026-11-16). Lo que se busca: las reservas de sala ([RF-04](../03-requerimientos/RF-04.md)) y las asesorías ([RF-15](../03-requerimientos/RF-15.md)) confirmadas se crean como eventos en el calendario de la cuenta de Google del estudio ([ADR-011](../00-proyecto/decisiones/ADR-011-correo-gmail-del-estudio.md)), las asesorías virtuales llevan enlace de Meet y cada correo de confirmación adjunta un `.ics`. La cuenta es personal (Gmail), no Google Workspace. **Nada está decidido todavía:** no hay ADR ni código, y el procedimiento del final es una propuesta.
+Investigación para [RF-19](../03-requerimientos/RF-19.md) (2026-11-16). Lo que se busca: las reservas de sala ([RF-04](../03-requerimientos/RF-04.md)) y las asesorías ([RF-15](../03-requerimientos/RF-15.md)) confirmadas se crean como eventos en el calendario de la cuenta de Google del estudio ([ADR-011](../00-proyecto/decisiones/ADR-011-correo-gmail-del-estudio.md)), las asesorías virtuales llevan enlace de Meet y cada correo de confirmación adjunta un `.ics`. La cuenta es personal (Gmail), no Google Workspace. **Decidido y construido en RF-19** (2026-12-05): la herramienta `bugalu.herramientas.autorizar_calendario` y la sincronización existen; lo que sigue sin comprobar contra Google real está en «Sin confirmar».
 
 ## 1. ¿Sirve una cuenta de servicio?
 
@@ -99,7 +99,7 @@ Testing no sirve, porque obligaría a dar el consentimiento cada semana. In prod
 
 Los planes de pago de Workspace permiten reuniones de grupo de hasta 24 h. Como el ERP es la fuente de verdad, un script vuelve a crear los eventos futuros. El `.ics` no cambia.
 
-## 6. Procedimiento (propuesto, pendiente de aprobación)
+## 6. Procedimiento
 
 Se hace con la cuenta del estudio. Los nombres de la consola van en inglés.
 
@@ -109,8 +109,8 @@ Se hace con la cuenta del estudio. Los nombres de la consola van en inglés.
 4. **Data Access** → Add or remove scopes → `.../auth/calendar.app.created` y guarda. Anota si la consola lo marca como sensible.
 5. **Audience** → **Publish app** y confirma (In production). No lo envíes a verificación.
 6. **Clients** → Create client → **Desktop app** (`bugalu-calendario-servidor`). Descarga el JSON y guárdalo fuera del repositorio.
-7. **Consentimiento,** con una herramienta del backend que está por escribir. Úsala en un equipo con navegador y con solo la cuenta del estudio abierta. La herramienta abre la autorización con PKCE y redirección a `127.0.0.1`. En el aviso de app no verificada, sigue con **Advanced → Go to … (unsafe)** y permite el acceso al calendario. La herramienta canjea el código, crea el calendario secundario y muestra una sola vez el token y el ID del calendario. Si el servidor no tiene navegador, hazlo en otro equipo y lleva los valores por un canal seguro, nunca por correo ni chat.
-8. Carga los valores en `backend/.env` y crea un evento de prueba con Meet. Debe aparecer en Google Calendar con su enlace. Después bórralo. Si Meet falla en el calendario secundario, repite desde el paso 4 con `calendar.events.owned` y el calendario `primary`.
+7. **Consentimiento,** con `uv run python -m bugalu.herramientas.autorizar_calendario --cliente <ruta del JSON del paso 6>` (opcional: `--calendario <ID>` para reutilizar uno existente). Úsala en un equipo con navegador y con solo la cuenta del estudio abierta. La herramienta abre la autorización con PKCE y redirección a `127.0.0.1`. En el aviso de app no verificada, sigue con **Advanced → Go to … (unsafe)** y permite el acceso al calendario. La herramienta canjea el código, crea el calendario secundario y muestra una sola vez las cuatro variables `GOOGLE_CALENDARIO_*` para `backend/.env`; el token no se guarda en ningún archivo. Si el servidor no tiene navegador, hazlo en otro equipo y lleva los valores por un canal seguro, nunca por correo ni chat.
+8. Carga los valores en `backend/.env`, reinicia la API (la sincronización se enciende sola con las cuatro variables; el estado está en `GET /api/v1/calendario/estado`) y confirma una asesoría virtual de prueba: debe aparecer en el calendario «Bugalú · Plataforma» con su enlace de Meet. Debe aparecer en Google Calendar con su enlace. Después bórralo. Si Meet falla en el calendario secundario, repite desde el paso 4 con `calendar.events.owned` y el calendario `primary`.
 9. Comprueba que la app aparece en Cuenta de Google → Seguridad → conexiones con apps de terceros.
 
 ## Sin confirmar

@@ -144,6 +144,7 @@ class Asesoria(BaseModel):
     enlace: str | None
     realizada_en: datetime | None
     constancia_disponible: bool
+    meet_en_camino: bool = False
     cuotas: list[Cuota] | None = None
     pagado: Decimal | None = None
     politica: Politica | None = None
@@ -190,6 +191,7 @@ class Asesoria(BaseModel):
             enlace=a.enlace,
             realizada_en=lima(a.realizada_en),
             constancia_disponible=a.constancia_disponible,
+            meet_en_camino=a.meet_en_camino,
             cuotas=cuotas,
             pagado=a.pagado,
             politica=Politica(**vars(a.politica)) if a.politica else None,
@@ -236,6 +238,7 @@ class AsesoriaResumen(BaseModel):
     cliente: Cliente | None = None
     por_cerrar: bool
     encuentro_pendiente: bool
+    meet_en_camino: bool = False
 
     @classmethod
     def desde_dominio(cls, a: AsesoriaDominio, ahora: datetime) -> AsesoriaResumen:
@@ -252,6 +255,7 @@ class AsesoriaResumen(BaseModel):
             cliente=completa.cliente,
             por_cerrar=agenda.por_cerrar(a.estado, a.fin, ahora),
             encuentro_pendiente=agenda.encuentro_pendiente(a.modalidad, a.lugar, a.enlace),
+            meet_en_camino=a.meet_en_camino,
         )
 
 

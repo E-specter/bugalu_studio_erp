@@ -32,8 +32,13 @@ from bugalu.modulos.identidad.infraestructura.entrada.http.router_textos import 
     router as router_textos,
 )
 from bugalu.modulos.notificaciones.infraestructura.entrada.ejecucion import (
+    comprobar_calendario_una_vez,
     enviar_una_vez,
     repetir,
+    sincronizar_calendario_una_vez,
+)
+from bugalu.modulos.notificaciones.infraestructura.entrada.http.router import (
+    router as router_calendario,
 )
 from bugalu.modulos.pagos.infraestructura.entrada.http.limite import LimitePagos
 from bugalu.modulos.pagos.infraestructura.entrada.http.router import router as router_pagos
@@ -67,6 +72,17 @@ async def _ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
                 configuracion.intervalo_limpieza_adjuntos,
             ),
         ]
+        if configuracion.calendario_configurado:  # CA-02: sin las cuatro variables, apagado
+            periodicas += [
+                (
+                    lambda: sincronizar_calendario_una_vez(pool, configuracion),
+                    configuracion.intervalo_sincronizacion_calendario,
+                ),
+                (
+                    lambda: comprobar_calendario_una_vez(pool, configuracion),
+                    configuracion.intervalo_comprobacion_calendario,
+                ),
+            ]
         tareas = [asyncio.create_task(repetir(accion, s)) for accion, s in periodicas if s > 0]
         try:
             yield
@@ -113,4 +129,5 @@ def crear_app() -> FastAPI:
     app.include_router(router_equipos, prefix="/api/v1")
     app.include_router(router_proyectos, prefix="/api/v1")
     app.include_router(router_cotizaciones, prefix="/api/v1")
+    app.include_router(router_calendario, prefix="/api/v1")
     return app
