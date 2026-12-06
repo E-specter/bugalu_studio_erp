@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(94);
+select plan(97);
 
 -- RF-19 (auditoria fase 1): RLS de calendario_evento y calendario_control, permisos de cada funcion,
 -- calendario_cambios por estado, huella (CA-09), calendario_guardar_enlace (CA-05), calendario_desconectar
@@ -200,7 +200,10 @@ select is((select enlace from public.asesoria where id_reserva = (select id from
 select is((select array_agg(destinatario order by destinatario) from public.notificacion where tipo = 'asesoria_encuentro_cambiado' and datos ->> 'id_reserva' = (select id::text from k where k = 'a_virtual')),
   array['c19-nuevo@t.pe', 'p19@t.pe']::text[], 'avisa al cliente y al profesional');
 select ok((select bool_and(datos ->> 'enlace' = 'https://meet.google.com/aaa-bbbb-ccc' and datos ->> 'modalidad' = 'virtual') from public.notificacion where tipo = 'asesoria_encuentro_cambiado' and datos ->> 'id_reserva' = (select id::text from k where k = 'a_virtual')), 'el aviso lleva el enlace (el .ics sale actualizado)');
-select ok((select e.con_meet and e.enlace_meet = 'https://meet.google.com/aaa-bbbb-ccc' and e.huella = pg_temp.huella('a_virtual') from public.calendario_evento e where e.id_reserva = (select id from k where k = 'a_virtual')), 'la fila queda con Meet y la huella al dia: no se reenvia el evento');
+select ok((select e.con_meet and e.enlace_meet = 'https://meet.google.com/aaa-bbbb-ccc' and e.huella is distinct from pg_temp.huella('a_virtual') from public.calendario_evento e where e.id_reserva = (select id from k where k = 'a_virtual')), 'la fila queda con Meet y sin la huella nueva: la pasada siguiente reescribe el evento (B3 de la auditoria)');
+select ok((select c.enlace = 'https://meet.google.com/aaa-bbbb-ccc' and c.huella = pg_temp.huella('a_virtual') from public.calendario_cambios() c where c.id_reserva = (select id from k where k = 'a_virtual')), 'calendario_cambios lo devuelve con el enlace nuevo: el PATCH lleva la ubicacion (B3)');
+select is((select c.id_solicitud_meet from public.calendario_cambios() c where c.id_reserva = (select id from k where k = 'a_virtual')), (select e.id_solicitud_meet from public.calendario_evento e where e.id_reserva = (select id from k where k = 'a_virtual')), 'con fila: el requestId del trabajo es el de la fila (B1)');
+select ok((select id_solicitud_meet is not null from cambios where id_reserva = (select id from k where k = 'conf')), 'sin fila: el trabajo ya lleva un requestId que el backend escribe en su primer insert (B1)');
 select is(public.calendario_guardar_enlace((select id from k where k = 'a_virtual'), 'https://meet.google.com/otr-oooo-ooo'), false, 'un segundo enlace no pisa el primero');
 select is(public.calendario_guardar_enlace((select id from k where k = 'a_manual'), 'https://meet.google.com/ddd-eeee-fff'), false, 'con enlace manual: no se guarda');
 select is((select enlace from public.asesoria where id_reserva = (select id from k where k = 'a_manual')), 'https://meet.google.com/man-uala-bcd', 'el enlace manual se respeta');

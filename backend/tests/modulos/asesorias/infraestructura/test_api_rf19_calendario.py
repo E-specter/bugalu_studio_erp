@@ -331,10 +331,13 @@ async def test_ca05_virtual_sin_enlace_pide_meet_lo_guarda_y_avisa(
         datos["enlace"] == enlace and datos["modalidad"] == "virtual" for _, datos in destinos
     )
     assert fila(sql, id_)["con_meet"] is True
+    # B3: guardar el enlace deja la huella sin igualar; la pasada siguiente hace el PATCH con la ubicacion
     falso.llamadas.clear()
-    assert (
-        await sincronizar(repo, falso) == 0 and falso.llamadas == []
-    )  # huella al dia: sin pasada extra
+    assert await sincronizar(repo, falso) == 1
+    assert [o for o, _ in falso.llamadas] == ["actualizar"]
+    assert falso.eventos[id_evento]["location"] == enlace
+    falso.llamadas.clear()
+    assert await sincronizar(repo, falso) == 0 and falso.llamadas == []  # y luego nada
     assert len(falso.eventos) == 1 and id_evento in falso.eventos
 
 

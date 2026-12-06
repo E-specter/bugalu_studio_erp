@@ -213,6 +213,8 @@ test('pendientes: sin JavaScript explica qué pasa', async ({ browser }) => {
 async function agenda(page, rol, pendientes) {
   await montar(page, rol);
   await simular(page, 'GET', '/salas', json(200, [{ id: 'sala-1', nombre: 'Sala principal' }]));
+  // RF-19: la agenda del Administrador suma el bloque del calendario de Google; sin esta ruta su 401 mudo pintaria un aviso de error ajeno a estas pruebas.
+  await simular(page, 'GET', '/calendario/estado', json(200, { configurado: true, pausado: false, ultima_sincronizacion: null, pendientes: 0, en_error: 0, ultimo_error: null }));
   if (pendientes) await simular(page, 'GET', '/asignaciones/pendientes', pendientes);
   await page.goto('/app/agenda/?fecha=2026-11-16');
 }
