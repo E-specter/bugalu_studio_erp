@@ -108,12 +108,95 @@ test.describe('mes (CA-02)', () => {
   test('la medianoche de Lima manda: a las 23:30 del 30 de noviembre en Lima el mes en curso sigue siendo noviembre (en UTC ya es diciembre)', async ({ page }) => {
     await comoRol(page);
     await page.clock.setFixedTime(new Date('2026-12-01T04:30:00Z'));
-    const vistas = await simularReportes(page);
+    const vistas = await simularReportes(page, {}, { hoyApi: '2026-11-30' }); // la API tambien esta en el 30 de noviembre de Lima
     await page.goto('/app/reportes/');
     await listo(page);
     expect(new Set(vistas.map((v) => v.mes))).toEqual(new Set(['2026-11']));
     await expect(selectorMes(page)).toHaveValue('2026-11');
     await expect(page.locator('.reportes-periodo')).toContainText('Noviembre de 2026 hasta hoy, 30 nov.');
+  });
+
+  // Ronda 3 (docs/03-requerimientos/RF-14.md, «Mes en curso»): «La pantalla decide "hasta hoy" con `parcial` y `hasta` de la API, no con el reloj del navegador».
+  // El reloj solo sirve mientras la API no responde o si el parcial no trae `hasta`.
+  test.describe('periodo desde la API, no desde el reloj del navegador', () => {
+    const REL7 = new Date('2026-11-07T17:00:00Z'); // 7 nov, 12:00 en Lima; antes de la hora real (la sesion de prueba caduca una hora despues de ahora)
+    const periodo = (page) => page.locator('.reportes-periodo');
+
+    test('reloj del 7 y `hasta` del 6: gana la API en la linea de periodo (mes en curso por defecto)', async ({ page }) => {
+      await comoRol(page);
+      await page.clock.setFixedTime(REL7);
+      const vistas = await simularReportes(page, {}, { hoyApi: '2026-11-06' });
+      await page.goto('/app/reportes/');
+      await listo(page);
+      expect(new Set(vistas.map((v) => v.mes))).toEqual(new Set(['2026-11']));
+      await expect(periodo(page)).toContainText('Noviembre de 2026 hasta hoy, 6 nov. Se compara con el mismo tramo de octubre de 2026.');
+      await expect(periodo(page)).not.toContainText('7 nov');
+      await expect(periodo(page).locator('.etiqueta')).toHaveText('HASTA HOY');
+      await expect(page.locator('[data-anuncio]')).toHaveText('Reportes de noviembre de 2026, hasta hoy.');
+      await sinViolaciones(page);
+    });
+
+    test('lo mismo con ?mes= explicito del mes en curso', async ({ page }) => {
+      await comoRol(page);
+      await page.clock.setFixedTime(REL7);
+      await simularReportes(page, {}, { hoyApi: '2026-11-06' });
+      await page.goto('/app/reportes/?mes=2026-11');
+      await listo(page);
+      await expect(periodo(page)).toContainText('hasta hoy, 6 nov.');
+      await expect(periodo(page)).not.toContainText('7 nov');
+    });
+
+    test('la fecha del primer `hasta` se queda aunque una seccion falle; y tras Reintentar no vuelve al reloj', async ({ page }) => {
+      await comoRol(page);
+      await page.clock.setFixedTime(REL7);
+      let falla = true;
+      await simularReportes(page, { ocupacion: (r) => (falla ? r.fulfill(errorApi(503, 'servicio_no_disponible')) : r.fulfill(json(200, { ...ocupacion(), mes: '2026-11', parcial: true, hasta: '2026-11-06' }))) }, { hoyApi: '2026-11-06' });
+      await page.goto('/app/reportes/');
+      await listo(page);
+      await expect(page.getByRole('button', { name: 'Reintentar' })).toHaveCount(1);
+      await expect(periodo(page)).toContainText('hasta hoy, 6 nov.');
+      falla = false;
+      await seccion(page, 'ocupacion').getByRole('button', { name: 'Reintentar' }).click();
+      await expect(seccion(page, 'ocupacion').locator('.metrica').first()).toBeVisible();
+      await expect(periodo(page)).toContainText('hasta hoy, 6 nov.');
+      await expect(periodo(page)).not.toContainText('7 nov');
+    });
+
+    test('el parcial sin `hasta` (la API no lo mando): vale el reloj, que dice 7 nov', async ({ page }) => {
+      await comoRol(page);
+      await page.clock.setFixedTime(REL7);
+      const sinHasta = (datos) => (r) => r.fulfill(json(200, { ...datos(), mes: '2026-11', parcial: true }));
+      await simularReportes(page, { ocupacion: sinHasta(ocupacion), ingresos: sinHasta(ingresos), cancelaciones: sinHasta(cancelaciones), personal: sinHasta(personal) });
+      await page.goto('/app/reportes/');
+      await listo(page);
+      await expect(periodo(page)).toContainText('Noviembre de 2026 hasta hoy, 7 nov.');
+      await expect(periodo(page).locator('.etiqueta')).toHaveText('HASTA HOY');
+    });
+
+    test('con las cuatro secciones caidas la API no dijo nada: se queda el reloj', async ({ page }) => {
+      await comoRol(page);
+      await page.clock.setFixedTime(REL7);
+      const e = errorApi(503, 'servicio_no_disponible');
+      await simularReportes(page, { ocupacion: e, ingresos: e, cancelaciones: e, personal: e });
+      await page.goto('/app/reportes/');
+      await expect(page.getByRole('button', { name: 'Reintentar' })).toHaveCount(4);
+      await expect(periodo(page)).toContainText('hasta hoy, 7 nov.');
+    });
+
+    test('la API manda parcial: false aunque el reloj crea que el mes sigue en curso: sin HASTA HOY, sin «Vigente hoy» y el mes anterior completo', async ({ page }) => {
+      // el reloj del navegador va atras: 30 nov en Lima; la API ya esta en el 1 de diciembre, y noviembre es un mes pasado
+      await comoRol(page);
+      await page.clock.setFixedTime(new Date('2026-12-01T04:30:00Z'));
+      const vistas = await simularReportes(page, {}, { hoyApi: '2026-12-01' });
+      await page.goto('/app/reportes/');
+      await listo(page);
+      expect(new Set(vistas.map((v) => v.mes))).toEqual(new Set(['2026-11']));
+      await expect(periodo(page)).toContainText('Noviembre de 2026. Se compara con octubre de 2026.');
+      await expect(periodo(page)).not.toContainText('hasta hoy');
+      await expect(periodo(page).locator('.etiqueta')).toBeHidden();
+      await expect(page.locator('[data-anuncio]')).toHaveText('Reportes de noviembre de 2026.');
+      await expect(metrica(page, 'ingresos', 'Saldo de créditos')).toContainText('Vigente al cierre del mes');
+    });
   });
 
   test('selector: del mes en curso hacia atras hasta enero de 2020, nunca un mes futuro', async ({ page }) => {
@@ -637,6 +720,23 @@ test.describe('accesibilidad y adaptacion', () => {
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/#ingresos$/);
     await expect(page.locator('#rep-ingresos-titulo')).toBeFocused();
+  });
+
+  test('con #ingresos ya en la URL: llevar el foco a otra seccion, repetir el mismo ancla y volver, siempre al <h2> y con el hash al dia', async ({ page }) => {
+    await abrir(page, `${MES}#ingresos`);
+    await listo(page);
+    const nav = page.getByRole('navigation', { name: 'Reportes del mes' });
+    await nav.getByRole('link', { name: 'Personal y asesorías' }).click();
+    await expect(page).toHaveURL(/#personal$/);
+    await expect(page.locator('#rep-personal-titulo')).toBeFocused();
+    await nav.getByRole('link', { name: 'Personal y asesorías' }).click(); // el mismo ancla otra vez
+    await expect(page).toHaveURL(/#personal$/);
+    await expect(page.locator('#rep-personal-titulo')).toBeFocused();
+    await nav.getByRole('link', { name: 'Ingresos' }).click();
+    await expect(page).toHaveURL(/#ingresos$/);
+    await expect(page.locator('#rep-ingresos-titulo')).toBeFocused();
+    await expect(page.locator('#rep-ingresos-titulo')).toBeInViewport();
+    await expect(page.locator('[role="status"], [role="alert"]')).toHaveCount(1); // seguir un ancla no crea otra region viva
   });
 
   for (const [ancho, alto] of [[390, 844], [1440, 900]]) {

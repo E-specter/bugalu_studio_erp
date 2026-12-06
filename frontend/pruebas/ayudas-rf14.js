@@ -82,15 +82,30 @@ export async function comoRol(page, rol = 'administrador') {
   await page.route(`${API}/perfil`, (r) => r.fulfill(perfil({ rol })));
 }
 
-// Responde /reportes/{seccion} con `respuestas[seccion]` (por defecto los datos de la prueba) y guarda las peticiones vistas.
-export async function simularReportes(page, respuestas = {}) {
+// El «hoy» de la API en las pruebas (Lima). El reloj del navegador de comoRol marca el mismo dia salvo que una prueba los separe.
+export const HOY_API = '2026-12-04';
+
+// Contrato de RF-14 (CA-02 y «Mes en curso»): la respuesta repite el mes pedido; el mes en curso de la API manda
+// `parcial: true` y `hasta` (su ultimo dia incluido); un mes pasado, `parcial: false` y sin `hasta`.
+export const segunContrato = (datos, mes, hoyApi = HOY_API) => {
+  const { hasta, ...resto } = datos;
+  const parcial = mes === hoyApi.slice(0, 7);
+  return { ...resto, mes, parcial, ...(parcial ? { hasta: hoyApi } : {}) };
+};
+
+// Responde /reportes/{seccion} con `respuestas[seccion]` (por defecto los datos de la prueba, ajustados al contrato
+// segun el mes pedido y `hoyApi`) y guarda las peticiones vistas.
+export async function simularReportes(page, respuestas = {}, { hoyApi = HOY_API } = {}) {
   const vistas = [];
   await page.route((u) => /^\/api\/v1\/reportes\/[a-z]+$/.test(u.pathname), (r) => {
     const url = new URL(r.request().url());
     const seccion = url.pathname.split('/').pop();
-    vistas.push({ seccion, mes: url.searchParams.get('mes'), auth: r.request().headers().authorization });
+    const mes = url.searchParams.get('mes');
+    vistas.push({ seccion, mes, auth: r.request().headers().authorization });
     const resp = respuestas[seccion] ?? DATOS[seccion]();
-    return typeof resp === 'function' ? resp(r) : r.fulfill(typeof resp.status === 'number' && resp.contentType ? resp : json(200, resp));
+    if (typeof resp === 'function') return resp(r);
+    if (typeof resp.status === 'number' && resp.contentType) return r.fulfill(resp);
+    return r.fulfill(json(200, segunContrato(resp, mes, hoyApi)));
   });
   return vistas;
 }
