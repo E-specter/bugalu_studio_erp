@@ -129,3 +129,18 @@ Permisos: el ingeniero no ve S1 ni la página de pago (404 de la ficha o 403). E
 - Con un pago de proyecto no se ofrece crédito.
 - Un pago en validación se ve como «En validación».
 - La revisión de pagos de un proyecto dice «Proyecto».
+
+## Enmiendas de la precisión 9 (2026-12-06)
+
+Lo implementado de las [precisiones 9 a 11 de RF-11](../../03-requerimientos/RF-11.md#precisiones-2026-12-06-tras-la-spec-de-pantalla). Si algo choca con lo de arriba, mandan estas.
+
+| Bloque | Cambio |
+|---|---|
+| ENCARGAR · cortesía (9 b) | Tras cada monto va una segunda [casilla](../componentes/casilla.md) "Cortesía, sin cobro" con `aria-controls` al monto. Si el tipo no está marcado, queda deshabilitada. Al marcarla, el monto pasa a 0,00 y queda `disabled`; al desmarcarla, vuelve el valor anterior; al corregir el encargo, sigue marcada. En la SUMA DE LOS TEMAS cuenta como S/ 0,00 y como una línea |
+| ENCARGAR · nota (9 b) | Con alguna cortesía, NOTA es obligatoria: la etiqueta suma "(obligatorio)" y la ayuda dice "Explica la cortesía. Hasta 300 caracteres." Sin cortesía, la ayuda dice "Opcional. Hasta 300 caracteres.". Si la nota está vacía, la validación local y el 422 `nota_requerida` ponen bajo NOTA "Explica la cortesía en la nota." y el aviso resumen enlaza al campo |
+| ENCARGAR · enlace (9 d) | Bajo el aviso de precios va el enlace secundario "Cambiar precios sugeridos" → `/app/franjas/parametros#P5` |
+| REVISAR y S1 (9 b) | Una línea de cortesía dice "Cortesía" en lugar del monto, tanto en REVISAR ENCARGO como en ENCARGO DE POSPRODUCCIÓN. Si la suma es 0, el texto de IGV se oculta y el de cuotas pasa a "Sin cobro: no se crean cuotas." |
+| Pagar · crédito (9 a) | `/app/proyectos/pagar` muestra el P0 CRÉDITO de [pago con crédito](RF-18-creditos.md#pago-con-crédito), igual que en reservas: aplica todo o parte, hasta lo que falte. Pago parcial: la página se recarga con PAGADO y FALTA PAGAR en el lateral y muestra el aviso Éxito "Aplicaste S/ {importe} de crédito" con "Paga los S/ {resto} que faltan con tu comprobante." (el foco va al aviso). Si cubre la cuota, vuelve a `/app/proyectos/detalle?id=&aviso=pagado-con-credito#saldo` ("Pagaste la cuota con tu crédito."). Sustituye a la enmienda "Con un pago de proyecto no se ofrece crédito" |
+| Pagar · no exigible | El aviso Información "Esta cuota se paga al aprobar el último máster. Puedes adelantarla si quieres." solo existe en proyectos, con `exigible: false`; en los demás tipos se quita |
+| Revisión de pagos (9 a) | Un pago de proyecto que excede lo pendiente sigue el bloque de [pago que excede](RF-05-pagos.md#pago-que-excede-lo-pendiente): "Pasar a crédito del cliente" o "Solo cobrar la cuota". El crédito `sobrepago` resultante enlaza a su proyecto |
+| Parámetros (9 d, 11) | La página se titula "Parámetros", también en la ruta de navegación. Tiene su propia entrada "Parámetros" en la navegación lateral del Administrador, después de Franjas. Es una excepción aceptada al tope de 9 caracteres y no aparece en la barra táctil. P5 sigue en soles enteros |
