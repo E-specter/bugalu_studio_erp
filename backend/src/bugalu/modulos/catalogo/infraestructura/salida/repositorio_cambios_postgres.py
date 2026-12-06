@@ -44,10 +44,15 @@ class RepositorioCambiosPostgres:
         minutos: int,
     ) -> datetime:
         guardados = {c: {"anterior": a, "nuevo": n} for c, (a, n) in cambios.items()}
-        filas = await self._filas(
-            "select public.crear_confirmacion(%s, %s, %s, %s, %s, %s)",
-            (hash_token, recurso, id_recurso, nombre_recurso, Jsonb(guardados), minutos),
-        )
+        try:
+            filas = await self._filas(
+                "select public.crear_confirmacion(%s, %s, %s, %s, %s, %s)",
+                (hash_token, recurso, id_recurso, nombre_recurso, Jsonb(guardados), minutos),
+            )
+        except Error as error:  # RF-13: estado_no_valido en proyectos en cierre
+            if traducido := traducir_error_sql(error):
+                raise traducido from error
+            raise
         expira: datetime = filas[0][0]
         return expira
 
