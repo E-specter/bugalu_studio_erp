@@ -14,6 +14,7 @@ import hashlib
 import json
 import secrets
 import sys
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -29,12 +30,12 @@ ESPERA_CONSENTIMIENTO = 300  # segundos
 
 
 class _Receptor(BaseHTTPRequestHandler):
-    respuesta: dict[str, str] = {}
+    respuesta: dict[str, str] = {}  # valor por omision de solo lectura: la real vive en el servidor
 
     def do_GET(self) -> None:  # noqa: N802 - nombre fijo de http.server
         consulta = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
         if "code" in consulta or "error" in consulta:
-            _Receptor.respuesta = consulta
+            self.server.respuesta = consulta  # type: ignore[attr-defined]  # por servidor, no de clase
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.end_headers()
@@ -56,12 +57,12 @@ def _esperar_codigo(servidor: HTTPServer, url: str, estado: str) -> str:
     print("Abriendo el navegador. Si no se abre, copia esta direccion en el navegador:\n")
     print(url, "\n")
     webbrowser.open(url)
-    servidor.timeout = ESPERA_CONSENTIMIENTO
-    while not _Receptor.respuesta:
+    servidor.respuesta = {}  # type: ignore[attr-defined]
+    limite = time.monotonic() + ESPERA_CONSENTIMIENTO
+    while not servidor.respuesta and (resto := limite - time.monotonic()) > 0:  # type: ignore[attr-defined]
+        servidor.timeout = resto
         servidor.handle_request()
-        if not _Receptor.respuesta and servidor.timeout is None:
-            break
-    respuesta = _Receptor.respuesta
+    respuesta: dict[str, str] = servidor.respuesta  # type: ignore[attr-defined]
     if not respuesta:
         raise SystemExit("No llego la autorizacion a tiempo. Vuelve a ejecutar la herramienta.")
     if "error" in respuesta:

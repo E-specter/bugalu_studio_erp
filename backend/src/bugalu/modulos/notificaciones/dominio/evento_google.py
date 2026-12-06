@@ -128,7 +128,9 @@ class RepositorioCalendario(Protocol):
 
     async def trabajos(self, limite: int) -> list[Trabajo]: ...
 
-    async def guardar_id_evento(self, id_reserva: UUID, id_evento: str) -> None: ...
+    async def guardar_id_evento(
+        self, id_reserva: UUID, id_evento: str, id_solicitud: UUID
+    ) -> None: ...
 
     async def guardar_enlace(self, id_reserva: UUID, enlace: str) -> bool:
         """False si la asesoria ya tenia un enlace pegado a mano."""
@@ -140,9 +142,8 @@ class RepositorioCalendario(Protocol):
         id_evento: str | None,
         con_meet: bool,
         enlace_meet: str | None,
-        conservar_huella: bool = False,
     ) -> None:
-        """Deja el cambio tratado. `conservar_huella`: `guardar_enlace` ya la recalculo."""
+        """Deja el cambio tratado."""
         ...
 
     async def reintentar(self, t: Trabajo, espera: int, error: str) -> None: ...

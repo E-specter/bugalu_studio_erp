@@ -47,12 +47,13 @@ class CalendarioPostgres:
             )
             return [Trabajo(*f) for f in await cursor.fetchall()]
 
-    async def guardar_id_evento(self, id_reserva: UUID, id_evento: str) -> None:
+    async def guardar_id_evento(self, id_reserva: UUID, id_evento: str, id_solicitud: UUID) -> None:
         async with self._pool.connection() as c:
             await c.execute(
-                "insert into public.calendario_evento (id_reserva, id_evento) values (%s, %s) "
+                "insert into public.calendario_evento (id_reserva, id_evento, id_solicitud_meet) "
+                "values (%s, %s, %s) "
                 "on conflict (id_reserva) do update set id_evento = excluded.id_evento",
-                (id_reserva, id_evento),
+                (id_reserva, id_evento, id_solicitud),
             )
 
     async def guardar_enlace(self, id_reserva: UUID, enlace: str) -> bool:
@@ -70,17 +71,20 @@ class CalendarioPostgres:
         id_evento: str | None,
         con_meet: bool,
         enlace_meet: str | None,
-        conservar_huella: bool = False,
     ) -> None:
         async with self._pool.connection() as c, c.transaction():
             await c.execute(
                 "insert into public.calendario_evento (id_reserva, id_evento, huella, estado, "
-                "sincronizada_en, con_meet, enlace_meet) values (%s, %s, %s, 'sincronizado', now(), %s, %s) "
+                "sincronizada_en, con_meet, enlace_meet, id_solicitud_meet) "
+                "values (%s, %s, %s, 'sincronizado', now(), %s, %s, %s) "
                 "on conflict (id_reserva) do update set id_evento = excluded.id_evento, "
-                "huella = case when %s then public.calendario_evento.huella else excluded.huella end, "
+                "huella = excluded.huella, "
+                # Google ignora un requestId repetido: al quitar el Meet se rota para poder pedir otro
+                "id_solicitud_meet = case when public.calendario_evento.con_meet and not excluded.con_meet "
+                "then gen_random_uuid() else public.calendario_evento.id_solicitud_meet end, "
                 "estado = 'sincronizado', intentos = 0, primer_fallo = null, ultimo_error = null, "
                 "sincronizada_en = now(), con_meet = excluded.con_meet, enlace_meet = excluded.enlace_meet",
-                (t.id_reserva, id_evento, t.huella, con_meet, enlace_meet, conservar_huella),
+                (t.id_reserva, id_evento, t.huella, con_meet, enlace_meet, t.id_solicitud_meet),
             )
             await c.execute(
                 "update public.calendario_control set ultima_sincronizacion = now(), ultimo_error = null "
@@ -91,14 +95,14 @@ class CalendarioPostgres:
         async with self._pool.connection() as c:
             await c.execute(
                 "insert into public.calendario_evento (id_reserva, id_evento, estado, intentos, "
-                "proximo_intento, primer_fallo, ultimo_error) "
-                "values (%s, %s, 'pendiente', 1, now() + make_interval(secs => %s), now(), %s) "
+                "proximo_intento, primer_fallo, ultimo_error, id_solicitud_meet) "
+                "values (%s, %s, 'pendiente', 1, now() + make_interval(secs => %s), now(), %s, %s) "
                 "on conflict (id_reserva) do update set estado = 'pendiente', "
                 "intentos = public.calendario_evento.intentos + 1, "
                 "proximo_intento = now() + make_interval(secs => %s), "
                 "primer_fallo = coalesce(public.calendario_evento.primer_fallo, now()), "
                 "ultimo_error = excluded.ultimo_error",
-                (t.id_reserva, t.id_evento, espera, error[:200], espera),
+                (t.id_reserva, t.id_evento, espera, error[:200], t.id_solicitud_meet, espera),
             )
 
     async def abandonar(self, t: Trabajo, error: str) -> None:
@@ -106,12 +110,13 @@ class CalendarioPostgres:
         async with self._pool.connection() as c:
             await c.execute(
                 "insert into public.calendario_evento (id_reserva, id_evento, huella, estado, "
-                "intentos, primer_fallo, ultimo_error) values (%s, %s, %s, 'error', 1, now(), %s) "
+                "intentos, primer_fallo, ultimo_error, id_solicitud_meet) "
+                "values (%s, %s, %s, 'error', 1, now(), %s, %s) "
                 "on conflict (id_reserva) do update set estado = 'error', huella = excluded.huella, "
                 "intentos = public.calendario_evento.intentos + 1, "
                 "primer_fallo = coalesce(public.calendario_evento.primer_fallo, now()), "
                 "ultimo_error = excluded.ultimo_error",
-                (t.id_reserva, t.id_evento, t.huella, error[:200]),
+                (t.id_reserva, t.id_evento, t.huella, error[:200], t.id_solicitud_meet),
             )
 
     async def desconectar(self, error: str) -> bool:

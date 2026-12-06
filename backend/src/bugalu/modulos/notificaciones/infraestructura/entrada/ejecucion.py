@@ -52,8 +52,13 @@ def _cliente_google(configuracion: Configuracion) -> ClienteGoogle:
     )
 
 
+def crear_cliente_google(configuracion: Configuracion) -> ClienteGoogle:
+    """Uno solo por proceso (lifespan): comparte la conexion HTTP y el token de acceso."""
+    return _cliente_google(configuracion)
+
+
 async def sincronizar_calendario_una_vez(
-    pool: AsyncConnectionPool, configuracion: Configuracion
+    pool: AsyncConnectionPool, configuracion: Configuracion, cliente: ClienteGoogle | None = None
 ) -> int:
     """CA-02: sin las cuatro variables no hay llamadas a Google. Un solo proceso a la vez."""
     if not configuracion.calendario_configurado:
@@ -66,20 +71,20 @@ async def sincronizar_calendario_una_vez(
             return 0
         return await sincronizar_calendario(
             CalendarioPostgres(pool),
-            _cliente_google(configuracion),
+            cliente or _cliente_google(configuracion),
             huella_de_token(configuracion.google_calendario_token.get_secret_value()),
             configuracion.url_publica,
         )
 
 
 async def comprobar_calendario_una_vez(
-    pool: AsyncConnectionPool, configuracion: Configuracion
+    pool: AsyncConnectionPool, configuracion: Configuracion, cliente: ClienteGoogle | None = None
 ) -> bool:
     if not configuracion.calendario_configurado:
         return False
     return await comprobar_token(
         CalendarioPostgres(pool),
-        _cliente_google(configuracion),
+        cliente or _cliente_google(configuracion),
         huella_de_token(configuracion.google_calendario_token.get_secret_value()),
     )
 

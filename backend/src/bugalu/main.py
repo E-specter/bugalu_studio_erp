@@ -33,6 +33,7 @@ from bugalu.modulos.identidad.infraestructura.entrada.http.router_textos import 
 )
 from bugalu.modulos.notificaciones.infraestructura.entrada.ejecucion import (
     comprobar_calendario_una_vez,
+    crear_cliente_google,
     enviar_una_vez,
     repetir,
     sincronizar_calendario_una_vez,
@@ -72,14 +73,17 @@ async def _ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
                 configuracion.intervalo_limpieza_adjuntos,
             ),
         ]
-        if configuracion.calendario_configurado:  # CA-02: sin las cuatro variables, apagado
+        google = (
+            crear_cliente_google(configuracion) if configuracion.calendario_configurado else None
+        )
+        if google:  # CA-02: sin las cuatro variables, apagado
             periodicas += [
                 (
-                    lambda: sincronizar_calendario_una_vez(pool, configuracion),
+                    lambda: sincronizar_calendario_una_vez(pool, configuracion, google),
                     configuracion.intervalo_sincronizacion_calendario,
                 ),
                 (
-                    lambda: comprobar_calendario_una_vez(pool, configuracion),
+                    lambda: comprobar_calendario_una_vez(pool, configuracion, google),
                     configuracion.intervalo_comprobacion_calendario,
                 ),
             ]
@@ -90,6 +94,8 @@ async def _ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
             for tarea in tareas:
                 tarea.cancel()
             await asyncio.gather(*tareas, return_exceptions=True)
+            if google:
+                await google.cerrar()
 
 
 def crear_app() -> FastAPI:

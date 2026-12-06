@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from bugalu.modulos.notificaciones.dominio.evento_google import (
@@ -41,7 +42,9 @@ async def _crear(
 ) -> EventoGoogle:
     solicitud = str(t.id_solicitud_meet) if t.meet_deseado else None
     creado = await cliente.crear(evento, solicitud)
-    await repo.guardar_id_evento(t.id_reserva, creado.id)  # antes de esperar el Meet: no se duplica
+    await repo.guardar_id_evento(
+        t.id_reserva, creado.id, t.id_solicitud_meet
+    )  # antes de esperar el Meet: no se duplica
     return creado
 
 
@@ -63,13 +66,19 @@ async def _sincronizar(
     url_publica: str,
     esperar: Callable[[float], Awaitable[object]],
 ) -> None:
+    id_evento = t.id_evento
+    if (
+        id_evento is None and t.intentos > 0
+    ):  # un intento anterior pudo crearlo sin que lo supieramos
+        previo = await cliente.buscar_por_uid(uid_de(t))
+        id_evento = previo.id if previo else None
     if t.borrar:
-        if t.id_evento:
+        if id_evento:
             try:
-                await cliente.borrar(t.id_evento)
+                await cliente.borrar(id_evento)
             except EventoNoExiste:
                 pass  # ya no esta: el resultado es el mismo
-        await repo.sincronizado(t, t.id_evento, False, None)
+        await repo.sincronizado(t, id_evento, False, None)
         return
     evento = construir_evento(t, url_publica)
     meet: AccionMeet = "ninguna"
@@ -77,12 +86,6 @@ async def _sincronizar(
         meet = "crear"
     elif t.con_meet and not t.meet_deseado:
         meet = "quitar"
-    id_evento = t.id_evento
-    if (
-        id_evento is None and t.intentos > 0
-    ):  # un intento anterior pudo crearlo sin que lo supieramos
-        previo = await cliente.buscar_por_uid(uid_de(t))
-        id_evento = previo.id if previo else None
     g: EventoGoogle
     if id_evento is None:
         g = await _crear(repo, cliente, t, evento)
@@ -93,12 +96,13 @@ async def _sincronizar(
             g = await _crear(repo, cliente, t, evento)
     if meet == "quitar":
         await repo.sincronizado(t, g.id, False, None)
-    elif t.meet_deseado and not t.enlace_meet:
+    elif t.meet_deseado and not t.enlace:
         g = await _con_meet_listo(cliente, g, esperar)
         if not g.enlace_meet:
             raise ErrorTransitorio("Google aun no genero el enlace de Meet.", ESPERA_MEET_SEGUNDOS)
-        guardado = await repo.guardar_enlace(t.id_reserva, g.enlace_meet)
-        await repo.sincronizado(t, g.id, True, g.enlace_meet, conservar_huella=guardado)
+        await repo.guardar_enlace(t.id_reserva, g.enlace_meet)
+        # huella vacia: nunca coincide, la pasada siguiente reescribe el evento con su lugar
+        await repo.sincronizado(replace(t, huella=""), g.id, True, g.enlace_meet)
     else:
         await repo.sincronizado(t, g.id, t.con_meet, t.enlace_meet)
 
@@ -159,5 +163,8 @@ async def comprobar_token(
         await cliente.renovar_token()
     except AccesoRevocado as error:
         await repo.desconectar(str(error))
+        return False
+    except (ErrorTransitorio, ErrorPermanente) as error:  # sin token: solo el mensaje propio
+        registro.warning("calendario: no se pudo comprobar el acceso: %s", error)
         return False
     return True

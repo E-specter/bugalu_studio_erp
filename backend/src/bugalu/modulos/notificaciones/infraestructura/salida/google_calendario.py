@@ -45,6 +45,9 @@ class ClienteGoogle:
         self._acceso: str | None = None
         self._caduca = 0.0
 
+    async def cerrar(self) -> None:
+        await self._http.aclose()
+
     async def renovar_token(self) -> None:
         try:
             r = await self._http.post(
@@ -89,7 +92,9 @@ class ClienteGoogle:
             )
         except httpx.HTTPError:
             raise ErrorTransitorio("No se pudo contactar a Google.") from None
-        if r.status_code == 401 and not _reintento:
+        if r.status_code == 401:
+            if _reintento:  # el token recien renovado tampoco sirve: acceso revocado (CA-11)
+                raise AccesoRevocado("Google no acepta el acceso: hay que volver a autorizar.")
             self._acceso = None
             return await self._pedir(metodo, ruta, params, cuerpo, True)
         if r.status_code in (200, 204):
