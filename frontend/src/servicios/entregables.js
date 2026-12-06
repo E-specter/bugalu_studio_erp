@@ -20,6 +20,11 @@ export const pedirCambios = (idVersion) => pedir(`${v(idVersion)}/pedir-cambios`
 export const aprobarVersion = (idVersion) => pedir(`${v(idVersion)}/aprobar`, { method: 'POST' });
 export const marcarAtendida = (idObs, atendida) => pedir(`/api/v1/observaciones/${id(idObs)}/atendida`, { method: 'PUT', cuerpo: { atendida } });
 
+// RF-12: descarga del master y las multipistas por enlaces de 7 dias (cliente dueño; el Administrador solo lee las descargas).
+export const obtenerDescargas = (idProyecto) => pedir(`/api/v1/proyectos/${id(idProyecto)}/descargas`);
+export const crearEnlace = (idVersion) => pedir(`${v(idVersion)}/enlaces`, { method: 'POST' });
+export const abrirEnlace = (idEnlace) => pedir(`/api/v1/enlaces/${id(idEnlace)}`);
+
 export const WHATSAPP = 'https://wa.me/51925530800';
 export const MAX_BYTES = 2 * 1024 ** 3;
 export const TIPOS = { mezcla: 'Mezcla', master: 'Máster', multipista: 'Multipista' };
@@ -67,6 +72,15 @@ export function fechaRelativa(iso, ahora = Date.now()) {
   return dias === 1 ? 'ayer' : `hace ${dias} días`;
 }
 export const fechaAbsoluta = (iso) => `${diaMesAnio(fechaDe(iso))}, ${horaDe(iso)}`;
+// El enlace solo vale mientras no haya vencido; la linea dice hasta cuando o que se creara uno al descargar.
+export const enlaceVigente = (enlace, ahora = Date.now()) => (enlace && Date.parse(enlace.expira_en) > ahora ? enlace : null);
+export const lineaEnlace = (enlace) => (enlaceVigente(enlace) ? `Enlace válido hasta el ${fechaAbsoluta(enlace.expira_en)}` : 'Al descargar creamos un enlace válido por 7 días.');
+// Contador del Administrador: `fuente` es la Version (descargas_total, ultima_descarga_en) o, si falta, su ultimo enlace.
+export function textoContador(fuente, enlace) {
+  const n = fuente.descargas_total ?? enlace?.descargas ?? 0;
+  const ultima = fuente.ultima_descarga_en ?? enlace?.ultima_descarga_en;
+  return n ? `Descargas del cliente: ${n}${ultima ? ` · última el ${fechaAbsoluta(ultima)}` : ''}` : 'El cliente aún no la descarga.';
+}
 export const porcentajeTexto = (p) => `${p} %`;
 // "Voz principal.wav" -> "Voz principal", recortado a 60.
 export const pistaDeArchivo = (nombre) => nombre.replace(/\.[^.]+$/, '').slice(0, 60);

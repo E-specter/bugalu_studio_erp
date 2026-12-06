@@ -4,6 +4,8 @@
 import Panel from '../componentes/Panel.astro';
 import Aviso from '../componentes/Aviso.astro';
 import Boton from '../componentes/Boton.astro';
+import Archivo from '../componentes/Archivo.astro';
+import EtiquetaTecnica from '../componentes/EtiquetaTecnica.astro';
 import Campo from '../componentes/Campo.astro';
 import Casilla from '../componentes/Casilla.astro';
 import BarraAcciones from '../componentes/BarraAcciones.astro';
@@ -26,6 +28,7 @@ import CargaArchivos from './CargaArchivos.astro';
   <template data-estado="datos">
     <div class="ent">
       <p class="gestion-ayuda" data-ayuda tabindex="-1"></p>
+      <div class="ent-descargas" data-descargas></div>
       <div class="ent-accion" data-zona-subir></div>
       <div class="ent-comprobar" data-zona-comprobar hidden>
         <Boton variante="secundario" data-comprobar>Comprobar escucha</Boton>
@@ -39,6 +42,21 @@ import CargaArchivos from './CargaArchivos.astro';
   <!-- Piezas sueltas -->
   <template data-pieza="boton-sec"><Boton variante="secundario">Acción</Boton></template>
   <template data-pieza="enlace-sec"><Boton variante="secundario" href="#">Enlace</Boton></template>
+  <template data-pieza="etiqueta"><EtiquetaTecnica texto=" " variante="neutra" /></template>
+  <template data-pieza="descargas">
+    <section class="ent-d1" id="descargas" aria-labelledby="ent-d1-titulo">
+      <h3 class="ent-d1-titulo" id="ent-d1-titulo" tabindex="-1">D1 DESCARGAR TODO</h3>
+      <p class="gestion-ayuda" data-ayuda-d1></p>
+      <ul class="ent-lista"></ul>
+    </section>
+  </template>
+  <template data-pieza="fila-descarga">
+    <li class="ent-descarga">
+      <Archivo variante="descarga" tipo="audio" nombre=" " metadato=" " />
+      <div class="ent-descarga-accion"><Boton variante="secundario" data-descargar-cliente>Descargar WAV</Boton></div>
+      <p class="ent-descarga-error" data-error hidden></p>
+    </li>
+  </template>
   <template data-pieza="tarjeta"><TarjetaVersion /></template>
   <template data-pieza="tarjeta-sin"><TarjetaVersion conEscucha={false} /></template>
   <template data-pieza="tema">
@@ -171,7 +189,66 @@ import CargaArchivos from './CargaArchivos.astro';
     flex-direction: column;
     gap: var(--espacio-1);
   }
+  .entregables .ent-descargas:empty {
+    display: none;
+  }
+  .entregables .ent-d1 {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-4);
+    padding: var(--espacio-4);
+    border: var(--borde-grosor-base) solid var(--color-borde-fuerte);
+    background: var(--color-fondo-claro);
+  }
+  .entregables .ent-d1-titulo {
+    margin: 0;
+    color: var(--color-texto-principal);
+    font-size: var(--fuente-tamano-titulo-sm);
+  }
+  .entregables .ent-descarga {
+    display: grid;
+    gap: var(--espacio-3);
+    padding: var(--espacio-4);
+    border: var(--borde-grosor-base) solid var(--color-borde-fuerte);
+    background: var(--color-fondo-superficie);
+  }
+  .entregables .ent-descarga .archivo {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .entregables .ent-descarga-sub,
+  .entregables .ent-descarga-linea,
+  .entregables .ent-descarga-error {
+    margin: 0;
+    font-size: var(--fuente-tamano-pequeno);
+    overflow-wrap: anywhere;
+  }
+  .entregables .ent-descarga-sub {
+    color: var(--color-texto-principal);
+  }
+  .entregables .ent-descarga-linea {
+    color: var(--color-texto-cuerpo);
+  }
+  .entregables .ent-descarga-error {
+    color: var(--color-texto-alerta);
+  }
+  .entregables .ent-descarga .boton,
+  .entregables [data-generar] {
+    inline-size: 100%;
+  }
   @media (min-width: 64em) { /* punto-quiebre-escritorio */
+    .entregables .ent-descarga {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+    .entregables .ent-descarga-error {
+      grid-column: 1 / -1;
+    }
+    .entregables .ent-descarga .boton,
+    .entregables [data-generar] {
+      inline-size: auto;
+    }
     .entregables .ent-accion .boton,
     .entregables .ent-comprobar .boton {
       inline-size: auto;

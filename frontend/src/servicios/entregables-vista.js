@@ -6,14 +6,19 @@ import { IslaGestion } from './isla-gestion.js';
 import { quitarError, mostrarAviso, enfocarAviso, limpiarAvisos } from './formulario.js';
 import { sello, plural } from './proyectos.js';
 import {
-  obtenerEntregables, urlOriginal, reintentarEscucha, TIPOS, ESTADOS_VERSION, ESCUCHAS, metadato, identificador, fechaRelativa, fechaAbsoluta,
+  obtenerEntregables, urlOriginal, reintentarEscucha, obtenerDescargas, crearEnlace, abrirEnlace, enlaceVigente, lineaEnlace, textoContador,
+  TIPOS, ESTADOS_VERSION, ESCUCHAS, metadato, identificador, fechaRelativa, fechaAbsoluta,
 } from './entregables.js';
+import { soles } from './formatos.js';
 
 const el = (etiqueta, clase, texto) => Object.assign(document.createElement(etiqueta), { className: clase ?? '', textContent: texto ?? '' });
 const MOTIVO_DESCARGA = 'La descarga se habilita al completar el pago.';
+const MOTIVO_APROBAR = 'Se descarga cuando apruebes este máster.';
+const AYUDA_D1 = 'El máster aprobado de cada tema y la última versión de cada multipista. Cada enlace vale 7 días; puedes generar otro mientras conservemos los archivos (12 meses).';
 const ESCUCHA_GENERICA = 'No pudimos preparar la escucha. Ya avisamos al estudio.';
 const AYUDA = {
   cliente: 'Escucha cada versión y déjanos tus observaciones. La descarga de los WAV se habilita al completar el pago.',
+  clienteSaldado: 'Escucha cada versión y déjanos tus observaciones. Con todo pagado, descarga el máster aprobado y las multipistas.',
   personal: 'La mezcla y el máster pasan por la revisión del cliente. Las multipistas se entregan sin revisión.',
 };
 const ESTADO_TEXTO = (v) => ESTADOS_VERSION[v.estado][0].toUpperCase();
@@ -60,14 +65,35 @@ export class IslaEntregables extends IslaGestion {
     this.rol = this.getAttribute('rol') ?? (await obtenerPerfil()).rol;
     this.nombreCliente = this.getAttribute('cliente') || 'el cliente';
     this.temas = await obtenerEntregables(this.idProyecto);
+    await this.cargarDescargas();
     this.mostrar('datos');
     this.pintar();
+    if (location.hash === '#descargas') (this.querySelector('#ent-d1-titulo') ?? this.querySelector('[data-descargas] .aviso'))?.focus();
     return 'Entregables cargados.';
   }
 
   fallo(error) {
     if (error.estado === 404) this.mostrar('no-encontrada');
     else super.fallo(error);
+  }
+
+  // RF-12: saldo y enlaces vigentes. Si falla no rompe E1: el cliente ve su aviso y los botones deshabilitados; el Administrador, nada. El ingeniero no lo pide.
+  async cargarDescargas() {
+    this.descargas = null;
+    this.errorDescargas = null;
+    this.mapa = new Map();
+    if (this.rol === 'personal' || !this.temas.some((t) => this.tieneVersiones(t))) return;
+    try {
+      this.descargas = await obtenerDescargas(this.idProyecto);
+      this.mapa = new Map(this.descargas.versiones.map((x) => [x.version.id, x]));
+    } catch (e) {
+      this.descargas = null;
+      this.errorDescargas = e;
+    }
+  }
+
+  descargable(v) {
+    return v.descargable === true || this.mapa.has(v.id);
   }
 
   // Tras repintar: el titulo de la base no existe aqui; el foco va a la ayuda (datos) o al aviso.
@@ -85,6 +111,7 @@ export class IslaEntregables extends IslaGestion {
       if (e.estado === 401 || e.estado === 403) return this.sesion(e.estado);
       return enfocarAviso(mostrarAviso(this, 'error', ...this.mensajeError(e)));
     }
+    await this.cargarDescargas();
     this.pintarTemas();
     this.llenarTemasSelect();
     if (conAviso) this.vivo('Recargamos la lista de temas.');
@@ -99,7 +126,6 @@ export class IslaEntregables extends IslaGestion {
   // --- Pintado ---
 
   pintar() {
-    this.querySelector('[data-ayuda]').textContent = this.personal ? AYUDA.personal : AYUDA.cliente;
     const zona = this.querySelector('[data-zona-subir]');
     if (this.personal && this.temas.length) {
       const b = this.pieza('boton-sec');
@@ -114,7 +140,77 @@ export class IslaEntregables extends IslaGestion {
     return t.mezcla.length || t.master.length || t.multipistas.some((m) => m.versiones.length);
   }
 
+  // Aviso suelto dentro de E1 (sin rol vivo: lo anuncia la region de E1 o el foco). `extra`: enlace secundario al saldo, boton Reintentar.
+  avisoLocal(variante, titulo, texto, { enlace, boton } = {}) {
+    const lugar = document.createElement('div');
+    const aviso = mostrarAviso(this, variante, titulo, texto, { destino: lugar, boton });
+    aviso.removeAttribute('role');
+    aviso.tabIndex = -1;
+    if (enlace) {
+      const a = this.pieza('enlace-sec');
+      a.textContent = enlace.texto;
+      a.href = enlace.href;
+      const cuerpo = Object.assign(document.createElement('div'), { className: 'ent-accion' });
+      cuerpo.append(a);
+      aviso.querySelector('.aviso-cuerpo').append(cuerpo);
+    }
+    return lugar.firstElementChild;
+  }
+
+  // Ayuda de E1 y bloque de descargas: aviso de saldo, D1 (cliente) o linea de estado (Administrador). Spec RF-12-descargas.
+  pintarDescargas() {
+    const d = this.descargas;
+    this.querySelector('[data-ayuda]').textContent = this.personal ? AYUDA.personal : d?.saldado ? AYUDA.clienteSaldado : AYUDA.cliente;
+    const zona = this.querySelector('[data-descargas]');
+    zona.replaceChildren();
+    if (this.rol === 'personal') return;
+    if (this.admin) {
+      if (!d) return;
+      const pendiente = `Falta pagar ${soles(d.pendiente)}.`;
+      if (d.saldado) zona.append(sello(this.pieza('etiqueta'), 'DESCARGA HABILITADA', 'exito'));
+      else zona.append(this.avisoLocal('aviso', 'DESCARGA BLOQUEADA', pendiente));
+      return;
+    }
+    if (this.errorDescargas) {
+      const texto = this.mensajeError(this.errorDescargas)[1];
+      zona.append(this.avisoLocal('error', 'No pudimos comprobar tus descargas', texto, { boton: { texto: 'Reintentar', atributo: 'data-reintentar-descargas' } }));
+    } else if (d && !d.saldado) {
+      zona.append(this.avisoLocal('informacion', 'La descarga se habilita al completar el pago', `Falta pagar ${soles(d.pendiente)}.`, { enlace: { texto: 'Ver posproducción y saldo', href: '#saldo' } }));
+    } else if (d) {
+      const filas = [];
+      for (const t of this.temas) {
+        const candidatas = [[t.master[0], 'Máster'], ...t.multipistas.map((m) => [m.versiones[0], `Multipista ${m.pista}`])];
+        for (const [v, rotulo] of candidatas) if (v && this.descargable(v)) filas.push(this.fila(v, `${t.tema.nombre} · ${rotulo} ${identificador(v)}`));
+      }
+      if (!filas.length) return;
+      const nodo = this.pieza('descargas');
+      nodo.querySelector('[data-ayuda-d1]').textContent = AYUDA_D1;
+      nodo.querySelector('ul').append(...filas);
+      zona.append(nodo);
+    }
+  }
+
+  fila(v, subtitulo) {
+    const nodo = this.pieza('fila-descarga');
+    nodo.dataset.version = v.id;
+    const nombre = nodo.querySelector('.archivo-nombre');
+    nombre.textContent = nombre.title = v.nombre_archivo;
+    nombre.after(el('p', 'ent-descarga-sub', subtitulo));
+    nodo.querySelector('.archivo-metadato').textContent = metadato(v);
+    nodo.querySelector('.archivo-cuerpo').append(this.linea(v.id));
+    nodo.querySelector('[data-descargar-cliente]').setAttribute('aria-label', `Descargar WAV ${v.nombre_archivo}`);
+    return nodo;
+  }
+
+  // Linea del enlace de una version; `data-linea-enlace` deja actualizarla en la fila de D1 y en la tarjeta a la vez.
+  linea(idVersion) {
+    const p = el('p', 'ent-descarga-linea', lineaEnlace(this.mapa.get(idVersion)?.enlace));
+    p.dataset.lineaEnlace = idVersion;
+    return p;
+  }
+
   pintarTemas() {
+    this.pintarDescargas();
     const contenedor = this.querySelector('[data-temas]');
     const algunaEscucha = this.temas.some((t) => [...t.mezcla, ...t.master].some((v) => v.escucha?.estado === 'pendiente'));
     const zona = this.querySelector('[data-zona-comprobar]');
@@ -212,26 +308,43 @@ export class IslaEntregables extends IslaGestion {
       a.setAttribute('aria-label', `Abrir revisión de ${t.tema.nombre}, ${TIPOS[tipo]} ${identificador(v)}`);
       acciones.append(a);
     }
+    if (this.admin && actual && tipo !== 'mezcla') this.contador(nodo, v);
     if (this.personal) {
       const d = this.pieza('boton-sec');
       d.textContent = 'Descargar WAV';
       d.setAttribute('data-descargar', '');
       d.setAttribute('aria-label', `Descargar WAV ${v.nombre_archivo}`);
       acciones.append(d);
-    } else if (actual) {
-      const d = this.pieza('boton-sec');
-      d.textContent = 'Descargar WAV';
-      d.setAttribute('aria-disabled', 'true');
-      d.setAttribute('data-bloqueada', '');
-      d.setAttribute('aria-label', `Descargar WAV ${v.nombre_archivo}`);
-      const motivo = nodo.querySelector('[data-motivo]');
-      motivo.id = `motivo-${v.id}`;
-      motivo.hidden = false;
-      motivo.textContent = MOTIVO_DESCARGA;
-      d.setAttribute('aria-describedby', motivo.id);
-      acciones.append(d);
-    }
+    } else if (actual && tipo !== 'mezcla') this.descargaCliente(nodo, v, tipo);
     return nodo;
+  }
+
+  // Cliente, master o multipista Actual: "Descargar WAV" habilitado con su linea de enlace o deshabilitado con su motivo (mezcla e Historial no llevan boton).
+  descargaCliente(nodo, v, tipo) {
+    const b = this.pieza('boton-sec');
+    b.textContent = 'Descargar WAV';
+    b.setAttribute('aria-label', `Descargar WAV ${v.nombre_archivo}`);
+    const motivo = nodo.querySelector('[data-motivo]');
+    motivo.id = `motivo-${v.id}`;
+    motivo.hidden = false;
+    if (this.descargas?.saldado && this.descargable(v)) {
+      b.setAttribute('data-descargar-cliente', '');
+      motivo.textContent = lineaEnlace(this.mapa.get(v.id)?.enlace);
+      motivo.dataset.lineaEnlace = v.id;
+    } else {
+      b.setAttribute('aria-disabled', 'true');
+      b.setAttribute('data-bloqueada', '');
+      motivo.textContent = tipo === 'master' && v.estado !== 'aprobada' ? MOTIVO_APROBAR : MOTIVO_DESCARGA;
+    }
+    b.setAttribute('aria-describedby', motivo.id);
+    nodo.querySelector('[data-acciones]').append(b);
+  }
+
+  // Administrador: cuantas veces el cliente abrio un enlace de esta version.
+  contador(nodo, v) {
+    const x = this.mapa.get(v.id);
+    if (!x && v.descargas_total === undefined) return;
+    nodo.querySelector('[data-autor]').after(el('p', 'tv-secundario', textoContador(x?.version ?? v, x?.enlace)));
   }
 
   escucha(nodo, v) {
@@ -285,6 +398,72 @@ export class IslaEntregables extends IslaGestion {
     boton.focus();
   }
 
+  // RF-12: reutiliza el enlace vigente o crea uno, lo abre y descarga por el iframe oculto (sin navegar).
+  async descargarCliente(boton, generar = false) {
+    const raiz = boton.closest('[data-version]');
+    const idVersion = raiz.dataset.version;
+    const error = raiz.querySelector('[data-error]');
+    const etiqueta = boton.getAttribute('aria-label');
+    const nombre = etiqueta.replace('Descargar WAV ', '');
+    const original = boton.innerHTML;
+    raiz.querySelectorAll('[data-generar]').forEach((g) => g.remove());
+    error.hidden = true;
+    boton.disabled = true;
+    boton.setAttribute('aria-busy', 'true');
+    boton.setAttribute('aria-label', `Preparando descarga… ${nombre}`);
+    boton.textContent = 'Preparando descarga…';
+    let destino = boton;
+    try {
+      let enlace = generar ? null : enlaceVigente(this.mapa.get(idVersion)?.enlace);
+      enlace ??= await crearEnlace(idVersion);
+      const { url } = await abrirEnlace(enlace.id);
+      this.marcoDescarga ??= this.appendChild(Object.assign(document.createElement('iframe'), { hidden: true }));
+      this.marcoDescarga.src = url;
+      this.mapa.set(idVersion, { ...this.mapa.get(idVersion), enlace });
+      this.querySelectorAll(`[data-linea-enlace="${CSS.escape(idVersion)}"]`).forEach((l) => (l.textContent = lineaEnlace(enlace)));
+      this.vivo(`Descarga de ${nombre} iniciada.`);
+    } catch (e) {
+      destino = await this.falloDescarga(e, { raiz, boton, error, nombre, idVersion });
+    }
+    if (!boton.isConnected) return destino?.focus();
+    boton.innerHTML = original;
+    boton.disabled = false;
+    boton.removeAttribute('aria-busy');
+    boton.setAttribute('aria-label', etiqueta);
+    (destino ?? boton).focus();
+  }
+
+  // Devuelve el elemento que recibe el foco (el boton, o "Generar otro enlace" con el 410).
+  async falloDescarga(e, { raiz, boton, error, nombre, idVersion }) {
+    const decir = (texto) => ((error.textContent = texto), (error.hidden = false), boton);
+    if (e.estado === 401) return this.sesion(401);
+    if (e.estado === 403) {
+      decir('Solo el cliente del proyecto descarga desde aquí.');
+      boton.remove();
+      error.tabIndex = -1;
+      return error;
+    }
+    if (e.estado === 410) {
+      this.mapa.set(idVersion, { ...this.mapa.get(idVersion), enlace: null });
+      this.querySelectorAll(`[data-linea-enlace="${CSS.escape(idVersion)}"]`).forEach((l) => (l.textContent = lineaEnlace(null)));
+      decir(`El enlace de ${nombre} venció.`);
+      const g = this.pieza('boton-sec');
+      g.textContent = 'Generar otro enlace';
+      g.setAttribute('data-generar', '');
+      g.setAttribute('aria-label', `Generar otro enlace para ${nombre}`);
+      error.after(g);
+      return g;
+    }
+    const recarga = { saldo_pendiente: null, no_descargable: 'Esta versión ya no se descarga: quizá llegó un máster nuevo. Actualizamos la lista.' };
+    if (e.estado === 404 || (e.estado === 409 && e.codigo in recarga)) {
+      await this.refrescar();
+      if (e.codigo === 'saldo_pendiente') this.querySelector('[data-descargas] .aviso')?.focus();
+      else enfocarAviso(mostrarAviso(this, 'informacion', e.estado === 404 ? 'No encontramos ese archivo. Actualizamos la lista.' : recarga.no_descargable));
+      return null;
+    }
+    return decir(e.estado === 0 ? 'Sin conexión. Revisa tu red y vuelve a intentarlo.' : e.estado === 503 ? 'El almacenamiento no responde. Inténtalo en unos minutos.' : 'Algo salió mal. Inténtalo de nuevo.');
+  }
+
   async reintentarEscucha(boton) {
     const id = boton.closest('[data-version]').dataset.version;
     boton.disabled = true;
@@ -299,6 +478,11 @@ export class IslaEntregables extends IslaGestion {
     await this.refrescar();
     this.vivo('Escucha en preparación.');
     (this.querySelector('[data-comprobar]') ?? this.querySelector('[data-ayuda]')).focus();
+  }
+
+  async reintentarDescargas() {
+    await this.refrescar();
+    (this.querySelector('[data-descargas] .aviso, #ent-d1-titulo') ?? this.querySelector('[data-ayuda]')).focus();
   }
 
   async comprobar() {
@@ -427,6 +611,9 @@ export class IslaEntregables extends IslaGestion {
     if (b.matches('[data-abrir-subida]')) this.abrirSubida(b);
     else if (b.matches('[data-volver-subida]')) this.volver();
     else if (b.matches('[data-descargar]')) this.descargar(b);
+    else if (b.matches('[data-descargar-cliente]')) this.descargarCliente(b);
+    else if (b.matches('[data-generar]')) this.descargarCliente(b.closest('[data-version]').querySelector('[data-descargar-cliente]'), true);
+    else if (b.matches('[data-reintentar-descargas]')) this.reintentarDescargas();
     else if (b.matches('[data-bloqueada]')) e.preventDefault();
     else if (b.matches('[data-reintentar-escucha]')) this.reintentarEscucha(b);
     else if (b.matches('[data-comprobar]')) this.comprobar();
