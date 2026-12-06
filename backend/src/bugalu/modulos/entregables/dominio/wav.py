@@ -77,6 +77,9 @@ async def leer_cabecera(leer: LeerRango, tamano: int) -> InfoWav:
             canales, frecuencia, alineacion, bits, _ = formato
             if largo == 0 or cuerpo + largo > tamano:
                 raise _invalido("los datos no caben en el archivo")
-            return InfoWav(largo // alineacion * 1000 // frecuencia, frecuencia, bits, canales)
+            duracion_ms = largo // alineacion * 1000 // frecuencia
+            if duracion_ms < 1:
+                raise _invalido("audio vacío")
+            return InfoWav(duracion_ms, frecuencia, bits, canales)
         posicion = cuerpo + largo + (largo & 1)
     raise _invalido("falta el formato o los datos")

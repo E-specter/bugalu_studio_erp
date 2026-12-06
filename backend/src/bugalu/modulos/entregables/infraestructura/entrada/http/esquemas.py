@@ -14,7 +14,7 @@ from bugalu.modulos.entregables.dominio import modelos
 Tipo = Literal["mezcla", "master", "multipista"]
 Categoria = Literal["voz", "instrumentos", "balance", "efectos", "edicion", "otro"]
 Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
-MarcaMs = Annotated[int, Field(ge=0, le=2**31 - 1)]
+MarcaMs = Annotated[int, Field(ge=0, le=2**31 - 1, strict=True)]
 
 # --- entradas -----------------------------------------------------------------------------------
 
@@ -26,7 +26,7 @@ class NuevaSubida(BaseModel):
     tipo: Tipo
     pista: Nombre | None = None
     nombre_original: Nombre
-    tamano_bytes: Annotated[int, Field(ge=1)]  # el tope de 2 GB responde 413, no 422
+    tamano_bytes: Annotated[int, Field(ge=1, strict=True)]  # el tope de 2 GB responde 413, no 422
 
 
 class NuevaObservacion(BaseModel):

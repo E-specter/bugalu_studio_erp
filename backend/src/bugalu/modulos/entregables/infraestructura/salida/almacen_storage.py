@@ -31,6 +31,13 @@ def _caducidad(token: str) -> datetime:
         return datetime.now(UTC) + VIGENCIA_TOKEN_SUBIDA
 
 
+def _codigo_storage(respuesta: httpx.Response) -> str | None:
+    try:
+        return str(respuesta.json()["code"])
+    except ValueError, KeyError, TypeError:
+        return None
+
+
 class AlmacenEntregablesStorage:
     def __init__(
         self,
@@ -72,6 +79,13 @@ class AlmacenEntregablesStorage:
                 )
             if not (permitir_404 and respuesta.status_code in (400, 404, 416)):
                 respuesta.raise_for_status()
+            if (
+                permitir_404
+                and respuesta.status_code == 400
+                and _codigo_storage(respuesta) != "NoSuchKey"
+            ):
+                # 400 es "no existe" y tambien "clave invalida": solo `code` las distingue
+                respuesta.raise_for_status()
         except httpx.HTTPError as error:
             raise AlmacenamientoNoDisponible("No se pudo usar el almacenamiento ahora.") from error
         return respuesta
@@ -93,7 +107,7 @@ class AlmacenEntregablesStorage:
             permitir_404=True,
             headers={"Range": f"bytes={desde}-{desde + cuantos - 1}"},
         )
-        if respuesta.status_code in (400, 404):
+        if respuesta.status_code in (400, 404):  # un 400 que no es 404 ya lanzo en _pedir
             return None
         if respuesta.status_code == 416:  # rango fuera del objeto
             return b"", 0

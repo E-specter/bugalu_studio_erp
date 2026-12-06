@@ -64,7 +64,7 @@ class ConfirmarSubida:
 
             info = await leer_cabecera(leer, tamano)
         except FormatoNoAdmitido:
-            # CA-03: el objeto no vale y se borra. Si Storage falla, la reserva sigue y caduca sola.
+            # CA-03: se borra el objeto y luego se descarta; si Storage falla, la reserva sigue.
             await self._almacen.borrar(subida.ruta)
             async with self._abrir() as repo:
                 await repo.descartar(id_subida)
