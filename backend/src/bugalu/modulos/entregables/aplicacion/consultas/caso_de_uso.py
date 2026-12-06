@@ -50,7 +50,11 @@ class UrlDeVersion:
     async def ejecutar(self, id_version: UUID) -> UrlFirmada:
         async with self._abrir() as repo:
             ruta = await repo.ruta(id_version, self._que)
-        url = await self._almacen.firmar(ruta, VIGENCIA_SEGUNDOS)
+            # el original baja como adjunto con su nombre_archivo (RN-08)
+            version = await repo.version(id_version) if self._que == "original" else None
+        url = await self._almacen.firmar(
+            ruta, VIGENCIA_SEGUNDOS, version.nombre_archivo if version else None
+        )
         return UrlFirmada(url, datetime.now(UTC) + timedelta(seconds=VIGENCIA_SEGUNDOS))
 
 

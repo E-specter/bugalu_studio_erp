@@ -10,7 +10,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import cast
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 import httpx
 
@@ -121,12 +121,14 @@ class AlmacenEntregablesStorage:
     async def borrar(self, ruta: str) -> None:
         await self._pedir("DELETE", f"/object/{BUCKET}/{ruta}", permitir_404=True)
 
-    async def firmar(self, ruta: str, segundos: int) -> str:
+    async def firmar(self, ruta: str, segundos: int, descarga: str | None = None) -> str:
         respuesta = await self._pedir(
             "POST", f"/object/sign/{BUCKET}/{ruta}", json={"expiresIn": segundos}
         )
         try:
-            return f"{self._publica}{respuesta.json()['signedURL']}"
+            url = f"{self._publica}{respuesta.json()['signedURL']}"
+            # `download=<nombre>` hace que Storage responda Content-Disposition: attachment
+            return f"{url}&download={quote(descarga, safe='')}" if descarga else url
         except (ValueError, KeyError, TypeError) as error:
             raise AlmacenamientoNoDisponible("Respuesta invalida del almacenamiento.") from error
 
