@@ -220,5 +220,14 @@ DATOS_AVISOS: dict[str, dict[str, Any]] = {
         "id": "h-1", "numero": "000000042-2026", "tipo": None,
         "vence_respuesta": "2027-04-01T04:59:59+00:00", "dias": 3,
     }]},
+    # RF-09/10: la base suma a los datos del proyecto los de la version (nunca rutas del almacenamiento)
+    "version_lista": {**_P, **_FICHA, "id_version": "v-1", "tema": "Luna <Roja>", "tipo": "mezcla", "version": "v2.1"},
+    "multipistas_entregadas": {**_P, **_FICHA, "cantidad": 32, "pistas": [
+        {"tema": "Uno", "pista": "Voz principal", "version": "v1.0"}] * 30},
+    "cambios_pedidos": {
+        **_P, **_FICHA, "id_version": "v-1", "tema": "Uno", "tipo": "master", "version": "v1.0",
+        "observaciones": 1, "ronda": 2, "pactadas": 3,
+    },
+    "version_aprobada": {**_P, **_FICHA, "id_version": "v-1", "tema": "Uno", "tipo": "mezcla", "version": "v3.0"},
     "calendario_desconectado": {},  # RF-19: la base lo encola sin datos (`calendario_desconectar`)
 }  # fmt: skip

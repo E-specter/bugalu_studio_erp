@@ -22,6 +22,8 @@ PERMITIDOS: dict[str, set[str]] = {
     "personal": {"catalogo"},
     # RF-14A: solo lee por funciones SQL; el CSV comun vive en compartido/csv_seguro.py
     "reportes": set(),
+    # RF-09/10: SQL propio; los avisos los encola la base y los redacta `notificaciones`
+    "entregables": set(),
 }
 
 
