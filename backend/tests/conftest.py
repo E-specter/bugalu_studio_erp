@@ -179,16 +179,22 @@ def textos_aislados(configuracion: Configuracion) -> Iterator[None]:
 
     Las tablas son inmutables a proposito: aqui se apagan sus triggers de usuario un instante.
     """
-    tablas = ("aceptacion", "texto_legal")
+    tablas = ("evaluacion", "aceptacion", "texto_legal")
+    # `evaluacion.id_aceptacion` (RF-13) apunta a la aceptacion del testimonio: esas salen antes.
     vaciar = (
         *(f"alter table public.{t} disable trigger user" for t in tablas),
-        *(f"delete from public.{t}" for t in tablas),
+        "delete from public.evaluacion where id_aceptacion is not null",
+        *(f"delete from public.{t}" for t in tablas[1:]),
         "delete from public.notificacion where tipo = 'texto_legal_nuevo'",
         *(f"alter table public.{t} enable trigger user" for t in tablas),
     )
     with psycopg.connect(configuracion.url_base_datos_admin, autocommit=True) as c:
         c.execute("create temp table copia_texto as select * from public.texto_legal")
         c.execute("create temp table copia_aceptacion as select * from public.aceptacion")
+        c.execute(
+            "create temp table copia_evaluacion as select * from public.evaluacion "
+            "where id_aceptacion is not null"
+        )
         c.execute(
             "create temp table copia_aviso as select * from public.notificacion "
             "where tipo = 'texto_legal_nuevo'"
@@ -200,6 +206,9 @@ def textos_aislados(configuracion: Configuracion) -> Iterator[None]:
             c.execute(orden)
         c.execute("insert into public.texto_legal select * from copia_texto")
         c.execute("insert into public.aceptacion select * from copia_aceptacion")
+        c.execute("alter table public.evaluacion disable trigger user")
+        c.execute("insert into public.evaluacion select * from copia_evaluacion")
+        c.execute("alter table public.evaluacion enable trigger user")
         c.execute("insert into public.notificacion select * from copia_aviso")
 
 

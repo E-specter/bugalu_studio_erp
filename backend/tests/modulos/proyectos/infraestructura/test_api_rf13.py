@@ -117,6 +117,20 @@ def evaluaciones_antes_que_los_textos(
 
 
 @pytest.fixture
+def resumen_testimonio(textos_de_prueba: None, configuracion: Configuracion) -> None:
+    """Precision 6 (b): el testimonio exige el resumen `testimonio` en la politica vigente (la 1.1.0 lo trae)."""
+    with psycopg.connect(configuracion.url_base_datos_admin, autocommit=True) as c:
+        c.execute("alter table public.texto_legal disable trigger user")
+        try:
+            c.execute(
+                "update public.texto_legal set resumenes = resumenes || "
+                "jsonb_build_object('testimonio', 'Resumen de prueba') where tipo = 'politica_privacidad'"
+            )
+        finally:
+            c.execute("alter table public.texto_legal enable trigger user")
+
+
+@pytest.fixture
 async def proy(
     cliente: AsyncClient,
     administrador: UsuarioDePrueba,
@@ -497,6 +511,7 @@ async def test_encuesta_por_la_api_forma_permisos_y_bordes(
     personal: UsuarioDePrueba,
     cerrado: dict[str, Any],
     sql: Ejecutar,
+    resumen_testimonio: None,
 ) -> None:
     p = cerrado
     malos: list[dict[str, Any]] = [

@@ -35,6 +35,7 @@ from tests.modulos.proyectos.infraestructura.test_api_rf13 import (  # noqa: F40
     NOTAS,
     evaluaciones_antes_que_los_textos,
     politica,
+    resumen_testimonio,
 )
 from tests.modulos.reservas.infraestructura.conftest import Ejecutar, con
 
@@ -244,6 +245,7 @@ async def test_retirar_contra_publicar_nunca_queda_publicado_sin_autorizacion(
     cliente_a: UsuarioDePrueba,
     proy: dict[str, Any],
     sql: Ejecutar,
+    resumen_testimonio: None,
 ) -> None:
     await cliente.post(f"{RUTA}/proyectos/{proy['id']}/cierre", headers=con(administrador))
     e = (

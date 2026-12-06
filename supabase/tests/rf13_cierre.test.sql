@@ -391,6 +391,11 @@ select public.procesar_cierres();
 select is(public.t13_val(format('select estado from public.proyecto_musical where id = %L', public.t13('p3'))), 'cerrado', 'CA-05: vence justo ahora: se cierra');
 
 -- 6. Encuesta (CA-07)
+-- precision 6 (b): el testimonio exige el resumen `testimonio` en la politica vigente (la 1.1.0 lo trae)
+alter table public.texto_legal disable trigger texto_legal_sin_edicion;
+update public.texto_legal set resumenes = resumenes || '{"testimonio": "Resumen de prueba"}'::jsonb
+ where tipo = 'politica_privacidad' and version = (select version from public.textos_vigentes() where tipo = 'politica_privacidad');
+alter table public.texto_legal enable trigger texto_legal_sin_edicion;
 set local role authenticated;
 select public.t13_como('c1');
 select is(public.t13_err(format('select public.evaluar_proyecto(%L, ''{"general":5,"calidad":5,"atencion":5,"plazos":5,"recomendacion":10}'')', public.t13('p1'))),
