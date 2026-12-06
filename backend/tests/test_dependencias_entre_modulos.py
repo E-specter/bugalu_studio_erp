@@ -20,6 +20,8 @@ PERMITIDOS: dict[str, set[str]] = {
     "asesorias": {"catalogo", "reservas"},
     # tecnicos: precio puro de catalogo; la foto va por compartido/almacen_fotos; el resto es SQL
     "personal": {"catalogo"},
+    # RF-14A: solo lee por funciones SQL; el CSV comun vive en compartido/csv_seguro.py
+    "reportes": set(),
 }
 
 
