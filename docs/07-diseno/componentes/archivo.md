@@ -22,12 +22,12 @@ depende_de: [diseno-tokens, comp-etiqueta-tecnica]
 | Variante | Acción | Uso |
 |---|---|---|
 | Adjunto | Quitar (`x`) | Referencias del brief, captura de pago antes de enviar |
-| Descarga | Descargar (`download`) por formato (WAV, MP3, FLAC) | Máster definitivo ([RF-12](../../03-requerimientos/RF-12.md)) |
+| Descarga | Secundario "Descargar WAV" (en la v1 solo WAV); bajo el metadato, la línea del enlace ("Enlace válido hasta el {fecha}" o "Al descargar creamos un enlace válido por 7 días.") | Máster aprobado y multipistas en D1 de [descargas](../pantallas/RF-12-descargas.md) |
 | Lectura | Ninguna, o enlace "Abrir {nombre}" (`external-link`, pestaña nueva) | Historial; comprobante PDF en la [ficha del pago](../pantallas/RF-05-pagos.md) |
 
 ## Estados
 
-Las acciones cumplen los [estados comunes](README.md#estados-comunes). Rechazado por el servidor (Adjunto, [carga de archivos](carga-archivos.md#adjuntos-de-reclamo)): borde `color-texto-alerta` y mensaje de error común debajo, unido a "Quitar" con `aria-describedby`. Descarga no habilitada (pago pendiente, [RF-11](../../03-requerimientos/RF-11.md)): botón deshabilitado con motivo visible ("Disponible al validar el pago de posproducción").
+Las acciones cumplen los [estados comunes](README.md#estados-comunes). Rechazado por el servidor (Adjunto, [carga de archivos](carga-archivos.md#adjuntos-de-reclamo)): borde `color-texto-alerta` y mensaje de error común debajo, unido a "Quitar" con `aria-describedby`. Descarga: preparando, botón en Carga "Preparando descarga…"; enlace vencido (410), bajo la fila "El enlace de {nombre} venció." + Secundario "Generar otro enlace"; otros fallos, su texto bajo la fila ([descargas](../pantallas/RF-12-descargas.md#estados)). Sin saldo, la fila no se pinta: el motivo va en la [tarjeta de versión](tarjeta-version.md).
 
 ## Tokens
 
@@ -39,7 +39,7 @@ Resultado de [carga-archivos](carga-archivos.md); dentro de [tarjeta-version](ta
 
 ## Accesibilidad
 
-- Enlace de descarga con `download` y texto completo: "Descargar CYBERNETIC_MIX_V3 en WAV (54 MB)".
+- Botón de descarga con el archivo en el nombre accesible: "Descargar WAV CYBERNETIC_MIX_V3.wav".
 - Botón quitar: `aria-label="Quitar <nombre>"`.
 - Miniatura: `alt="Vista previa de <nombre>"`. Enlace a pestaña nueva: "Abrir {nombre}" + "(pestaña nueva)" visualmente oculto ("Abrir comprobante.pdf (pestaña nueva)"); por eso `nombre` es el nombre de un archivo, en minúsculas, no una frase.
 

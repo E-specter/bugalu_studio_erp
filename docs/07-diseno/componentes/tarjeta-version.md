@@ -16,7 +16,7 @@ depende_de: [diseno-tokens, comp-indicador-estado]
 3. Archivo (`fuente-familia-tecnica`), metadato y autor y fecha. El metadato: "WAV · 24 bits · 48 kHz · Estéreo · 3:45 · 54,2 MB" (kHz con coma; 1 canal "Mono", 2 "Estéreo"; tamaño en MB o, desde 1 GB, en GB, con un decimal y coma). Autor y fecha: "Subida {fecha relativa} por {nombre}" en `<time>` ([formato](../patrones/estructura-app.md#formato-de-datos)). Solo personal: "Archivo original: {nombre}".
 4. [Etiqueta](etiqueta-tecnica.md) de estado: EN REVISIÓN (Aviso) · REEMPLAZADA (Neutra) · CAMBIOS PEDIDOS (Aviso) · APROBADA (Éxito) · ENTREGADA (Neutra).
 5. Indicador de escucha ([indicador](indicador-estado.md)), solo en mezcla y máster; en multipistas no hay. En línea: `lista` Correcto "ESCUCHA LISTA" · `pendiente` Pendiente "PREPARANDO ESCUCHA" · `error` Problema "ESCUCHA CON ERROR".
-6. Acciones: en mezcla y máster, enlace Secundario "Abrir revisión" → `/app/proyectos/version?id={id}`. Personal: Secundario "Descargar WAV" (`download`), que navega a la URL firmada (1 h). Cliente: en las tarjetas Actual, "Descargar WAV" deshabilitado (ver Estados).
+6. Acciones: en mezcla y máster, enlace Secundario "Abrir revisión" → `/app/proyectos/version?id={id}`. Personal: Secundario "Descargar WAV" (`download`), que navega a la URL firmada (1 h). Cliente ([descargas](../pantallas/RF-12-descargas.md)): solo en máster y multipista Actual, "Descargar WAV" habilitado si la versión es descargable (con la línea "Enlace válido hasta el {fecha}") o deshabilitado con su motivo; mezcla e Historial, sin botón. Administrador, en las Actual descargables: "Descargas del cliente: {n} · última el {fecha}" o "El cliente aún no la descarga."
 
 ## Variantes
 
@@ -36,7 +36,8 @@ Enlaces y botones cumplen los [estados comunes](README.md#estados-comunes). Prop
 |---|---|
 | Escucha pendiente | Bajo el indicador: "Suele estar lista en un par de minutos." + Secundario "Comprobar escucha" (una vez por panel, no por tarjeta) |
 | Escucha con error | Bajo el indicador: Administrador, el texto de `escucha.error` ("Falta ffmpeg en el servidor"); ingeniero y cliente, "No pudimos preparar la escucha. Ya avisamos al estudio." Ingeniero y Administrador: Secundario "Reintentar escucha" |
-| Descarga deshabilitada | Cliente, en Actual: "Descargar WAV" con `aria-disabled="true"` (sigue enfocable) y el motivo debajo, "La descarga se habilita al completar el pago.", unido por `aria-describedby` |
+| Descarga deshabilitada | Cliente, en máster o multipista Actual: "Descargar WAV" con `aria-disabled="true"` (sigue enfocable) y el motivo debajo, unido por `aria-describedby`: "La descarga se habilita al completar el pago." o, máster sin aprobar, "Se descarga cuando apruebes este máster." |
+| Enlace vencido | Bajo la tarjeta: "El enlace de {nombre_archivo} venció." + Secundario "Generar otro enlace" |
 | Descarga pidiendo URL | Botón en Carga "Preparando descarga…" |
 | Descarga con fallo | Bajo la tarjeta, "No pudimos preparar la descarga. Inténtalo de nuevo." |
 
