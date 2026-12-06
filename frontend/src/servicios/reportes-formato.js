@@ -35,7 +35,7 @@ export const sentido = (v) => (v > 0 ? 'sube' : v < 0 ? 'baja' : undefined);
 export const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 export const hora = (h) => `${String(h).padStart(2, '0')}:00`;
 export const METODOS = { transferencia: 'Transferencia', yape: 'Yape', plin: 'Plin', tarjeta: 'Tarjeta' };
-export const ORIGENES = { sala: 'SALA', asesoria: 'ASESORÍA', cotizacion: 'COTIZACIÓN' };
+export const ORIGENES = { sala: 'SALA', asesoria: 'ASESORÍA', cotizacion: 'COTIZACIÓN', posproduccion: 'POSPRODUCCIÓN' };
 export const TIPOS_RESERVA = { sala: 'Sala', asesoria: 'Asesoría' };
 export const MOTIVOS = { cliente: 'Por el cliente', caducada: 'Caducó sin pago', administrador: 'Por el Administrador' };
 export const nivel = (n) => (n === 1 ? 'Nivel 1' : n === 2 ? 'Nivel 2' : 'Del estudio');
