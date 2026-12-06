@@ -1,15 +1,17 @@
 ---
 id: legal-resumenes-pantallas
 titulo: Resúmenes de los textos legales para cada aceptación
-estado: borrador
-version: 0.4.0
-vigente_desde: por definir
+estado: aprobado
+version: 1.0.0
+vigente_desde: 2026-12-06
 depende_de: [ADR-012, ADR-015, RF-01, RF-04, RF-05, RF-15, RF-17, RF-18]
 ---
 
 # Resúmenes para las pantallas de aceptación
 
-> **Borrador para revisión legal. No es asesoría legal ni está vigente.** Debe revisarlo el mismo abogado que revise los textos completos ([ADR-012](../00-proyecto/decisiones/ADR-012-textos-legales-y-consentimientos.md)).
+> **Aprobado por el abogado el 2026-12-06 (versión 1.0.0, vigente desde esa fecha).** Lo aprobó el mismo abogado que revisó los textos completos ([ADR-012](../00-proyecto/decisiones/ADR-012-textos-legales-y-consentimientos.md)).
+
+**Versión 1.0.0 · Vigente desde: 2026-12-06**
 
 Antes de cada aceptación, la interfaz muestra el resumen de su paso, un enlace al texto completo con su versión y una casilla. Reglas para todas las pantallas:
 
@@ -22,7 +24,7 @@ Antes de cada aceptación, la interfaz muestra el resumen de su paso, un enlace 
 
 **Resumen:** Para crear tu cuenta te pedimos datos verdaderos: nombre, documento de identidad, teléfono y correo (domicilio y redes son opcionales). Los usamos para gestionar tus reservas, pagos y avisos, se guardan en un servidor del estudio y solo los compartimos con quienes nos ayudan a prestarte el servicio, como Google para los correos y el calendario del estudio. Puedes ver, corregir o pedir que borremos tus datos cuando quieras.
 
-**Casilla (obligatoria):** "Acepto los [Términos de uso](terminos-de-uso.md) (versión 0.2.0) y he leído la [Política de privacidad](politica-de-privacidad.md) (versión 0.3.0)."
+**Casilla (obligatoria):** "Acepto los [Términos de uso](terminos-de-uso.md) (versión 1.0.0) y he leído la [Política de privacidad](politica-de-privacidad.md) (versión 1.0.0)."
 
 **Si es una agrupación, casilla adicional (obligatoria):** "Declaro que represento a la agrupación, que sus integrantes me autorizaron a contratar por ella y a dar sus datos, y que conocen estos textos."
 
@@ -36,13 +38,13 @@ Antes de cada aceptación, la interfaz muestra el resumen de su paso, un enlace 
 
 **Resumen:** El precio que ves incluye el IGV y queda fijo al reservar. Para confirmar tu reserva pagas el adelanto del 50 % antes del [fecha y hora límite]; si no registras un pago para entonces, se cancela sola y sin costo. Sin pagos puedes cancelar gratis; con pagos, se aplica un crédito o una penalización según avises con más de 48 horas, entre 48 y 24 horas o con menos de 24 horas. El saldo se paga hasta 48 horas después de la sesión. Las grabaciones de tus másteres y entregables pactados son tuyas, y el estudio puede usar fragmentos breves para su promoción, con los límites de las condiciones. En el estudio sigues sus reglas de uso y respetas el aforo de la sala; si tú o tus acompañantes dañan algo por descuido o mal uso, pagas el costo real de repararlo o reponerlo (con depreciación) y los gastos de gestión, según un acta con fotos.
 
-**Casilla (obligatoria):** "Acepto las [Condiciones de contratación](condiciones-de-contratacion.md) (versión 0.4.0), incluidos la [propiedad intelectual de las grabaciones](condiciones-propiedad-intelectual.md) y el [uso del estudio y daños](condiciones-uso-y-danos.md)."
+**Casilla (obligatoria):** "Acepto las [Condiciones de contratación](condiciones-de-contratacion.md) (versión 1.0.0), incluidos la [propiedad intelectual de las grabaciones](condiciones-propiedad-intelectual.md) y el [uso del estudio y daños](condiciones-uso-y-danos.md)."
 
 ## Asesoría
 
 **Resumen:** La asesoría dura 30 o 60 minutos y tiene un precio fijo con IGV incluido, que pagas por adelantado en un solo pago; queda confirmada cuando validamos tu pago. Si es virtual, recibes el enlace de Google Meet en tu correo. Si no asistes dentro de 15 minutos, no hay devolución; si avisas con anticipación, puedes reprogramar según la política por niveles, sin devolución.
 
-**Casilla (obligatoria):** "Acepto las [Condiciones de contratación](condiciones-de-contratacion.md) (versión 0.4.0)."
+**Casilla (obligatoria):** "Acepto las [Condiciones de contratación](condiciones-de-contratacion.md) (versión 1.0.0)."
 
 ## Registro de un pago
 
@@ -54,7 +56,7 @@ Antes de cada aceptación, la interfaz muestra el resumen de su paso, un enlace 
 
 **Resumen:** Es opcional y no cambia nada de tu servicio. Te enviaremos novedades, ofertas y eventos, algunos elegidos según los servicios que usaste, por correo y, si lo marcas, por WhatsApp. Puedes darte de baja cuando quieras desde cualquier correo o desde tu perfil.
 
-**Casillas (opcionales, separadas):** "Quiero recibir promociones por correo." · "Quiero recibir promociones por WhatsApp." [verificar canal: art. 58.1 e del Código del Consumidor]
+**Casillas (opcionales, separadas):** "Quiero recibir promociones por correo." · "Quiero recibir promociones por WhatsApp."
 
 ## Usos promocionales
 

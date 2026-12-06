@@ -1,8 +1,8 @@
-# 08 · Textos legales (borradores)
+# 08 · Textos legales
 
-> **Decisión del usuario (2026-12-03):** la revisión del abogado se aplaza. Mientras tanto, los borradores se usan con las recomendaciones más óptimas, legítimas y favorables para la empresa; los puntos marcados "[verificar]" siguen en la lista para cuando se haga la revisión.
+> **Antecedente, decisión del usuario (2026-12-03):** la revisión del abogado se aplaza. Mientras tanto, los borradores se usan con las recomendaciones más óptimas, legítimas y favorables para la empresa; los puntos marcados "[verificar]" siguen en la lista para cuando se haga la revisión.
 
-> **Borradores para revisión de un abogado colegiado en el Perú. No son asesoría legal ni están vigentes.** Los redactó el equipo del proyecto según [ADR-012](../00-proyecto/decisiones/ADR-012-textos-legales-y-consentimientos.md); ninguno se publica en la plataforma hasta que el abogado los revise y el estudio los apruebe.
+> **Aprobados por el abogado el 2026-12-06:** versión 1.0.0 de cada texto, vigente desde esa fecha. Los textos se publican en la plataforma con su versión y su fecha; cada versión publicada es inmutable (ver [Versionado](#versionado)).
 
 ## Índice
 

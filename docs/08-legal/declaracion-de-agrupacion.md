@@ -1,17 +1,17 @@
 ---
 id: legal-declaracion-de-agrupacion
 titulo: Declaración de representación de una agrupación
-estado: borrador
-version: 0.2.0
-vigente_desde: por definir
+estado: aprobado
+version: 1.0.0
+vigente_desde: 2026-12-06
 depende_de: [ADR-012, ADR-015, RF-17]
 ---
 
 # Declaración de representación de una agrupación
 
-Versión 0.2.0 · vigente desde: por definir.
+Versión 1.0.0 · vigente desde: 2026-12-06.
 
-> **Borrador para revisión de un abogado colegiado en el Perú.** No está vigente.
+> **Aprobado por el abogado el 2026-12-06 (versión 1.0.0, vigente desde esa fecha).**
 
 Esta declaración la acepta quien registra una cuenta como **agrupación** (banda, dúo, colectivo u otro grupo) en la plataforma de Bugalú Studio, que opera Aural Perú E.I.R.L. ([Términos de uso](terminos-de-uso.md)).
 
@@ -30,7 +30,7 @@ Solo nombre y rol en la agrupación, para identificar a quién atendemos en el e
 
 ## Integrantes menores de edad
 
-Si algún integrante es menor de 18 años, su madre, padre o tutor debe autorizar su participación según la sección [Menores de edad](condiciones-de-contratacion.md#menores-de-edad) antes de que asista a una sesión [verificar].
+Si algún integrante es menor de 18 años, su madre, padre o tutor debe autorizar su participación según la sección [Menores de edad](condiciones-de-contratacion.md#menores-de-edad) antes de que asista a una sesión.
 
 ## Responsabilidad
 

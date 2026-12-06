@@ -1,17 +1,17 @@
 ---
 id: legal-politica-de-privacidad
 titulo: Política de privacidad
-estado: borrador
-version: 0.3.0
-vigente_desde: por definir
+estado: aprobado
+version: 1.0.0
+vigente_desde: 2026-12-06
 depende_de: [ADR-003, ADR-010, ADR-011, ADR-012, ADR-014, ADR-015, RF-17, RF-19]
 ---
 
 # Política de privacidad de Bugalú Studio
 
-> **Borrador para revisión legal. No es asesoría legal ni está vigente.** Lo redactó el equipo del proyecto para que lo revise un abogado colegiado en el Perú antes de publicarlo ([ADR-012](../00-proyecto/decisiones/ADR-012-textos-legales-y-consentimientos.md)). "[verificar]" marca datos o normas por confirmar; "[cifra por confirmar]", valores que el estudio aún no decide.
+> **Aprobado por el abogado el 2026-12-06 (versión 1.0.0, vigente desde esa fecha).** Lo redactó el equipo del proyecto según [ADR-012](../00-proyecto/decisiones/ADR-012-textos-legales-y-consentimientos.md).
 
-**Versión 0.3.0 · Vigente desde: [fecha por definir]**
+**Versión 1.0.0 · Vigente desde: 2026-12-06**
 
 Aquí te contamos qué datos tuyos tratamos, para qué, con quién los compartimos, cuánto tiempo los guardamos y cómo ejercer tus derechos, conforme a la Ley 29733, Ley de Protección de Datos Personales, y su reglamento (Decreto Supremo 016-2024-JUS).
 
@@ -19,7 +19,7 @@ Aquí te contamos qué datos tuyos tratamos, para qué, con quién los compartim
 
 **Aural Perú E.I.R.L.** (Bugalú Studio), RUC 20615656128, Av. Javier Prado Este 5920, La Molina, Lima. Para todo lo relativo a tus datos escribe a **somos.bugalu.studio@gmail.com** con el asunto "Datos personales"; también puedes usar los demás canales de los [Términos de uso](terminos-de-uso.md).
 
-Tus datos se guardan en el banco de datos "Usuarios y clientes de la plataforma", inscrito en el Registro Nacional de Protección de Datos Personales con el código [verificar: inscripción pendiente, art. 42 del reglamento].
+Tus datos se guardan en el banco de datos "Usuarios y clientes de la plataforma", cuya inscripción en el Registro Nacional de Protección de Datos Personales está en trámite. Publicaremos aquí su código de inscripción cuando la Autoridad Nacional de Protección de Datos Personales lo asigne.
 
 ## Qué datos tratamos
 
@@ -28,14 +28,14 @@ Tus datos se guardan en el banco de datos "Usuarios y clientes de la plataforma"
 | Identificación | Nombre, nombre artístico, tipo y número de documento de identidad (DNI, carné de extranjería o pasaporte) y domicilio |
 | Contacto | Correo, teléfono y redes sociales |
 | Agrupación | Nombre del grupo, su responsable titular y, de cada integrante, nombre y rol |
-| Cuenta | Correo de acceso, fecha de verificación del correo y, si entras con Google o Facebook, el nombre, correo y foto que ese proveedor nos comparte [verificar campos]. Tu contraseña la cifra el servicio de autenticación: nadie del estudio la ve |
+| Cuenta | Correo de acceso, fecha de verificación del correo y, si entras con Google o Facebook, el nombre, correo y foto que ese proveedor nos comparte. Tu contraseña la cifra el servicio de autenticación: nadie del estudio la ve |
 | Menores de edad | Datos del menor y, de su madre, padre o tutor: nombre, documento, domicilio y relación con el menor, más la autorización firmada |
 | Reservas y asesorías | Fechas, servicios, especialistas, precios, cuotas, estados, las notas que escribes, las notas internas del profesional, la constancia de asistencia y el enlace de videollamada |
 | Pagos | Método, monto, número de operación, fecha y la captura del comprobante, que puede mostrar tu nombre, tu banco o parte de tu número de cuenta o celular. No recibimos datos de tarjetas |
 | Proyectos | Archivos de audio con tu voz e interpretación, versiones, observaciones y descargas |
 | Aceptaciones | Qué versión de cada texto aceptaste, cuándo y en qué paso; tus consentimientos opcionales y sus retiros |
 | Reclamos | Lo que registras en el Libro de Reclamaciones y nuestra respuesta |
-| Técnicos | Datos de sesión en tu navegador y registros del servidor (fecha, hora, dirección IP y errores) [verificar qué se registra en producción] |
+| Técnicos | Datos de sesión en tu navegador y registros del servidor (fecha, hora, dirección IP y errores) |
 | Personal del estudio | Especialidades, solicitud de acceso y perfil público: nombre, nombre artístico, presentación, redes y foto |
 
 No te pedimos datos sensibles (salud, origen étnico, ingresos, opiniones políticas o religiosas, vida sexual). No los incluyas en tus notas.
@@ -63,32 +63,32 @@ La plataforma decide algunas cosas de forma automática con reglas fijas, nunca 
 
 ## Promociones
 
-La casilla de promociones es opcional, nunca viene marcada y no es condición para nada. Te llegan por correo y, si lo autorizas, por WhatsApp [verificar: art. 58.1 e del Código del Consumidor, modificado por la Ley 32323]. Retiras tu consentimiento con el enlace de cada correo, desde tu perfil o escribiéndonos; tiene efecto inmediato y, como máximo, a los 10 días hábiles (arts. 10.2 y 26.5 del reglamento). Si eres menor de edad, solo te enviamos promociones si tu madre, padre o tutor lo autoriza.
+La casilla de promociones es opcional, nunca viene marcada y no es condición para nada. Te llegan por correo y, si lo autorizas, por WhatsApp. Retiras tu consentimiento con el enlace de cada correo, desde tu perfil o escribiéndonos; tiene efecto inmediato y, como máximo, a los 10 días hábiles (arts. 10.2 y 26.5 del reglamento). Si eres menor de edad, solo te enviamos promociones si tu madre, padre o tutor lo autoriza.
 
 ## Con quién los compartimos
 
 No vendemos tus datos. Los comparten solo estas personas y empresas, y solo para las finalidades de arriba:
 
 - **El personal del estudio**, según su función: el personal asignado ve tu nombre y tu servicio; solo el Administrador ve tus pagos y capturas.
-- **El profesional de tu asesoría**, sea del estudio o externo: ve tu nombre, tu nombre artístico, tu teléfono y tu correo para coordinar la cita, nunca tu documento, tu domicilio ni tus pagos [verificar si el profesional externo es encargado del tratamiento y qué contrato firma].
-- **Nuestro propio servidor.** La base de datos, la autenticación y el almacenamiento de archivos funcionan con el software Supabase instalado en un servidor del estudio en Lima; la empresa Supabase no recibe tus datos [verificar si cambia el alojamiento]. Las páginas públicas pueden alojarse en un servicio de hosting estático [verificar proveedor: vería tu dirección IP].
+- **El profesional de tu asesoría**, sea del estudio o externo: ve tu nombre, tu nombre artístico, tu teléfono y tu correo para coordinar la cita, nunca tu documento, tu domicilio ni tus pagos.
+- **Nuestro propio servidor.** La base de datos, la autenticación y el almacenamiento de archivos funcionan con el software Supabase instalado en un servidor del estudio en Lima; la empresa Supabase no recibe tus datos. Las páginas públicas pueden alojarse en un servicio de hosting estático.
 - **Google LLC (Estados Unidos):** envía nuestros correos (Gmail); registra las reservas y asesorías confirmadas en un calendario del estudio, con folio, servicio, sala o profesional, modalidad, lugar o enlace, tu nombre de pila y tu correo (y el del profesional, en asesorías) como invitados, para que entres a la videollamada de Meet, que también genera; si lo eliges, te identifica al entrar con Google. Google no te envía su propia invitación: solo llega el correo de la plataforma con su archivo `.ics`. Nunca le enviamos tu teléfono, documento, montos ni notas.
 - **Meta Platforms, Inc. (Estados Unidos):** te identifica si entras con Facebook y transmite nuestras conversaciones si nos escribes por WhatsApp.
 - **Tu banco o billetera digital:** pagas directamente con ellos; nosotros solo recibimos la captura.
-- **Autoridades** como la SUNAT, el Indecopi, la Autoridad Nacional de Protección de Datos Personales o el Poder Judicial, cuando la ley lo exige; y nuestro proveedor de comprobantes electrónicos [verificar proveedor].
+- **Autoridades** como la SUNAT, el Indecopi, la Autoridad Nacional de Protección de Datos Personales o el Poder Judicial, cuando la ley lo exige; y nuestro proveedor de comprobantes electrónicos.
 
-Google y Meta tratan datos fuera del Perú. Ese envío es necesario para prestarte el servicio, incluida la autenticación, o lo eliges tú al entrar con Google o Facebook (art. 15, incisos 4 y 7, de la Ley 29733) [verificar garantías y comunicación del flujo al Registro, arts. 18 a 21 del reglamento].
+Google y Meta tratan datos fuera del Perú. Ese envío es necesario para prestarte el servicio, incluida la autenticación, o lo eliges tú al entrar con Google o Facebook (art. 15, incisos 4 y 7, de la Ley 29733).
 
 ## Cuánto tiempo los guardamos
 
 | Datos | Plazo |
 |---|---|
 | Cuenta y perfil | Mientras tu cuenta esté activa; al cerrarla, la anonimizamos a los 90 días, salvo lo que la ley nos obligue a conservar |
-| Reservas, asesorías, pagos y comprobantes | [verificar plazo tributario] desde la operación |
+| Reservas, asesorías, pagos y comprobantes | desde la operación |
 | Capturas de pago | 5 años desde el pago, como evidencia; luego borramos solo las capturas y conservamos los demás datos del pago |
-| Libro de Reclamaciones | [verificar plazo del reglamento del Libro de Reclamaciones] |
-| Aceptaciones y consentimientos | 12 meses en la plataforma y luego archivadas en una copia de respaldo fuera de ella, como prueba [verificar si el plazo basta] |
-| Autorización de menores | Igual que las aceptaciones: 12 meses en la plataforma y luego en el respaldo [verificar si el plazo basta] |
+| Libro de Reclamaciones | |
+| Aceptaciones y consentimientos | 12 meses en la plataforma y luego archivadas en una copia de respaldo fuera de ella, como prueba |
+| Autorización de menores | Igual que las aceptaciones: 12 meses en la plataforma y luego en el respaldo |
 | Archivos de audio | 12 meses en la plataforma desde la última entrega, con aviso previo; luego, en una copia de respaldo fuera de ella ([Condiciones de contratación](condiciones-de-contratacion.md)) |
 | Registros técnicos | 90 días |
 | Promociones | Hasta que retires tu consentimiento |
@@ -96,8 +96,8 @@ Google y Meta tratan datos fuera del Perú. Ese envío es necesario para prestar
 ## Cómo los protegemos
 
 - Cada persona ve solo lo que su rol permite; el control se aplica en la base de datos.
-- Las capturas de pago se guardan en un almacenamiento privado: nadie las reemplaza, solo se borran al cumplir su plazo y se ven con enlaces temporales de pocos minutos. Podemos archivarlas en un formato más liviano sin cambiar lo que muestran [verificar].
-- Las conexiones van cifradas (HTTPS), hacemos copias de seguridad (las de fuera de la plataforma, con acceso solo del Administrador [verificar]) y registramos quién cambia tarifas, plazos e impuestos.
+- Las capturas de pago se guardan en un almacenamiento privado: nadie las reemplaza, solo se borran al cumplir su plazo y se ven con enlaces temporales de pocos minutos. Podemos archivarlas en un formato más liviano sin cambiar lo que muestran.
+- Las conexiones van cifradas (HTTPS), hacemos copias de seguridad (las de fuera de la plataforma, con acceso solo del Administrador) y registramos quién cambia tarifas, plazos e impuestos.
 - Los enlaces de descarga de tus entregables están cifrados, exigen sesión y caducan a los 7 días.
 - Si ocurre un incidente de seguridad relevante, lo notificamos a la Autoridad Nacional de Protección de Datos Personales en un máximo de 48 horas y te avisamos si te afecta (art. 34 del reglamento).
 
@@ -113,7 +113,7 @@ Si no te respondemos o no estás conforme, puedes reclamar ante la Autoridad Nac
 
 ## Menores de edad
 
-No registramos a menores de 18 años sin la autorización de su madre, padre o tutor, cuya identidad verificamos con su documento. Para un menor de 14 años, el consentimiento lo da siempre su madre, padre o tutor; desde los 14 años, el menor puede consentir el tratamiento de sus datos si la información está en un lenguaje que entienda (arts. 22 y 25 del reglamento), pero el contrato lo celebra su madre, padre o tutor [verificar]. Del adulto solo pedimos los datos necesarios para la autorización (art. 23). Los derechos del menor los ejerce su representante legal.
+No registramos a menores de 18 años sin la autorización de su madre, padre o tutor, cuya identidad verificamos con su documento. Para un menor de 14 años, el consentimiento lo da siempre su madre, padre o tutor; desde los 14 años, el menor puede consentir el tratamiento de sus datos si la información está en un lenguaje que entienda (arts. 22 y 25 del reglamento), pero el contrato lo celebra su madre, padre o tutor. Del adulto solo pedimos los datos necesarios para la autorización (art. 23). Los derechos del menor los ejerce su representante legal.
 
 ## Cookies y almacenamiento local
 

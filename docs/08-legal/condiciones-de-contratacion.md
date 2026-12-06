@@ -1,17 +1,17 @@
 ---
 id: legal-condiciones-de-contratacion
 titulo: Condiciones de contratación
-estado: borrador
-version: 0.4.0
-vigente_desde: por definir
+estado: aprobado
+version: 1.0.0
+vigente_desde: 2026-12-06
 depende_de: [ADR-009, ADR-010, ADR-012, ADR-013, ADR-015, RN-13, RN-14, RN-16, RN-18, RN-20, RF-04, RF-05, RF-15, RF-18]
 ---
 
 # Condiciones de contratación de Bugalú Studio
 
-> **Borrador para revisión legal. No es asesoría legal ni está vigente.** Lo redactó el equipo del proyecto para que lo revise un abogado colegiado en el Perú antes de publicarlo ([ADR-012](../00-proyecto/decisiones/ADR-012-textos-legales-y-consentimientos.md)). "[verificar]" marca datos o normas por confirmar; "[cifra por confirmar]", valores que el estudio aún no decide.
+> **Aprobado por el abogado el 2026-12-06 (versión 1.0.0, vigente desde esa fecha).** Lo redactó el equipo del proyecto según [ADR-012](../00-proyecto/decisiones/ADR-012-textos-legales-y-consentimientos.md).
 
-**Versión 0.4.0 · Vigente desde: [fecha por definir]**
+**Versión 1.0.0 · Vigente desde: 2026-12-06**
 
 Estas condiciones se aplican a los servicios que contratas con **Aural Perú E.I.R.L.** (Bugalú Studio), RUC 20615656128 (datos de contacto en los [Términos de uso](terminos-de-uso.md)). La [propiedad intelectual de las grabaciones](condiciones-propiedad-intelectual.md) y el [uso del estudio y daños](condiciones-uso-y-danos.md) forman parte de estas condiciones. Las aceptas en cada reserva o asesoría, y guardamos la versión que aceptaste: esa versión rige ese servicio aunque después publiquemos otra.
 
@@ -37,7 +37,7 @@ Estas condiciones se aplican a los servicios que contratas con **Aural Perú E.I
 - El precio suma el servicio y cada especialista: una parte por tiempo (hora o bloque de 30 minutos) y, si la tiene, una parte fija por reserva. Si tu sesión cae de noche, en fin de semana o en feriado, la parte por tiempo de esos bloques lleva un recargo; si coinciden varios, se aplica solo el mayor. Ves todo antes de confirmar.
 - El precio queda fijo al reservar: si luego cambiamos las tarifas, tu reserva no cambia.
 - La simulación pública es referencial. Una **cotización a medida** tiene su propio precio, plan de pagos y vigencia de 15 días, y reemplaza el esquema de adelanto y saldo de abajo. El costo de la asesoría no se descuenta de la cotización, salvo que ella lo diga.
-- Por cada pago te entregamos boleta o factura electrónica, que emitimos fuera de la plataforma; anotamos su número en tu pago [verificar momento y medio de entrega].
+- Por cada pago te entregamos boleta o factura electrónica, que emitimos fuera de la plataforma; anotamos su número en tu pago.
 
 ## Pagos
 
@@ -62,7 +62,7 @@ Registrar un pago con su captura detiene el plazo. Si rechazamos tu pago y no ti
 
 Si llega la hora de tu sesión y tu pago sigue en revisión, la reserva no se pierde y la sesión empieza si en ese momento verificamos tu pago. Si no podemos verificarlo, la sesión no empieza; pasados 15 minutos de la hora reservada se aplica la inasistencia.
 
-El saldo se paga hasta 48 horas después de terminar la sesión. Mientras no lo pagues, retenemos los entregables de esa sesión [verificar].
+El saldo se paga hasta 48 horas después de terminar la sesión. Mientras no lo pagues, retenemos los entregables de esa sesión.
 
 ## Cancelar o reprogramar
 
@@ -75,13 +75,13 @@ El saldo se paga hasta 48 horas después de terminar la sesión. Mientras no lo 
 | Nivel 1: más de 48 horas antes | Todo lo pagado pasa a crédito, sin devolución en dinero | Sin costo, hasta 2 veces por reserva |
 | Nivel 2: 48 horas antes o menos, y más de 24 | Se retiene una penalización del 25 % del valor de la reserva, que el adelanto del 50 % siempre cubre; el resto de lo pagado pasa a crédito, sin devolución | Una sola vez, con la misma penalización del 25 % |
 | Nivel 3: 24 horas antes o menos | Se retiene todo lo pagado | No hay reprogramación gratuita |
-| Inasistencia: no llegas dentro de los primeros 15 minutos | Se retiene lo pagado, sin crédito ni cobro adicional [verificar proporcionalidad] | No aplica |
+| Inasistencia: no llegas dentro de los primeros 15 minutos | Se retiene lo pagado, sin crédito ni cobro adicional | No aplica |
 
 - **Reprogramaciones:** a un horario libre; hasta 2 veces por reserva en el nivel 1 y una sola en el nivel 2.
-- **Crédito:** equivale a lo pagado menos la penalización del nivel. Lo usas para pagar cualquier cuota de tus reservas de sala, asesorías o cotizaciones. Los créditos de reservas y asesorías vencen a los 30 días desde que se generan, y los de cotizaciones (y los sobrepagos de una cotización) a los 12 meses; te avisamos 7 días antes de que venza. Es solo para ti, no se transfiere, y al vencer se pierde [verificar].
+- **Crédito:** equivale a lo pagado menos la penalización del nivel. Lo usas para pagar cualquier cuota de tus reservas de sala, asesorías o cotizaciones. Los créditos de reservas y asesorías vencen a los 30 días desde que se generan, y los de cotizaciones (y los sobrepagos de una cotización) a los 12 meses; te avisamos 7 días antes de que venza. Es solo para ti, no se transfiere, y al vencer se pierde.
 - **Sin devolución en dinero de créditos:** ningún crédito se devuelve en dinero a tu pedido, sea cual sea su origen. La única devolución en dinero es cuando cancelamos nosotros (ver "Si el estudio cancela").
 - **Cómo avisas:** desde "Mis reservas", con el botón "Solicitar cancelación", que aplica esta política. Si la plataforma no te muestra la opción, escríbenos por cualquiera de nuestros canales: la fecha y hora de tu mensaje cuentan como el momento del aviso.
-- **Si llegas tarde,** la sesión termina a la hora reservada, porque la sala tiene otros compromisos; el tiempo no usado no se recupera [verificar].
+- **Si llegas tarde,** la sesión termina a la hora reservada, porque la sala tiene otros compromisos; el tiempo no usado no se recupera.
 - Podemos ajustar los plazos de 48 y 24 horas, pero solo para reservas nuevas.
 
 ## Si el estudio cancela
@@ -121,11 +121,11 @@ Las reglas de las salas y del local, el aforo de cada sala y qué pagas si hay u
 
 Atendemos a menores de 18 años con dos condiciones:
 
-1. **Autorización previa** de su madre, padre o tutor, firmada en el formato del estudio y acompañada de una copia de su documento de identidad. Esa persona acepta estas condiciones, contrata y paga por el menor [verificar capacidad para contratar, Código Civil]. Confirmamos la primera reserva o asesoría solo después de revisar la autorización.
-2. **Un adulto responsable presente en el estudio durante toda la sesión,** sea en la sala o en una asesoría presencial: la madre, el padre, el tutor o un adulto que ellos designen por escrito, con su documento. Si no está, la sesión no empieza; si no llega dentro de 15 minutos, se trata como inasistencia [verificar]. En una asesoría virtual, el adulto debe estar al tanto y disponible [verificar].
+1. **Autorización previa** de su madre, padre o tutor, firmada en el formato del estudio y acompañada de una copia de su documento de identidad. Esa persona acepta estas condiciones, contrata y paga por el menor. Confirmamos la primera reserva o asesoría solo después de revisar la autorización.
+2. **Un adulto responsable presente en el estudio durante toda la sesión,** sea en la sala o en una asesoría presencial: la madre, el padre, el tutor o un adulto que ellos designen por escrito, con su documento. Si no está, la sesión no empieza; si no llega dentro de 15 minutos, se trata como inasistencia. En una asesoría virtual, el adulto debe estar al tanto y disponible.
 
 Usar la imagen o la voz de un menor en promociones requiere una autorización expresa y aparte de su madre, padre o tutor.
 
 ## Trazabilidad (no se publica)
 
-[ADR-009](../00-proyecto/decisiones/ADR-009-reservas-tarifas-y-caducidad.md), [ADR-010](../00-proyecto/decisiones/ADR-010-pagos-estados-y-cancelacion.md), [ADR-012](../00-proyecto/decisiones/ADR-012-textos-legales-y-consentimientos.md), [ADR-013](../00-proyecto/decisiones/ADR-013-impuestos-y-parametros-sensibles.md), [ADR-015](../00-proyecto/decisiones/ADR-015-cancelacion-conservacion-y-correcciones.md), [reglas de negocio](../02-dominio/reglas-negocio.md), [RF-04](../03-requerimientos/RF-04.md), [RF-05](../03-requerimientos/RF-05.md), [RF-15](../03-requerimientos/RF-15.md), [RF-18](../03-requerimientos/RF-18.md). Normas: Ley 29571, arts. 4 (precio total con tributos), 47, 49 a 51, 58.1 b y c, 97; Código Civil (capacidad y penalidades; responsabilidad por dolo o culpa e indemnización, arts. 1314, 1315 y 1321) [verificar artículos].
+[ADR-009](../00-proyecto/decisiones/ADR-009-reservas-tarifas-y-caducidad.md), [ADR-010](../00-proyecto/decisiones/ADR-010-pagos-estados-y-cancelacion.md), [ADR-012](../00-proyecto/decisiones/ADR-012-textos-legales-y-consentimientos.md), [ADR-013](../00-proyecto/decisiones/ADR-013-impuestos-y-parametros-sensibles.md), [ADR-015](../00-proyecto/decisiones/ADR-015-cancelacion-conservacion-y-correcciones.md), [reglas de negocio](../02-dominio/reglas-negocio.md), [RF-04](../03-requerimientos/RF-04.md), [RF-05](../03-requerimientos/RF-05.md), [RF-15](../03-requerimientos/RF-15.md), [RF-18](../03-requerimientos/RF-18.md). Normas: Ley 29571, arts. 4 (precio total con tributos), 47, 49 a 51, 58.1 b y c, 97; Código Civil (capacidad y penalidades; responsabilidad por dolo o culpa e indemnización, arts. 1314, 1315 y 1321).

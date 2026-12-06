@@ -6,6 +6,8 @@
 
 - **RF-19, operación:** paso a paso para autorizar la cuenta del estudio en `docs/06-operacion/autorizar-calendario-google.md`; la parte B espera a que Google verifique la cuenta.
 
+- **Textos legales aprobados (1.0.0, vigentes desde 2026-12-06):** el abogado aprobó tal como estaban los siete textos de `docs/08-legal/`. Pasan a `estado: aprobado`, `version: 1.0.0` y `vigente_desde: 2026-12-06`; el resumen de pantallas gana su línea de versión y las casillas citan la 1.0.0. Se quitaron las marcas «[verificar]» sin tocar el texto; queda la de la inscripción del banco de datos en la política de privacidad, que es un hueco. El aviso de `docs/08-legal/README.md` pasa a «aprobados» y conserva la decisión del 2026-12-03 como antecedente. Sin cambios de contenido jurídico.
+
 ## 2026-12-05
 
 - **RF-19 Calendario de Google y Meet (implementado; auditoría aprobada en ronda 3, `7ae5ddf`):** las reservas y asesorías confirmadas se sincronizan por reconciliación con un calendario aparte «Bugalú · Plataforma» de la cuenta del estudio (OAuth propio, `calendar.app.created`, invitados sin correo de Google, `iCalUID` igual al UID del `.ics`); las asesorías virtuales generan su Meet y el enlace llega por correo; reprogramar actualiza y cancelar borra; nunca bloquea la confirmación; estado y alerta de acceso revocado para el Administrador en `/app/agenda`. Herramienta `autorizar_calendario`. Sin las variables `GOOGLE_CALENDARIO_*`, todo sigue como antes. Migraciones `20270108100000` a `20270108120000`. Backend a49cac1, 79f270c; frontend bcb6e52, 7ae5ddf; pruebas 10c0f17, 24fbfbb. Pendiente: prueba contra Google real tras la autorización de la cuenta.

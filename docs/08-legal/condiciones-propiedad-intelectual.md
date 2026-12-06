@@ -1,24 +1,24 @@
 ---
 id: legal-condiciones-propiedad-intelectual
 titulo: Condiciones de contratación — propiedad intelectual de las grabaciones
-estado: borrador
-version: 0.2.0
-vigente_desde: por definir
+estado: aprobado
+version: 1.0.0
+vigente_desde: 2026-12-06
 depende_de: [ADR-012, ADR-015, RN-06, RN-07]
 ---
 
 # Propiedad intelectual de las grabaciones
 
-> **Borrador para revisión legal. No es asesoría legal ni está vigente.** Lo redactó el equipo del proyecto para que lo revise un abogado colegiado en el Perú antes de publicarlo ([ADR-012](../00-proyecto/decisiones/ADR-012-textos-legales-y-consentimientos.md)). "[verificar]" marca datos o normas por confirmar; "[cifra por confirmar]", valores que el estudio aún no decide.
+> **Aprobado por el abogado el 2026-12-06 (versión 1.0.0, vigente desde esa fecha).** Lo redactó el equipo del proyecto según [ADR-012](../00-proyecto/decisiones/ADR-012-textos-legales-y-consentimientos.md).
 
-**Versión 0.2.0 · Vigente desde: [fecha por definir]**
+**Versión 1.0.0 · Vigente desde: 2026-12-06**
 
 Esta sección forma parte de las [Condiciones de contratación](condiciones-de-contratacion.md). Explica de quién es cada material que se produce en el estudio y qué puede hacer el estudio con él para promocionarse.
 
 ## Lo que siempre es tuyo
 
 - **Tus obras:** tus canciones, letras y arreglos siguen siendo tuyos o de sus autores. El estudio no adquiere ningún derecho sobre ellas (Decreto Legislativo 822, Ley sobre el Derecho de Autor).
-- **Tu interpretación:** como artista intérprete, conservas tus derechos sobre ella, incluido el derecho a que se reconozca tu nombre y a que no se deforme (arts. 131 y 132 del D. Leg. 822 y Ley 28131 [verificar]). Al reservar, nos autorizas a grabarla para prestarte el servicio.
+- **Tu interpretación:** como artista intérprete, conservas tus derechos sobre ella, incluido el derecho a que se reconozca tu nombre y a que no se deforme (arts. 131 y 132 del D. Leg. 822 y Ley 28131). Al reservar, nos autorizas a grabarla para prestarte el servicio.
 - **Tu nombre, tu imagen y tu voz:** solo los usamos como dicen estas condiciones (art. 15 del Código Civil).
 
 ## De quién es cada grabación
@@ -28,7 +28,7 @@ Esta sección forma parte de las [Condiciones de contratación](condiciones-de-c
 | **Másteres y entregables pactados** (los que figuran en tu reserva, cotización o proyecto, incluidas las multipistas WAV de tu sesión) | **Tú** (el artista o la agrupación) | Los publicas, distribuyes, vendes, licencias y monetizas libremente, sin pagarnos nada más |
 | **El resto de la grabación:** tomas descartadas, pruebas de sonido, registros de ensayo y las fotos y videos del proceso que haga el estudio | **El estudio** | Los conservamos y solo los usamos como dice la sección siguiente |
 
-Sobre los másteres y entregables pactados, el estudio te cede, de forma exclusiva, para todo el mundo y por todo el plazo de protección, los derechos que pudiera tener como productor de la grabación, para todas sus formas de uso [verificar arts. 89 y 90 del D. Leg. 822: la cesión debe ser expresa y escrita por cada forma de uso].
+Sobre los másteres y entregables pactados, el estudio te cede, de forma exclusiva, para todo el mundo y por todo el plazo de protección, los derechos que pudiera tener como productor de la grabación, para todas sus formas de uso.
 
 **Qué entregables recibes** lo indica cada servicio antes de contratarlo. En una sesión de grabación recibes las multipistas WAV de la sesión cuando pagas el saldo, y pasan a ser tuyas; los másteres solo existen si contratas posproducción.
 
@@ -42,7 +42,7 @@ Nos autorizas, sin pago adicional y sin exclusividad, a usar el material de tu p
 2. **Portafolio:** mencionar tu nombre artístico, el título de la obra y los servicios que hicimos, con un enlace a tu lanzamiento oficial y su portada.
 3. **Testimonios:** solo si nos das uno y nos autorizas expresamente a publicarlo con tu nombre o imagen.
 4. **Fotos y videos del proceso en la sala:** solo si nos autorizas aparte, con una casilla que nunca viene marcada. Si apareces con otras personas, cada una debe autorizar.
-5. **Muestras privadas:** hacer escuchar fragmentos a clientes interesados dentro del estudio [verificar si es comunicación pública].
+5. **Muestras privadas:** hacer escuchar fragmentos a clientes interesados dentro del estudio.
 
 Si eres menor de edad, cualquiera de estos usos requiere además la autorización expresa de tu madre, padre o tutor.
 
@@ -65,4 +65,4 @@ Puedes pedirnos que retiremos cualquier publicación con tu material escribiénd
 
 ## Trazabilidad (no se publica)
 
-[ADR-012](../00-proyecto/decisiones/ADR-012-textos-legales-y-consentimientos.md) (propiedad intelectual y usos promocionales); [ADR-015](../00-proyecto/decisiones/ADR-015-cancelacion-conservacion-y-correcciones.md) (multipistas, fragmentos, autorización aparte y retiro); [reglas de negocio](../02-dominio/reglas-negocio.md) (descarga del máster tras el último pago y enlace de 7 días). Normas: D. Leg. 822, arts. 2 (num. 14 y 33: fonograma y productor de fonogramas), 16, 88 a 92, 131 a 139; Ley 28131, del Artista Intérprete y Ejecutante; Código Civil, art. 15 [verificar].
+[ADR-012](../00-proyecto/decisiones/ADR-012-textos-legales-y-consentimientos.md) (propiedad intelectual y usos promocionales); [ADR-015](../00-proyecto/decisiones/ADR-015-cancelacion-conservacion-y-correcciones.md) (multipistas, fragmentos, autorización aparte y retiro); [reglas de negocio](../02-dominio/reglas-negocio.md) (descarga del máster tras el último pago y enlace de 7 días). Normas: D. Leg. 822, arts. 2 (num. 14 y 33: fonograma y productor de fonogramas), 16, 88 a 92, 131 a 139; Ley 28131, del Artista Intérprete y Ejecutante; Código Civil, art. 15.

@@ -1,17 +1,17 @@
 ---
 id: legal-terminos-de-uso
 titulo: Términos de uso de la plataforma
-estado: borrador
-version: 0.2.0
-vigente_desde: por definir
+estado: aprobado
+version: 1.0.0
+vigente_desde: 2026-12-06
 depende_de: [ADR-008, ADR-012, ADR-014, ADR-015, RF-01, RF-16, RF-17]
 ---
 
 # Términos de uso de la plataforma Bugalú Studio
 
-> **Borrador para revisión legal. No es asesoría legal ni está vigente.** Lo redactó el equipo del proyecto para que lo revise un abogado colegiado en el Perú antes de publicarlo ([ADR-012](../00-proyecto/decisiones/ADR-012-textos-legales-y-consentimientos.md)). "[verificar]" marca datos o normas por confirmar; "[cifra por confirmar]", valores que el estudio aún no decide.
+> **Aprobado por el abogado el 2026-12-06 (versión 1.0.0, vigente desde esa fecha).** Lo redactó el equipo del proyecto según [ADR-012](../00-proyecto/decisiones/ADR-012-textos-legales-y-consentimientos.md).
 
-**Versión 0.2.0 · Vigente desde: [fecha por definir]**
+**Versión 1.0.0 · Vigente desde: 2026-12-06**
 
 ## Quiénes somos
 
@@ -57,7 +57,7 @@ Al usar la plataforma no puedes:
 
 ## Si incumples estos términos
 
-Según la gravedad, te pedimos corregir, suspendemos tu cuenta por un tiempo o la cerramos. Antes te avisamos por correo con el motivo y te damos la oportunidad de responder, salvo en casos urgentes de fraude o de seguridad. Lo que ya pagaste se resuelve según las [Condiciones de contratación](condiciones-de-contratacion.md) [verificar: art. 50 b y c del Código de Protección y Defensa del Consumidor].
+Según la gravedad, te pedimos corregir, suspendemos tu cuenta por un tiempo o la cerramos. Antes te avisamos por correo con el motivo y te damos la oportunidad de responder, salvo en casos urgentes de fraude o de seguridad. Lo que ya pagaste se resuelve según las [Condiciones de contratación](condiciones-de-contratacion.md).
 
 ## Cerrar tu cuenta
 
@@ -101,7 +101,7 @@ Se aplican las leyes del Perú, en especial el Código de Protección y Defensa 
 
 **Libro de Reclamaciones.** El enlace a nuestro Libro de Reclamaciones virtual está siempre visible en la plataforma. Un **reclamo** es tu disconformidad con un servicio que contrataste; una **queja**, tu malestar con la atención, sin relación directa con el servicio. Al registrarlo recibes por correo una constancia con su código, y te respondemos en un plazo máximo de **15 días hábiles improrrogables**. Presentarlo no te impide acudir al Indecopi.
 
-Las controversias se resuelven ante los jueces de Lima [verificar validez frente a consumidores], sin perjuicio de tu derecho de acudir al Indecopi o a la Autoridad Nacional de Protección de Datos Personales.
+Las controversias se resuelven ante los jueces de Lima, sin perjuicio de tu derecho de acudir al Indecopi o a la Autoridad Nacional de Protección de Datos Personales.
 
 ## Otras disposiciones
 
