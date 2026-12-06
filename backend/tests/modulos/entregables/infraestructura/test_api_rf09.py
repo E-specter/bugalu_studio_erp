@@ -312,6 +312,8 @@ RECHAZADOS = [
     ("sin_trozo_data", wav()[:36]),
     ("datos_mas_largos_que_el_archivo", wav(largo_datos=10**8)),
     ("datos_vacios", wav(datos=b"")),
+    ("una_muestra_0_ms", wav(datos=bytes(6))),  # 1 muestra a 48 kHz = 0,02 ms: audio vacío
+    ("47_muestras_0_ms", wav(datos=bytes(6 * 47))),
 ]
 
 

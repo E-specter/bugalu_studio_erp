@@ -318,5 +318,7 @@ test('8. el ingeniero descarga el WAV original: la descarga empieza sin sacarlo 
   // «Descargar WAV» debe descargar sin sacar al usuario de la ficha: un <a download> a otro origen solo descarga si Storage manda Content-Disposition: attachment
   expect(d, `no hubo descarga; la página quedó en ${p.url().replace(/\?.*/, '')}; Content-Disposition de Storage: ${cabecera}`).not.toBeNull();
   expect(p.url()).toContain('/app/proyectos/detalle');
+  expect(cabecera, 'Storage debe responder la URL firmada del original como adjunto').toMatch(/^attachment/i);
+  expect(d.suggestedFilename()).toBe(nombreMezcla1); // `download=<nombre_archivo>`: baja con el nombre del archivo, no con el del token
   expect(statSync(await d.path()).size).toBe(statSync(join(carpeta, 'mezcla-real.wav')).size);
 });

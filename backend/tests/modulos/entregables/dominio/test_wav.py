@@ -72,6 +72,15 @@ async def test_cabeceras_rotas_u_hostiles_son_formato_no_admitido(datos: bytes) 
         await info(datos)
 
 
+async def test_audio_de_menos_de_un_milisegundo_es_formato_no_admitido_y_uno_justo_se_admite() -> (
+    None
+):
+    for muestras in (1, 47):  # a 48 kHz, 48 muestras = 1 ms
+        with pytest.raises(FormatoNoAdmitido):
+            await info(wav(datos=bytes(6 * muestras)))
+    assert (await info(wav(datos=bytes(6 * 48)))).duracion_ms == 1
+
+
 async def test_alineacion_de_bloque_incoherente_es_formato_no_admitido() -> None:
     datos = bytearray(wav())
     datos[32:34] = struct.pack("<H", 5)  # block_align de 24 bits estereo es 6
