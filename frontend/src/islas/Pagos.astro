@@ -728,15 +728,20 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
       const proy = p.reserva.tipo === 'proyecto';
       enlace.href = `${ases ? '/app/asesorias/detalle' : proy ? '/app/proyectos/detalle' : '/app/reservas/detalle'}?id=${encodeURIComponent(p.reserva.id)}`;
       campo('sesion').textContent = horaAnio(p.reserva.inicio);
-      if (ases) {
-        this.querySelector('[data-dt-reserva]').textContent = 'Asesoría';
-        enlace.closest('section').querySelector('.panel-titulo').lastChild.textContent = ' Asesoría';
-        this.pintarSesionAsesoria(p, campo('sesion'));
+      if (ases || proy) {
+        const rotulo = ases ? 'Asesoría' : 'Proyecto';
+        this.querySelector('[data-dt-reserva]').textContent = rotulo;
+        enlace.closest('section').querySelector('.panel-titulo').lastChild.textContent = ` ${rotulo}`;
+        if (ases) this.pintarSesionAsesoria(p, campo('sesion'));
+      }
+      if (proy) {
+        this.querySelector('[data-panel="rechazo"] .gestion-formulario > p').textContent = 'La cuota sigue pendiente y el cliente verá el motivo.';
+        this.querySelector('[data-formulario="rechazar"] [name="motivo"]')?.closest('.campo')?.querySelector('.campo-ayuda')?.replaceChildren('El cliente lo verá en su proyecto y en el correo. Di qué corregir.');
       }
       const [textoEstado, variante] = (ases ? ESTADOS_ASESORIA : ESTADOS_RESERVA)[p.reserva.estado] ?? [p.reserva.estado, 'neutra'];
       campo('estado').append(this.sello(variante, textoEstado));
       campo('cuota').textContent = `${cuota} · ${soles(p.cuota.monto)}`;
-      const confirma = p.cuota.hito === 'al_reservar' && p.reserva.estado === 'pre_reservada';
+      const confirma = !proy && p.cuota.hito === 'al_reservar' && p.reserva.estado === 'pre_reservada';
       this.confirmaSesion = confirma ? `, la ${ases ? 'asesoría' : 'reserva'} se confirma` : '';
       if (p.excede && p.estado === 'pendiente_validacion') {
         this.querySelector('[data-aceptacion]').hidden = false;
@@ -834,7 +839,7 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
     }
 
     aprobar(boton) {
-      const confirma = this.pago.cuota.hito === 'al_reservar';
+      const confirma = this.pago.cuota.hito === 'al_reservar' && this.pago.reserva.tipo !== 'proyecto';
       const cuerpo = this.pago.excede ? this.cuerpoAprobar() : undefined;
       if (cuerpo === null) return;
       this.enviar(boton, 'Aprobando…', () => aprobarPago(this.registro, cuerpo), (r) => this.terminar(confirma && r.reserva?.estado === 'confirmada' ? (this.pago.reserva.tipo === 'asesoria' ? 'asesoria-confirmada' : 'reserva-confirmada') : 'pago-aprobado'), true);
