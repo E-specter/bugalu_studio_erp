@@ -60,6 +60,9 @@ class Version:
     picos: tuple[float, ...] | None
     rol: str
     rondas: Rondas | None
+    descargable: bool = False  # RF-12: solo el cliente con saldo pagado
+    descargas_total: int | None = None  # RF-12: solo el Administrador
+    ultima_descarga_en: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -88,3 +91,26 @@ class TareaEscucha:
     id: UUID
     ruta: str
     duracion_ms: int
+
+
+@dataclass(frozen=True)
+class Enlace:
+    id: UUID
+    id_version: UUID
+    expira_en: datetime
+    descargas: int
+    ultima_descarga_en: datetime | None
+    creado_en: datetime
+
+
+@dataclass(frozen=True)
+class DescargaDeVersion:
+    version: Version
+    enlace: Enlace | None  # el ultimo vigente
+
+
+@dataclass(frozen=True)
+class Descargas:
+    saldado: bool
+    pendiente: str
+    versiones: tuple[DescargaDeVersion, ...]

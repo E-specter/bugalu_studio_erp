@@ -127,6 +127,9 @@ class Version(BaseModel):
     rondas: Rondas | None  # del tipo de la version; nulo en multipistas
     subida_por: Persona | None
     creada_en: datetime
+    descargable: bool  # RF-12: solo el cliente con saldo pagado
+    descargas_total: int | None  # RF-12: solo el Administrador
+    ultima_descarga_en: datetime | None
 
     @classmethod
     def _campos(cls, v: modelos.Version) -> dict[str, Any]:
@@ -135,7 +138,8 @@ class Version(BaseModel):
                 c: getattr(v, c)
                 for c in (
                     "id id_proyecto id_tema tipo pista mayor menor nombre_archivo nombre_original "
-                    "tamano_bytes duracion_ms frecuencia_hz bits canales estado creada_en"
+                    "tamano_bytes duracion_ms frecuencia_hz bits canales estado creada_en "
+                    "descargable descargas_total ultima_descarga_en"
                 ).split()
             },
             "escucha": Escucha.model_validate(
@@ -217,3 +221,41 @@ class Observacion(BaseModel):
     @classmethod
     def desde_dominio(cls, o: modelos.Observacion) -> Observacion:
         return cls(**o.__dict__)
+
+
+class Enlace(BaseModel):
+    id: UUID
+    id_version: UUID
+    expira_en: datetime
+    descargas: int
+    ultima_descarga_en: datetime | None
+    creado_en: datetime
+
+    @classmethod
+    def desde_dominio(cls, e: modelos.Enlace) -> Enlace:
+        return cls(**e.__dict__)
+
+
+class DescargaDeVersion(BaseModel):
+    version: Version
+    enlace: Enlace | None
+
+
+class Descargas(BaseModel):
+    saldado: bool
+    pendiente: str  # soles, "0.00" si no falta nada
+    versiones: list[DescargaDeVersion]
+
+    @classmethod
+    def desde_dominio(cls, d: modelos.Descargas) -> Descargas:
+        return cls(
+            saldado=d.saldado,
+            pendiente=d.pendiente,
+            versiones=[
+                DescargaDeVersion(
+                    version=Version.desde_dominio(x.version),
+                    enlace=Enlace.desde_dominio(x.enlace) if x.enlace else None,
+                )
+                for x in d.versiones
+            ],
+        )

@@ -643,3 +643,19 @@ class RondaExtraPendiente(Conflicto):
 
 class TopeDeRondas(DatosInvalidos):
     codigo = "tope_de_rondas"
+
+
+# --- RF-12: descargar el master ---------------------------------------------------------------
+
+
+class SaldoPendiente(Conflicto):
+    codigo = "saldo_pendiente"  # `detalles {pendiente}`: el monto que falta
+
+
+class NoDescargable(Conflicto):
+    codigo = "no_descargable"
+
+
+class EnlaceVencido(ErrorDeNegocio):
+    codigo = "enlace_vencido"
+    estado_http = 410

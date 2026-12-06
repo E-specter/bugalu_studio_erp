@@ -17,6 +17,7 @@ from bugalu.compartido.errores import (
     CuotasNoSuman,
     DatosInvalidos,
     DemasiadasObservaciones,
+    EnlaceVencido,
     ErrorDeNegocio,
     EscuchaNoLista,
     EstadoNoValido,
@@ -26,12 +27,14 @@ from bugalu.compartido.errores import (
     FormatoNoAdmitido,
     IngenieroNoValido,
     LineaNoValida,
+    NoDescargable,
     NoEncontrado,
     ProyectoNoValido,
     ReservaNoVinculable,
     RondaExtraPendiente,
     RondasAgotadas,
     RondasInsuficientes,
+    SaldoPendiente,
     ServicioNoReservable,
     SinObservaciones,
     SinPermiso,
@@ -73,6 +76,9 @@ _DE_DOMINIO: dict[str, tuple[type[ErrorDeNegocio], str]] = {
     "tiene_pagos": (TienePagos, "Ya tiene pagos aprobados o en validación."),
     "ronda_extra_pendiente": (RondaExtraPendiente, "Ya hay una ronda extra de ese tipo sin pagar."),
     "tope_de_rondas": (TopeDeRondas, "Las rondas pactadas no pueden pasar de 10."),
+    "saldo_pendiente": (SaldoPendiente, "La descarga se habilita al completar el pago."),
+    "no_descargable": (NoDescargable, "Esa versión no se puede descargar."),
+    "enlace_vencido": (EnlaceVencido, "El enlace venció: genera otro."),
 }
 
 

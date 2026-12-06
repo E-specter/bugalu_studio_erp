@@ -17,6 +17,11 @@ from bugalu.modulos.entregables.aplicacion.consultas.caso_de_uso import (
     ReintentarEscucha,
     UrlDeVersion,
 )
+from bugalu.modulos.entregables.aplicacion.descargas.caso_de_uso import (
+    AbrirEnlace,
+    CrearEnlace,
+    ListarDescargas,
+)
 from bugalu.modulos.entregables.aplicacion.observaciones.caso_de_uso import (
     AprobarVersion,
     BorrarObservacion,
@@ -48,6 +53,7 @@ _DESCRIPCION = {
     403: "Sin permiso para esta operacion",
     404: "No existe o no es visible para ti",
     409: "El estado no admite la operacion (`detalles` no trae mas; el `codigo` dice cual)",
+    410: "El enlace de descarga vencio (`enlace_vencido`)",
     413: "El archivo pasa de 2 GB (`archivo_muy_grande`)",
     422: "Datos invalidos o archivo no admitido (`formato_no_admitido`, `subida_incompleta`)",
     503: "Autenticacion, base de datos o almacenamiento no disponibles",
@@ -268,3 +274,42 @@ async def marcar_atendida(
 ) -> e.Observacion:
     o = await MarcarAtendida(_abrir(request, claims)).ejecutar(id_observacion, cuerpo.atendida)
     return e.Observacion.desde_dominio(o)
+
+
+# --- RF-12 --------------------------------------------------------------------------------------
+
+
+@router.post(
+    "/versiones/{id_version}/enlaces",
+    response_model=e.Enlace,
+    status_code=201,
+    summary="El cliente dueño genera un enlace de 7 dias para una version descargable",
+    responses=_respuestas(403, 404, 409),
+)
+async def crear_enlace(request: Request, claims: Claims, id_version: UUID) -> e.Enlace:
+    return e.Enlace.desde_dominio(await CrearEnlace(_abrir(request, claims)).ejecutar(id_version))
+
+
+@router.get(
+    "/enlaces/{id_enlace}",
+    response_model=e.UrlFirmadaSalida,
+    summary="URL firmada de 1 h del original, como adjunto; anota la descarga",
+    responses=_respuestas(404, 409, 410),
+)
+async def abrir_enlace(
+    request: Request, claims: Claims, almacen: Almacen, id_enlace: UUID
+) -> e.UrlFirmadaSalida:
+    url = await AbrirEnlace(_abrir(request, claims), almacen).ejecutar(id_enlace)
+    return e.UrlFirmadaSalida.desde_dominio(url)
+
+
+@router.get(
+    "/proyectos/{id_proyecto}/descargas",
+    response_model=e.Descargas,
+    summary="Saldo y versiones descargables con su ultimo enlace vigente (cliente y Administrador)",
+    responses=_respuestas(403, 404),
+)
+async def listar_descargas(request: Request, claims: Claims, id_proyecto: UUID) -> e.Descargas:
+    return e.Descargas.desde_dominio(
+        await ListarDescargas(_abrir(request, claims)).ejecutar(id_proyecto)
+    )

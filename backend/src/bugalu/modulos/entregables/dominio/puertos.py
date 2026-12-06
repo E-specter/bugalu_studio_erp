@@ -6,6 +6,8 @@ from typing import Any, Protocol
 from uuid import UUID
 
 from bugalu.modulos.entregables.dominio.modelos import (
+    Descargas,
+    Enlace,
     Observacion,
     Reserva,
     SubidaPendiente,
@@ -62,6 +64,14 @@ class RepositorioEntregables(Protocol):
     async def aprobar(self, id_version: UUID) -> None: ...
 
     async def marcar_atendida(self, id_observacion: UUID, atendida: bool) -> None: ...
+
+    async def crear_enlace(self, id_version: UUID) -> Enlace: ...
+
+    async def abrir_enlace(self, id_enlace: UUID) -> tuple[str, str, datetime]:
+        """Anota la descarga y devuelve (ruta, nombre_archivo, expira_en) del original."""
+        ...
+
+    async def descargas(self, id_proyecto: UUID) -> Descargas: ...
 
 
 class ColaDeTrabajo(Protocol):
