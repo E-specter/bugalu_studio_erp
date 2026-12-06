@@ -101,6 +101,20 @@ test.describe('Cortesía al encargar (p.9b)', () => {
     await sinViolaciones(page);
   });
 
+  test('todo de cortesía: el aviso de éxito dice «Posproducción encargada como cortesía, sin cobro.» y no menciona cuotas', async ({ page }) => {
+    const e = await montarS1(page, sinCotizar());
+    await ficha(page);
+    await abrirEncargar(page);
+    for (const t of ['Intro', 'Verso']) for (const i of [0, 1]) await cortesia(page, t, i).check();
+    await nota(page).fill('Aniversario del estudio');
+    await revisar(page);
+    await confirmar(page);
+    await expect.poll(() => e.posts.filter(([c]) => c === 'encargar').length).toBe(1);
+    const aviso = page.locator('[data-avisos] .aviso').first();
+    await expect(aviso).toContainText('Posproducción encargada como cortesía, sin cobro.');
+    await expect(aviso).not.toContainText('dos cuotas');
+  });
+
   test('422 nota_requerida del servidor: vuelve a ENCARGAR con el error bajo la nota (no un aviso genérico de montos)', async ({ page }) => {
     const e = await montarS1(page, sinCotizar());
     e.con.encargar = (r) => r.fulfill(errorApi(422, 'nota_requerida', 'Una línea de cortesía (monto 0) pide una nota.', { campo: 'nota' }));

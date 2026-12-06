@@ -556,7 +556,7 @@ export class IslaPosproduccion extends IslaGestion {
     this.accionar(formulario.querySelector('[data-envio]'), 'Encargando…', () => encargarPosproduccion(this.idProyecto, cuerpo), async (r) => {
       this.borrador = null;
       await this.cargar();
-      enfocarAviso(mostrarAviso(this, 'exito', `Posproducción encargada: ${soles(r.total)} en dos cuotas`, `Avisamos a ${this.nombreCliente} por correo.`));
+      enfocarAviso(mostrarAviso(this, 'exito', Number(r.total) > 0 ? `Posproducción encargada: ${soles(r.total)} en dos cuotas` : 'Posproducción encargada como cortesía, sin cobro.', `Avisamos a ${this.nombreCliente} por correo.`));
     }, async (e) => {
       if (e.estado === 409 && e.codigo === 'ya_encargado') return this.recargarCon('Este proyecto ya tiene una posproducción encargada; quizá la encargó otro administrador.');
       if (e.estado === 409 && e.codigo === 'con_cotizacion') return this.recargarCon('Este proyecto nació de una cotización y se cobra con su plan de cuotas. No necesita encargo.');
