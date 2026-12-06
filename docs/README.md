@@ -53,7 +53,7 @@ Orden de implementación (fase 7, revisado por el usuario el 2026-11-16 y el 202
 | [RF-16](03-requerimientos/RF-16.md) | Libro de Reclamaciones virtual | `reclamaciones` | implementado (2026-11-17) |
 | [RF-17](03-requerimientos/RF-17.md) | Registro reforzado de artistas y aceptación de textos legales | `identidad` | implementado (etapa A implementada el 2026-11-17; etapa B pendiente) |
 | [RF-18](03-requerimientos/RF-18.md) | Cancelar y reprogramar con política de niveles y créditos | `reservas` | implementado (2026-11-17) |
-| [RF-19](03-requerimientos/RF-19.md) | Calendario de Google y videollamadas | `notificaciones` | aprobado |
+| [RF-19](03-requerimientos/RF-19.md) | Calendario de Google y videollamadas | `notificaciones` | implementado |
 | [RF-20](03-requerimientos/RF-20.md) | Parámetros sensibles con barreras y auditoría | `catalogo` | implementado |
 
 ## 04 · Agentes
@@ -92,6 +92,6 @@ Empresa: [requisitos-empresariales](06-operacion/requisitos-empresariales.md) (t
 | 4 | Esqueleto frontend (Astro, layouts, `tokens.css` desde el brief, componentes base, cliente API) | dev_frontend | Hecho |
 | 5 | Skills propias del proyecto ([herramientas-mcp](06-operacion/herramientas-mcp.md#skills-propias-del-proyecto)) | leader | Hecho |
 | 6 | Auditoría del esqueleto contra arquitectura, convenciones y brief | dev_audit (Opus) | Hecho |
-| 7 | Implementación por RF en el orden indicado arriba | todos | En curso: RF-01, RF-03, RF-04, RF-05, RF-06, RF-20, RF-17 (etapa A), RF-18, RF-16, RF-15 (etapas A, B y C), RF-08 y RF-02 hechos |
+| 7 | Implementación por RF en el orden indicado arriba | todos | En curso: RF-01, RF-03, RF-04, RF-05, RF-06, RF-20, RF-17 (etapa A), RF-18, RF-16, RF-15 (etapas A, B y C), RF-08, RF-02 y RF-19 hechos |
 
 Planes de implementación: `superpowers/plans/`. Spec original congelada: `superpowers/specs/PROYECTO-v0.2.md`.

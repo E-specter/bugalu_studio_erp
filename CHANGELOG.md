@@ -2,6 +2,10 @@
 
 ## 2026-12-05
 
+- **RF-19 Calendario de Google y Meet (implementado; auditoría aprobada en ronda 3, `7ae5ddf`):** las reservas y asesorías confirmadas se sincronizan por reconciliación con un calendario aparte «Bugalú · Plataforma» de la cuenta del estudio (OAuth propio, `calendar.app.created`, invitados sin correo de Google, `iCalUID` igual al UID del `.ics`); las asesorías virtuales generan su Meet y el enlace llega por correo; reprogramar actualiza y cancelar borra; nunca bloquea la confirmación; estado y alerta de acceso revocado para el Administrador en `/app/agenda`. Herramienta `autorizar_calendario`. Sin las variables `GOOGLE_CALENDARIO_*`, todo sigue como antes. Migraciones `20270108100000` a `20270108120000`. Backend a49cac1, 79f270c; frontend bcb6e52, 7ae5ddf; pruebas 10c0f17, 24fbfbb. Pendiente: prueba contra Google real tras la autorización de la cuenta.
+
+- **RF-02, detalles (ronda 4 aprobada, `3fb219e`):** horas restantes en la reserva a cuenta, monto de la sesión adicional por línea (decisión 11), descuento con signo «−».
+
 - **RF-02 Cotización a medida (implementada; auditoría aprobada en ronda 3, `6f541a1`):** borrador del profesional desde su asesoría, revisión y emisión del Administrador, folio `COT-AAAA-NNNN`, plan de cuotas a medida, aceptación que crea el proyecto, horas a cuenta por línea (mismo servicio, cualquier sala, 12 meses) con descuento acotado a la duración de la reserva y reserva confirmada sin cuotas cuando la cubren del todo, caducidad que pasa lo pagado a crédito. Precisiones 23 a 27: un solo saldo de crédito, revertir la excepción, pago mayor a lo pendiente con revisión del Administrador, y ningún crédito se devuelve en dinero (salvo la cancelación del estudio, RF-18 CA-13). Migraciones `20270107100000` a `20270107200000`. Backend b151e51, dd4159e, aefe33b; frontend c657b67, a172817, aaa4083, 7668f6b, ee148ad; pruebas 429d343, ad0709d, 956f2f6, 6f541a1. Contrato y precisiones en `docs/03-requerimientos/RF-02.md`.
 
 ## 2026-12-04
