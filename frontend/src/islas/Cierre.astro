@@ -1,0 +1,313 @@
+---
+// <bugalu-cierre proyecto rol estado cliente> (spec RF-13-cierre): bloques K1 a K4 de la ficha del proyecto (cierre, checklist tecnico, conformidad y encuesta).
+// Lo monta <bugalu-proyectos vista="detalle"> para el Administrador, el ingeniero asignado y el cliente. La logica vive en servicios/cierre.js.
+import Panel from '../componentes/Panel.astro';
+import Aviso from '../componentes/Aviso.astro';
+import Boton from '../componentes/Boton.astro';
+import Campo from '../componentes/Campo.astro';
+import Casilla from '../componentes/Casilla.astro';
+import Tabla from '../componentes/Tabla.astro';
+import EtiquetaTecnica from '../componentes/EtiquetaTecnica.astro';
+import BarraAcciones from '../componentes/BarraAcciones.astro';
+import Icono from '../componentes/internos/Icono.astro';
+import PlantillasFormulario from '../componentes/internos/PlantillasFormulario.astro';
+import PlantillasResumenLegal from '../componentes/internos/PlantillasResumenLegal.astro';
+
+const comprobaciones = [
+  ['formato', 'Formato y resolución acordados'],
+  ['sonoridad', 'Sonoridad y picos dentro de lo acordado'],
+  ['limpieza', 'Sin cortes, clics ni ruidos'],
+  ['nombres', 'Nombres de archivo correctos'],
+];
+const escalas = [
+  ['general', 'Nota general', 1, 5, '1 = muy malo · 5 = excelente'],
+  ['calidad', 'Calidad del sonido', 1, 5, '1 = muy malo · 5 = excelente'],
+  ['atencion', 'Atención', 1, 5, '1 = muy malo · 5 = excelente'],
+  ['plazos', 'Cumplimiento de plazos', 1, 5, '1 = muy malo · 5 = excelente'],
+  ['recomendacion', '¿Nos recomendarías?', 0, 10, '0 = nada probable · 10 = muy probable'],
+] as const;
+---
+
+<bugalu-cierre class="cierre" data-gestion vista="cierre">
+  <div data-avisos></div>
+  <p class="visualmente-oculto" role="status" data-anuncio></p>
+  <div data-salida><p class="panel-cargando" aria-busy="true">Cargando cierre…</p></div>
+
+  <!-- Estados del sistema: atributo propio (data-estado-cierre); los <template data-estado> de la ficha que contiene esta isla no se confunden con estos. -->
+  <template data-estado-cierre="cargando"><p class="panel-cargando" aria-busy="true">Cargando cierre…</p></template>
+  <template data-estado-cierre="no-autenticado"><Aviso variante="aviso" titulo=" " texto=" " accion={{ etiqueta: 'Ir al acceso', href: '/acceso/interno' }} /></template>
+  <template data-estado-cierre="sin-permiso"><Aviso variante="error" titulo=" " texto=" " /></template>
+  <template data-estado-cierre="error"><Aviso variante="error" titulo=" " texto=" "><div class="cie-accion"><Boton variante="secundario" data-reintentar>Reintentar</Boton></div></Aviso></template>
+  <template data-estado-cierre="no-encontrada"><Aviso variante="informacion" titulo=" " texto=" " /></template>
+  <template data-estado-cierre="datos"><div class="cie" data-cuerpo></div></template>
+  <PlantillasFormulario />
+  <PlantillasResumenLegal />
+
+  <!-- Piezas sueltas -->
+  <template data-pieza="k-etiqueta"><EtiquetaTecnica texto=" " /></template>
+  <template data-pieza="k-boton"><Boton>Acción</Boton></template>
+  <template data-pieza="k-boton-sec"><Boton variante="secundario">Acción</Boton></template>
+  <template data-pieza="k-enlace-sec"><Boton variante="secundario" href="#">Enlace</Boton></template>
+  <template data-pieza="k-faltante"><li class="cie-faltante"><Icono nombre="circle" /><a href="#"></a></li></template>
+  <template data-pieza="k-historial"><details class="cie-historial"><summary>Historial del cierre (<span data-n></span>)</summary><ol class="cie-eventos" data-eventos></ol></details></template>
+  <template data-pieza="k-evento"><li class="cie-evento"><span data-mensaje></span><time data-marca></time></li></template>
+  <template data-pieza="k-lectura"><dl class="gestion-datos cie-datos"></dl></template>
+
+  <!-- Paneles de los bloques: el titulo de cada uno es el del spec. -->
+  <template data-pieza="k-k1"><Panel codigo="K1" titulo="Cierre" /></template>
+  <template data-pieza="k-k1-d"><Panel codigo="K1" titulo="Cierre" id="k1-destacado" variante="destacado" /></template>
+  <template data-pieza="k-k2">
+    <Panel codigo="K2" titulo="Checklist técnico" ayuda="Se firma sobre el último máster aprobado de cada tema. LUFS y pico real son opcionales.">
+      <Tabla titulo="Checklist técnico por tema" variante="compacta" columnas={['Tema', 'Máster', 'Checklist', '']} />
+    </Panel>
+  </template>
+  <template data-pieza="k-fila-checklist">
+    <tr>
+      <th scope="row" data-tema></th>
+      <td data-etiqueta="Máster" data-master></td>
+      <td data-etiqueta="Checklist" data-checklist></td>
+      <td data-accion></td>
+    </tr>
+  </template>
+  <template data-pieza="k-k3-d"><Panel codigo="K3" titulo="Tu conformidad" variante="destacado" /></template>
+  <template data-pieza="k-k3"><Panel codigo="K3" titulo="Tu conformidad" /></template>
+  <template data-pieza="k-k4"><Panel codigo="K4" titulo="Encuesta"><span slot="acciones"><EtiquetaTecnica texto="Opcional" /></span></Panel></template>
+  <template data-pieza="k-k4-l"><Panel codigo="K4" titulo="Tu evaluación" /></template>
+  <template data-pieza="k-k4-a"><Panel codigo="K4" titulo="Evaluación del cliente" /></template>
+
+  <!-- Paneles de accion (h3): uno a la vez. -->
+  <template data-pieza="k-pedir">
+    <Panel titulo="Pedir cierre" nivel={3}>
+      <form novalidate method="post" class="gestion-formulario" data-formulario="cierre-pedir">
+        <p class="gestion-ayuda" data-consecuencias></p>
+        <BarraAcciones variante="formulario">
+          <Boton slot="secundaria" variante="secundario" data-k-volver>Volver a la ficha</Boton>
+          <Boton slot="principal" tipo="submit" data-envio>Pedir cierre</Boton>
+        </BarraAcciones>
+      </form>
+    </Panel>
+  </template>
+  <template data-pieza="k-reabrir">
+    <Panel titulo="Reabrir proyecto" nivel={3}>
+      <form novalidate method="post" class="gestion-formulario" data-formulario="cierre-reabrir">
+        <Campo tipo="area" id="k-motivo" nombre="motivo" etiqueta="Motivo" obligatorio maxlength="300" rows="4" ayuda="Hasta 300 caracteres." />
+        <p class="gestion-ayuda" data-consecuencias></p>
+        <BarraAcciones variante="formulario">
+          <Boton slot="secundaria" variante="secundario" data-k-volver>Volver a la ficha</Boton>
+          <Boton slot="principal" tipo="submit" data-envio>Reabrir proyecto</Boton>
+        </BarraAcciones>
+      </form>
+    </Panel>
+  </template>
+  <template data-pieza="k-checklist">
+    <Panel titulo="Checklist" nivel={3}>
+      <form novalidate method="post" class="gestion-formulario" data-formulario="cierre-checklist">
+        <dl class="gestion-datos cie-datos" data-referencia hidden>
+          <div><dt>Referencia del WAV</dt><dd data-wav></dd></div>
+        </dl>
+        <fieldset class="gestion-grupo" id="k-comprobaciones" data-grupo>
+          <legend>Comprobaciones</legend>
+          {comprobaciones.map(([nombre, etiqueta]) => <Casilla nombre={nombre} etiqueta={etiqueta} />)}
+        </fieldset>
+        <Campo id="k-lufs" nombre="lufs" etiqueta="LUFS integrado" ayuda="Opcional. De −70,0 a 0,0." inputmode="decimal" autocomplete="off" />
+        <Campo id="k-pico" nombre="pico_real" etiqueta="Pico real (dBTP)" ayuda="Opcional. De −20,0 a 3,0." inputmode="decimal" autocomplete="off" />
+        <Campo tipo="area" id="k-observacion-checklist" nombre="observacion" etiqueta="Observación" maxlength="500" rows="3" ayuda="Opcional. Hasta 500 caracteres." />
+        <BarraAcciones variante="formulario">
+          <Boton slot="secundaria" variante="secundario" data-k-volver>Volver a la ficha</Boton>
+          <Boton slot="principal" tipo="submit" data-envio>Firmar checklist</Boton>
+        </BarraAcciones>
+      </form>
+    </Panel>
+  </template>
+  <template data-pieza="k-observacion">
+    <Panel titulo="Tu observación" nivel={3}>
+      <form novalidate method="post" class="gestion-formulario" data-formulario="cierre-observacion">
+        <Campo tipo="area" id="k-observacion" nombre="observacion" etiqueta="Observación" obligatorio minlength="10" maxlength="1000" rows="5" ayuda="De 10 a 1000 caracteres." />
+        <p class="gestion-ayuda" data-contador aria-hidden="true"></p>
+        <p class="gestion-ayuda">El proyecto vuelve a trabajo y el estudio te responderá.</p>
+        <BarraAcciones variante="formulario">
+          <Boton slot="secundaria" variante="secundario" data-k-volver>Volver a la ficha</Boton>
+          <Boton slot="principal" tipo="submit" data-envio>Enviar observación</Boton>
+        </BarraAcciones>
+      </form>
+    </Panel>
+  </template>
+  <template data-pieza="k-encuesta">
+    <form novalidate method="post" class="gestion-formulario" data-formulario="cierre-encuesta">
+      <p class="gestion-ayuda" data-ayuda></p>
+      {escalas.map(([nombre, etiqueta, min, max, extremos]) => (
+        <Casilla tipo="escala" nombre={nombre} etiqueta={etiqueta} min={min} max={max} extremos={extremos} />
+      ))}
+      <Campo tipo="area" id="k-comentario" nombre="comentario" etiqueta="Comentario" maxlength="1000" rows="4" ayuda="Opcional. Hasta 1000 caracteres." />
+      <div data-legal></div>
+      <div data-envio-encuesta></div>
+    </form>
+  </template>
+  <template data-pieza="k-conformidad">
+    <div class="gestion-formulario">
+      <p class="cie-pregunta">Terminamos tu proyecto. ¿Recibiste los entregables y estás conforme?</p>
+      <p class="cie-conformidad-texto" data-texto></p>
+      <p class="gestion-ayuda" data-plazo></p>
+      <BarraAcciones variante="decision">
+        <Boton slot="secundaria" variante="secundario" data-k-abrir="observacion">Tengo una observación</Boton>
+        <Boton slot="principal" data-k-conforme>Recibí los entregables y estoy conforme</Boton>
+      </BarraAcciones>
+    </div>
+  </template>
+</bugalu-cierre>
+
+<script>
+  // @ts-nocheck
+  import { IslaCierre } from '../servicios/cierre.js';
+  if (!customElements.get('bugalu-cierre')) customElements.define('bugalu-cierre', IslaCierre);
+</script>
+
+<style is:global>
+  .cierre {
+    display: block;
+  }
+  .cierre .cie,
+  .cierre .cie-cuerpo {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-5);
+    min-inline-size: 0;
+  }
+  .cierre .cie-accion {
+    margin-block-start: var(--espacio-2);
+  }
+  .cierre .cie-bloque {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--espacio-4);
+    min-inline-size: 0;
+  }
+  .cierre .cie-bloque > p,
+  .cierre .cie-pregunta,
+  .cierre .cie-conformidad-texto {
+    margin: 0;
+    max-inline-size: var(--medida-linea-lectura);
+    color: var(--color-texto-cuerpo);
+    line-height: var(--fuente-interlineado-lectura);
+    overflow-wrap: anywhere;
+  }
+  .cierre .cie-pregunta {
+    color: var(--color-texto-principal);
+    font-weight: var(--fuente-peso-titulo);
+  }
+  .cierre .cie-conformidad-texto {
+    white-space: pre-line;
+  }
+  .cierre .cie-etiquetas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+  }
+  .cierre .cie-secundario {
+    color: var(--color-texto-secundario);
+    font-size: var(--fuente-tamano-pequeno);
+  }
+  .cierre .cie-faltantes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cierre .cie-faltante {
+    display: flex;
+    align-items: center;
+    gap: var(--espacio-3);
+  }
+  .cierre .cie-faltante a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--medida-control-tactil);
+    color: var(--color-texto-principal);
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+  }
+  .cierre .cie-nota {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .cierre .cie-historial > summary {
+    cursor: pointer;
+    min-block-size: var(--medida-control-tactil);
+    display: flex;
+    align-items: center;
+    color: var(--color-texto-principal);
+    font-weight: var(--fuente-peso-titulo);
+  }
+  .cierre .cie-eventos {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cierre .cie-evento {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-1);
+    padding: var(--espacio-3) 0;
+    border-block-start: var(--borde-grosor-fino) solid var(--color-borde-tecnico);
+    overflow-wrap: anywhere;
+  }
+  .cierre .cie-evento time {
+    color: var(--color-texto-secundario);
+    font-family: var(--fuente-familia-tecnica);
+    font-size: var(--fuente-tamano-micro);
+  }
+  .cierre .cie-checklist-fecha {
+    margin: var(--espacio-1) 0 0;
+    color: var(--color-texto-secundario);
+    font-size: var(--fuente-tamano-pequeno);
+  }
+  .cierre .cie-ver > summary {
+    cursor: pointer;
+    min-block-size: var(--medida-control-tactil);
+    display: flex;
+    align-items: center;
+    color: var(--color-texto-principal);
+    text-decoration: underline;
+  }
+  .cierre .cie-datos dd,
+  .cierre .cie-datos dd p {
+    margin: 0;
+    white-space: pre-line;
+  }
+  .cierre .cie-testimonio {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--espacio-3);
+    min-inline-size: 0;
+  }
+  .cierre .cie-testimonio p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .cierre .cie-zona-envio {
+    display: flex;
+  }
+  .cierre .gestion-formulario .barra {
+    margin-block-start: var(--espacio-2);
+  }
+  .cierre .escala-fila {
+    max-inline-size: 100%;
+  }
+  @media (min-width: 37.5em) { /* punto-quiebre-tableta */
+    .cierre .cie-evento {
+      flex-direction: row;
+      justify-content: space-between;
+      gap: var(--espacio-4);
+    }
+    .cierre .cie-evento time {
+      flex: none;
+    }
+  }
+</style>

@@ -2,19 +2,41 @@
 import Icono from './internos/Icono.astro';
 
 interface Props {
-  tipo?: 'casilla' | 'radio';
+  tipo?: 'casilla' | 'radio' | 'escala';
   nombre: string;
   valor?: string;
   etiqueta: string;
   detalle?: string;
   marcada?: boolean;
+  min?: number; // escala: primer numero
+  max?: number; // escala: ultimo numero
+  extremos?: string; // escala: "1 = muy malo · 5 = excelente"
   [atributo: string]: unknown;
 }
-const { tipo = 'casilla', nombre, valor, etiqueta, detalle, marcada = false, class: clase, ...resto } = Astro.props as Props & {
+const { tipo = 'casilla', nombre, valor, etiqueta, detalle, marcada = false, min = 1, max = 5, extremos, class: clase, ...resto } = Astro.props as Props & {
   class?: string;
 };
+const numeros = tipo === 'escala' ? Array.from({ length: max - min + 1 }, (_, i) => min + i) : [];
+const idExtremos = extremos ? `escala-${nombre}-extremos` : undefined;
 ---
 
+{tipo === 'escala' ? (
+  <fieldset class:list={['escala', clase]} aria-describedby={idExtremos}>
+    <legend class="escala-leyenda">{etiqueta}</legend>
+    <div class="escala-fila">
+      {numeros.map((n) => (
+        <label class="casilla escala-opcion">
+          <span class="casilla-control">
+            <input class="casilla-entrada" type="radio" name={nombre} value={String(n)} />
+            <span class="marca marca-punto" />
+          </span>
+          <span class="escala-numero">{n}</span>
+        </label>
+      ))}
+    </div>
+    {extremos && <p class="escala-extremos" id={idExtremos}>{extremos}</p>}
+  </fieldset>
+) : (
 <label class:list={['casilla', clase]}>
   <span class="casilla-control">
     <input {...resto} class="casilla-entrada" type={tipo === 'radio' ? 'radio' : 'checkbox'} name={nombre} value={valor} checked={marcada} />
@@ -32,6 +54,7 @@ const { tipo = 'casilla', nombre, valor, etiqueta, detalle, marcada = false, cla
     {detalle && <span class="casilla-detalle">{detalle}</span>}
   </span>
 </label>
+)}
 
 <style>
   .casilla {
@@ -127,5 +150,51 @@ const { tipo = 'casilla', nombre, valor, etiqueta, detalle, marcada = false, cla
     color: var(--color-texto-secundario);
     font-size: var(--fuente-tamano-pequeno);
     line-height: var(--fuente-interlineado-interfaz);
+  }
+
+  /* Variante Escala: una fila de radios numerados; el grupo es el <fieldset>. Objetivo >= 24 x 24 px (WCAG 2.5.8), alto tactil en movil. */
+  .escala {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .escala-leyenda {
+    padding: 0;
+    margin-block-end: var(--espacio-2);
+    color: var(--color-texto-principal);
+    font-family: var(--fuente-familia-tecnica);
+    font-size: var(--fuente-tamano-micro);
+    text-transform: uppercase;
+  }
+  .escala-fila {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+  }
+  .escala-opcion {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--espacio-1);
+    min-inline-size: var(--espacio-6);
+  }
+  .escala-numero {
+    color: var(--color-texto-principal);
+    font-size: var(--fuente-tamano-base);
+    line-height: var(--fuente-interlineado-interfaz);
+  }
+  .escala-extremos {
+    margin: var(--espacio-1) 0 0;
+    color: var(--color-texto-secundario);
+    font-size: var(--fuente-tamano-pequeno);
+  }
+  /* El error de grupo (aria-invalid en cada radio) pinta el borde de cada control, igual que Radio. */
+  @media (max-width: 37.49em) { /* menos de punto-quiebre-tableta: la escala 0-10 envuelve en 0-5 y 6-10 */
+    .escala-fila {
+      display: grid;
+      grid-template-columns: repeat(6, var(--espacio-6));
+      justify-content: start;
+      column-gap: var(--espacio-3);
+    }
   }
 </style>

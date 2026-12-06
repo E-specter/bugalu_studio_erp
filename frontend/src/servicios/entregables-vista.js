@@ -49,6 +49,8 @@ export class IslaEntregables extends IslaGestion {
     this.addEventListener('sesion', (e) => this.sesion(e.detail.estado));
     this.addEventListener('estado-no-valido', () => this.dispatchEvent(new CustomEvent('bugalu-proyecto-cambio', { bubbles: true, detail: { motivo: 'estado' } })));
     this.addEventListener('tema-borrado', () => this.refrescar(true));
+    // Un faltante de K1 enlaza a su tema: se abre el <details> y el foco va a su titulo.
+    addEventListener('hashchange', () => this.irATema());
   }
 
   pieza(nombre) {
@@ -56,6 +58,8 @@ export class IslaEntregables extends IslaGestion {
   }
 
   get personal() { return this.rol !== 'cliente'; }
+  // RF-13: en cierre o cerrado E1 sigue (las descargas) pero no se sube nada.
+  get activo() { return (this.getAttribute('estado') ?? 'activo') === 'activo'; }
   get admin() { return this.rol === 'administrador'; }
   get carga() { return this.querySelector('bugalu-carga-archivos')?.audio; }
 
@@ -69,8 +73,17 @@ export class IslaEntregables extends IslaGestion {
     await this.cargarDescargas();
     this.mostrar('datos');
     this.pintar();
+    this.irATema();
     if (location.hash === '#descargas') (this.querySelector('#ent-d1-titulo') ?? this.querySelector('[data-descargas] .aviso'))?.focus();
     return 'Entregables cargados.';
+  }
+
+  irATema() {
+    if (!/^#tema-[\w-]+$/.test(location.hash)) return;
+    const d = this.querySelector(`details[id="${location.hash.slice(1)}"]`);
+    if (!d) return;
+    d.open = true;
+    d.querySelector('summary').focus();
   }
 
   fallo(error) {
@@ -128,7 +141,7 @@ export class IslaEntregables extends IslaGestion {
 
   pintar() {
     const zona = this.querySelector('[data-zona-subir]');
-    if (this.personal && this.temas.length) {
+    if (this.personal && this.temas.length && this.activo) {
       const b = this.pieza('boton-sec');
       b.textContent = 'Subir entregable';
       b.setAttribute('data-abrir-subida', '');
@@ -227,7 +240,8 @@ export class IslaEntregables extends IslaGestion {
   tema(t) {
     const nodo = this.pieza('tema');
     nodo.dataset.tema = t.tema.id;
-    nodo.open = this.abiertos.has(t.tema.id) || this.temas.length === 1;
+    nodo.id = `tema-${t.tema.id}`; // ancla de los faltantes de K1
+    nodo.open = this.abiertos.has(t.tema.id) || this.temas.length === 1 || location.hash === `#${nodo.id}`;
     nodo.querySelector('[data-nombre]').textContent = t.tema.nombre;
     const parte = (rotulo, lista) => (lista.length ? `${rotulo} ${identificador(lista[0])} · ${ESTADO_TEXTO(lista[0])}` : `${rotulo}: sin versiones`);
     const pistas = t.multipistas.filter((m) => m.versiones.length).length;

@@ -21,6 +21,14 @@ Capa "Casilla" del brief de proyecto (`141:28788`, "Necesidades": control 20 × 
 |---|---|---|
 | Casilla | `<input type="checkbox">` | Selección múltiple, aceptación de condiciones |
 | Radio | `<input type="radio">` (control circular) | Una opción entre pocas, en lista compacta. Para opciones con descripción: [tarjeta-opcion](tarjeta-opcion.md) |
+| Escala | `<fieldset>` + `<legend>` con una fila de radios numerados | Nota numérica (1–5, 0–10), como la encuesta de [RF-13](../pantallas/RF-13-cierre.md). Nada de estrellas |
+
+### Escala
+
+- `<legend>` con la pregunta; debajo, una fila de radios nativos de `min` a `max`. Cada opción es un `<label>` con el control circular y su número; objetivo mínimo de 24 × 24 px (WCAG 2.5.8) y alto `medida-control-tactil` en móvil.
+- Hueco `espacio-2` entre opciones y `flex-wrap`. Por debajo de `punto-quiebre-tableta` la fila pasa a una rejilla de seis columnas: la escala 0–10 envuelve en dos filas (0–5 y 6–10) sin desplazamiento lateral.
+- Debajo, la línea de extremos ("1 = muy malo · 5 = excelente") en `fuente-tamano-pequeno` y `color-texto-secundario`, unida al `<fieldset>` con `aria-describedby`.
+- Mismos tokens y estados que Radio. Flechas: las del grupo de radios nativo. Error de grupo: `aria-invalid="true"` en cada radio y mensaje dentro del `<fieldset>`, como en Casilla.
 
 ## Estados
 
@@ -46,4 +54,4 @@ En [formularios](../patrones/formularios.md) y en el selector de comparación de
 
 ## Código
 
-`frontend/src/componentes/Casilla.astro`, props `tipo` (`casilla|radio`), `nombre`, `valor`, `etiqueta`, `detalle`, `marcada`; el resto de atributos va al `<input>` (`disabled`, `aria-invalid`, `required`).
+`frontend/src/componentes/Casilla.astro`, props `tipo` (`casilla|radio|escala`), `nombre`, `valor`, `etiqueta`, `detalle`, `marcada`; con `escala`, `etiqueta` es la leyenda y se suman `min`, `max` y `extremos`; el resto de atributos va al `<input>` (`disabled`, `aria-invalid`, `required`).

@@ -191,6 +191,13 @@ const principal = vista === 'semana' ? { codigo: 'F1', titulo: 'Publicadas' } : 
             </div>
           </Panel>
           </div>
+          <div id="P6">
+          <Panel codigo="P6" titulo="Cierre de proyectos">
+            <div class="gestion-formulario">
+              <Campo tipo="number" nombre="dias_conformidad_cierre" etiqueta="Días para la conformidad" ayuda="Días que tiene el cliente para responder antes de que el proyecto se cierre solo. Le recordamos dos días antes." obligatorio min="1" max="30" step="1" inputmode="numeric" />
+            </div>
+          </Panel>
+          </div>
         </div>
         <div><Boton tipo="submit" data-envio>Guardar parámetros</Boton><p class="gestion-ayuda">{ayudaCambio}</p></div>
       </form>
@@ -234,12 +241,18 @@ const errorDanos = (entrada, invalido = false) => {
 // RF-11 CA-03: los tres precios sugeridos de posproduccion solo sugieren: no son sensibles. Viajan como texto decimal ("150.00").
 const PRECIOS = ['precio_sugerido_mezcla', 'precio_sugerido_master', 'precio_ronda_extra'];
 const ERROR_PRECIO = 'Escribe un importe entero en soles, de 1 a 99 999.';
+// RF-13: dias que tiene el cliente para responder al cierre; no es sensible. Igual que los precios, un valor que la API aun no devolvio ni se valida ni se envia.
+const DIAS_CIERRE = 'dias_conformidad_cierre';
+const ERROR_DIAS = 'Escribe un número de días de 1 a 30.';
+const NUMERICOS = [...PRECIOS, DIAS_CIERRE];
 // El backend los exige enteros (StrictInt 1..99999): viajan como numero, no como texto.
-const precioValido = (texto) => {
+const enteroHasta = (texto, max) => {
   const v = String(texto).trim();
-  return /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 99999 ? Number(v) : null;
+  return /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= max ? Number(v) : null;
 };
-const esSensible = (nombre) => !nombre.startsWith('anticipacion_') && !PRECIOS.includes(nombre);
+const precioValido = (texto) => enteroHasta(texto, 99999);
+const valorNumerico = (nombre, texto) => (nombre === DIAS_CIERRE ? enteroHasta(texto, 30) : precioValido(texto));
+const esSensible = (nombre) => !nombre.startsWith('anticipacion_') && !NUMERICOS.includes(nombre);
 const errorLimite = (nombre) => {
   const [min, max] = LIMITES[nombre];
   return max ? `Escribe un número entero de ${min} a ${max}.` : min ? 'Escribe un número entero mayor que 0.' : 'Escribe un número entero de 0 o más.';
@@ -660,7 +673,7 @@ const errorLimite = (nombre) => {
 
     llenarParametros(datos) {
       this.cargado = datos;
-      [...PARAMETROS, ...DANOS, ...PRECIOS].forEach((nombre) => (this.querySelector(`[name="${nombre}"]`).value = PRECIOS.includes(nombre) && datos[nombre] != null ? Number(datos[nombre]) : datos[nombre] ?? ''));
+      [...PARAMETROS, ...DANOS, ...NUMERICOS].forEach((nombre) => (this.querySelector(`[name="${nombre}"]`).value = NUMERICOS.includes(nombre) && datos[nombre] != null ? Number(datos[nombre]) : datos[nombre] ?? ''));
       this.querySelector('[data-por-fijar]').hidden = Number(datos.tarifa_hora_gestion) !== 0;
     }
 
@@ -688,13 +701,13 @@ const errorLimite = (nombre) => {
         if (mensaje) errores.push({ entrada, mensaje, texto: this.etiqueta(entrada) });
       });
       // Un precio que la API aun no devolvio (sin valor cargado y vacio) ni se valida ni se envia.
-      const precios = PRECIOS.map((n) => formulario.querySelector(`[name="${n}"]`)).filter((c) => c.value.trim() || this.cargado[c.name] !== undefined);
+      const precios = NUMERICOS.map((n) => formulario.querySelector(`[name="${n}"]`)).filter((c) => c.value.trim() || this.cargado[c.name] !== undefined);
       precios.forEach(quitarError);
       precios.forEach((entrada) => {
-        if (precioValido(entrada.value) === null) errores.push({ entrada, mensaje: ERROR_PRECIO, texto: this.etiqueta(entrada) });
+        if (valorNumerico(entrada.name, entrada.value) === null) errores.push({ entrada, mensaje: entrada.name === DIAS_CIERRE ? ERROR_DIAS : ERROR_PRECIO, texto: this.etiqueta(entrada) });
       });
       if (!this.validar(errores)) return;
-      const cuerpo = { ...Object.fromEntries(campos.map((c) => [c.name, Number(c.value)])), tarifa_hora_gestion: leerImporte(danos[0].value), tope_horas_sesiones_perdidas: Number(danos[1].value), ...Object.fromEntries(precios.map((c) => [c.name, precioValido(c.value)])) };
+      const cuerpo = { ...Object.fromEntries(campos.map((c) => [c.name, Number(c.value)])), tarifa_hora_gestion: leerImporte(danos[0].value), tope_horas_sesiones_perdidas: Number(danos[1].value), ...Object.fromEntries(precios.map((c) => [c.name, valorNumerico(c.name, c.value)])) };
       const todos = [...PARAMETROS, ...DANOS, ...precios.map((c) => c.name)];
       const cambiados = todos.filter((n) => Number(cuerpo[n]) !== Number(this.cargado[n]));
       const sensibles = cambiados.filter(esSensible);
@@ -712,7 +725,7 @@ const errorLimite = (nombre) => {
         cuerpo,
         peticion: { recurso: 'parametros', cambios: Object.fromEntries(sensibles.map((n) => [n, cuerpo[n]])) },
         resto: resto.length ? () => guardarParametros(Object.fromEntries(resto.map((n) => [n, cuerpo[n]]))) : null,
-        restoNombre: resto.some((n) => PRECIOS.includes(n)) ? 'Anticipación y precios' : 'Anticipación',
+        restoNombre: resto.some((n) => n === DIAS_CIERRE) ? 'Anticipación, precios y cierre' : resto.some((n) => PRECIOS.includes(n)) ? 'Anticipación y precios' : 'Anticipación',
         cambiado: 'Los parámetros se cambiaron',
         exito: async () => {
           await this.cargar();

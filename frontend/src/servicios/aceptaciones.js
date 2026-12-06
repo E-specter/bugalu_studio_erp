@@ -23,7 +23,7 @@ export const enlacesDe = (textos) =>
     href: enlaceTexto(t.tipo, t.version),
   }));
 
-export const dondeAcepto = { registro: 'Registro', reserva: 'Reserva', asesoria: 'Asesoría', pago: 'Pago', promociones: 'Promociones', usos_promocionales: 'Usos promocionales' };
+export const dondeAcepto = { registro: 'Registro', reserva: 'Reserva', asesoria: 'Asesoría', pago: 'Pago', promociones: 'Promociones', usos_promocionales: 'Usos promocionales', testimonio: 'Testimonio' };
 
 // Bloques de aceptacion del registro: terminos y politica comparten casilla; la declaracion de agrupacion lleva la suya.
 // `pendientes`: los tipos de texto por aceptar. Devuelve [{clave, titulo, resumenes, enlaces, casilla: {nombre, etiqueta}, textos: [{tipo, version}]}].

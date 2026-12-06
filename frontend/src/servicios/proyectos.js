@@ -30,7 +30,9 @@ export const listarProyectosActivos = () => listarProyectos({ estado: 'activo' }
 
 // --- Formatos ---
 
-export const ESTADOS = { propuesto: ['Propuesto', 'aviso'], activo: ['Activo', 'activa'], rechazado: ['Rechazado', 'alerta'] };
+export const ESTADOS = { propuesto: ['Propuesto', 'aviso'], activo: ['Activo', 'activa'], en_cierre: ['En cierre', 'aviso'], cerrado: ['Cerrado', 'neutra'], rechazado: ['Rechazado', 'alerta'] };
+// RF-13: en `cerrado`, la marca que dice como se cerro (nunca una etiqueta Exito: sin respuesta no es conformidad).
+export const TIPO_CIERRE = { conformidad: 'Conforme', sin_respuesta: 'Sin respuesta' };
 export const AVANCES = { pendiente: ['Pendiente', 'neutra'], en_curso: ['En curso', 'activa'], hecha: ['Hecha', 'exito'] };
 export const ESTADOS_RESERVA = { pre_reservada: ['Pre-reservada', 'aviso'], confirmada: ['Confirmada', 'exito'], en_curso: ['En curso', 'activa'], finalizada: ['Finalizada', 'exito'], cancelada: ['Cancelada', 'alerta'], no_asistio: ['No asistió', 'alerta'] };
 
@@ -43,10 +45,10 @@ export const vencida = (v) => Boolean(v) && dia(v) < hoyLima();
 export const horarioReserva = (r) => `${diaMesAnio(fechaDe(r.inicio))}, ${horaDe(r.inicio)}–${horaDe(r.fin)}`;
 export const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
-// Propuestos primero, luego activos por entrega (sin fecha al final) y rechazados al final.
-const ORDEN = { propuesto: 0, activo: 1, rechazado: 2 };
+// Propuestos primero, luego activos por entrega (sin fecha al final), en cierre, cerrados y rechazados al final.
+const ORDEN = { propuesto: 0, activo: 1, en_cierre: 2, cerrado: 3, rechazado: 4 };
 export const ordenarProyectos = (lista) =>
-  [...lista].sort((a, b) => (ORDEN[a.estado] ?? 3) - (ORDEN[b.estado] ?? 3) || (a.estado === 'activo' ? (a.fecha_entrega ? dia(a.fecha_entrega) : '9').localeCompare(b.fecha_entrega ? dia(b.fecha_entrega) : '9') : 0));
+  [...lista].sort((a, b) => (ORDEN[a.estado] ?? 5) - (ORDEN[b.estado] ?? 5) || (a.estado === 'activo' ? (a.fecha_entrega ? dia(a.fecha_entrega) : '9').localeCompare(b.fecha_entrega ? dia(b.fecha_entrega) : '9') : 0));
 
 // 225 -> "3:45".
 export const duracionTexto = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

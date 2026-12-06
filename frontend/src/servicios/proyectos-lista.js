@@ -2,10 +2,11 @@
 import { obtenerPerfil } from './api.js';
 import { listarUsuarios } from './administracion.js';
 import { mostrarAviso, llenarAviso } from './formulario.js';
-import { listarProyectos, ordenarProyectos, nombreCliente, fechaTexto, vencida, plural, sello, ESTADOS } from './proyectos.js';
+import { listarProyectos, ordenarProyectos, nombreCliente, fechaTexto, vencida, plural, sello, ESTADOS, TIPO_CIERRE } from './proyectos.js';
+import { fechaCorta } from './cierre.js';
 
-const NOMBRES = { '': 'Todos', propuesto: 'Propuestos', activo: 'Activos', rechazado: 'Rechazados' };
-const PLURAL_ESTADO = { propuesto: 'propuestos', activo: 'activos', rechazado: 'rechazados' };
+const NOMBRES = { '': 'Todos', propuesto: 'Propuestos', activo: 'Activos', en_cierre: 'En cierre', cerrado: 'Cerrados', rechazado: 'Rechazados' };
+const PLURAL_ESTADO = { propuesto: 'propuestos', activo: 'activos', en_cierre: 'en cierre', cerrado: 'cerrados', rechazado: 'rechazados' };
 const TEXTOS = {
   administrador: { indice: '[A19] PRODUCCIÓN / PROYECTOS', titulo: 'PROYECTOS', descripcion: 'Todos los proyectos del estudio. Revisa las propuestas de los clientes y sigue el avance de cada tema.' },
   personal: { indice: '[R4] PRODUCCIÓN / MIS PROYECTOS', titulo: 'MIS PROYECTOS', descripcion: 'Los proyectos que tienes asignados. Marca el avance de cada tema por fase y deja tus notas técnicas.' },
@@ -48,7 +49,7 @@ export const metodosLista = {
     // Filtros de la URL: solo los que el rol usa. Los de cliente e ingeniero con forma de id (o `ninguno`) se piden ya, a la vez que las listas
     // que los validan; si resultan no estar en ellas, se vuelve a pedir sin el filtro.
     const forma = (v) => v === 'ninguno' || /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(v ?? '');
-    const estados = cliente ? [] : admin ? ['propuesto', 'activo', 'rechazado'] : ['activo', 'rechazado'];
+    const estados = cliente ? [] : admin ? ['propuesto', 'activo', 'en_cierre', 'cerrado', 'rechazado'] : ['activo', 'en_cierre', 'cerrado', 'rechazado'];
     let estado = estados.includes(q.get('estado')) ? q.get('estado') : '';
     let id_cliente = admin && forma(q.get('cliente')) ? q.get('cliente') : '';
     let id_ingeniero = admin && forma(q.get('ingeniero')) ? q.get('ingeniero') : '';
@@ -176,16 +177,22 @@ export const metodosLista = {
       const ingeniero = fila.querySelector('[data-ingeniero]');
       if (!admin) ingeniero.remove();
       else if (p.ingeniero) ingeniero.textContent = p.ingeniero.nombre;
-      else ingeniero.replaceChildren(Object.assign(document.createElement('span'), { className: 'proy-secundario', textContent: 'Sin asignar' }));
+      else ingeniero.replaceChildren(Object.assign(document.createElement('div'), { className: 'proy-secundario', textContent: 'Sin asignar' }));
       this.entrega(fila, p);
       this.avance(fila.querySelector('.barra-progreso'), p);
-      sello(fila.querySelector('.etiqueta-neutra'), ...ESTADOS[p.estado]);
+      const etiqueta = sello(fila.querySelector('.etiqueta-neutra'), ...ESTADOS[p.estado]);
+      this.marcaCierre(etiqueta.parentElement, p);
       const revisar = fila.querySelector('[data-revisar]');
       revisar.href = `/app/proyectos/detalle?id=${encodeURIComponent(p.id)}`;
       revisar.querySelector('.visualmente-oculto').textContent = ` ${p.folio}`;
       return fila;
     }));
     return nodo;
+  },
+
+  // Un proyecto cerrado dice debajo de su estado como se cerro (Conforme o Sin respuesta), en texto y en color secundario.
+  marcaCierre(celda, p) {
+    if (p.estado === 'cerrado' && p.cierre) celda.append(Object.assign(document.createElement('span'), { className: 'proy-secundario', textContent: TIPO_CIERRE[p.cierre.tipo] ?? '' }));
   },
 
   // Fecha de entrega y, si esta vencida en un proyecto activo, "Atrasado" (texto, nunca solo color).
@@ -216,7 +223,7 @@ export const metodosLista = {
       enlaceTitulo.href = `/app/proyectos/detalle?id=${encodeURIComponent(p.id)}`;
       item.querySelector('[data-artista]').textContent = p.genero;
       item.querySelector('[data-responsable]').textContent = p.ingeniero?.nombre ?? 'Por asignar';
-      item.querySelector('[data-hito]').textContent = p.fecha_entrega ? `Entrega ${fechaTexto(p.fecha_entrega)}` : 'Sin fecha de entrega';
+      item.querySelector('[data-hito]').textContent = p.estado === 'cerrado' && p.cierre ? `Cerrado el ${fechaCorta(p.cierre.cerrado_en)}` : p.fecha_entrega ? `Entrega ${fechaTexto(p.fecha_entrega)}` : 'Sin fecha de entrega';
       if (!(p.estado === 'activo' && vencida(p.fecha_entrega))) item.querySelector('[data-atraso]').remove();
       this.avance(item.querySelector('.barra-progreso'), p);
       return item;

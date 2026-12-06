@@ -37,6 +37,7 @@ const destinos = [
   { etiqueta: 'Textos', href: '/app/textos/', icono: 'file-text' as const, solo: 'administrador' },
   { etiqueta: 'Reclamos', href: '/app/reclamos/', icono: 'book-open' as const, solo: 'administrador' },
   { etiqueta: 'Reportes', href: '/app/reportes/', icono: 'chart-column' as const, solo: 'administrador' }, // RF-14 A: uso mensual, va al menú móvil
+  { etiqueta: 'Opiniones', href: '/app/evaluaciones/', icono: 'message-square-quote' as const, solo: 'administrador' }, // RF-13: evaluaciones y testimonios, va al menú móvil
 ];
 // Un destino queda actual también en sus subrutas (Revisar solicitud); gana la coincidencia más larga.
 const actual = destinos.map((d) => d.href).filter((href) => href === Astro.url.pathname || (href !== '/app/' && Astro.url.pathname.startsWith(href))).sort((a, b) => b.length - a.length)[0] ?? Astro.url.pathname;
@@ -49,7 +50,7 @@ const actual = destinos.map((d) => d.href).filter((href) => href === Astro.url.p
       <!-- RF-16: Mis reclamos solo para el cliente; el Administrador entra por RECLAMOS en la navegación. Nace oculto hasta conocer el rol. -->
       <a slot="menu" href="/app/reclamos/" data-solo="cliente" aria-current={Astro.url.pathname.startsWith('/app/reclamos') ? 'page' : undefined} hidden>Mis reclamos</a>
       <!-- El destino que no cabe en la barra táctil; solo < punto-quiebre-escritorio. Nace oculto hasta conocer el rol. -->
-      {destinos.slice(-8).map((d) => (
+      {destinos.slice(-10).map((d) => (
         <a slot="menu" class="menu-solo-movil" href={d.href} data-solo={d.solo} aria-current={d.href === actual ? 'page' : undefined} hidden>{d.etiqueta}</a>
       ))}
       <!-- Sin JS no sirve: nace oculto y lo muestra el script. -->
@@ -57,7 +58,7 @@ const actual = destinos.map((d) => d.href).filter((href) => href === Astro.url.p
     </CabeceraApp>
 
     <!-- < punto-quiebre-escritorio: fija bajo la fila 1 de la cabecera (estructura-app, "Lo fijo") -->
-    <div class="app-nav-tactil"><NavegacionTactil destinos={destinos.slice(0, -9)} {actual} /></div>
+    <div class="app-nav-tactil"><NavegacionTactil destinos={destinos.slice(0, -10)} {actual} /></div>
 
     <!-- >= punto-quiebre-escritorio -->
     <div class="app-nav-lateral"><NavegacionLateral {destinos} {actual} neutro /></div>

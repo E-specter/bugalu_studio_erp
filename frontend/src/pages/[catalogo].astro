@@ -110,6 +110,11 @@ const destinos = [
         <Casilla tipo="radio" nombre="cat-radio" valor="2" etiqueta="Sala B" detalle="Cabina de voces" />
         <Casilla tipo="radio" nombre="cat-radio" valor="3" etiqueta="Sala C" disabled />
       </fieldset>
+      <fieldset class="conjunto">
+        <legend>Escala</legend>
+        <Casilla tipo="escala" nombre="cat-escala-a" etiqueta="Nota general" min={1} max={5} extremos="1 = muy malo · 5 = excelente" />
+        <Casilla tipo="escala" nombre="cat-escala-b" etiqueta="¿Nos recomendarías?" min={0} max={10} extremos="0 = nada probable · 10 = muy probable" />
+      </fieldset>
     </div>
   </section>
 

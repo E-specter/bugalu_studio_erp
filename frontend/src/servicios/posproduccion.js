@@ -262,7 +262,7 @@ export class IslaPosproduccion extends IslaGestion {
       nota.append(el('span', 'pos-rotulo', 'Nota'), ' ', el('span', 'pos-nota-texto', encargo.nota));
       contenido.push(nota);
     }
-    if (this.admin) contenido.push(this.accion === 'anular' ? this.panelAnular(this.encargo.id, 'encargo') : this.botonAnularEncargo());
+    if (this.admin && this.activo) contenido.push(this.accion === 'anular' ? this.panelAnular(this.encargo.id, 'encargo') : this.botonAnularEncargo()); // RF-13: en cierre o cerrado no se anula
     return this.seccion('ENCARGO DE POSPRODUCCIÓN', ...contenido);
   }
 
@@ -311,7 +311,7 @@ export class IslaPosproduccion extends IslaGestion {
     const datos = el('p', 'pos-ronda-datos');
     datos.append(el('span', 'pos-ronda-linea', `${r.cantidad} de ${tipo} · ${soles(r.precio_unitario)} c/u`), ' ', el('span', 'pos-ronda-total', `Total ${soles(r.total)}`), ' ', this.etiqueta(...(ESTADOS_RONDA[r.estado] ?? [r.estado, 'neutra'])), ' ', el('span', 'pos-secundario', diaMesAnio(fechaDe(r.creado_en))));
     item.append(datos);
-    if (r.estado === 'por_pagar') {
+    if (r.estado === 'por_pagar' && this.activo) {
       if (this.accion === 'anular-cobro' && this.cobro === r.id) item.append(this.panelAnular(r.id, 'cobro', r));
       else item.append(this.boton('peligro', 'Anular cobro', { 'data-pos-abrir': 'anular-cobro', 'data-id': r.id, 'aria-label': `Anular cobro de ${plural(r.cantidad, 'ronda', 'rondas')} de ${tipo}` }));
     }

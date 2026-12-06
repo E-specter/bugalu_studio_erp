@@ -3,11 +3,12 @@
 // Las piezas (paneles, tablas, botones) se clonan de los <template data-pieza> de Proyectos.astro; aqui solo se rellenan.
 import { obtenerPerfil } from './api.js';
 import { cliente } from './entregables.js';
+import { fechaCorta } from './cierre.js';
 import { IslaGestion } from './isla-gestion.js';
 import { ponerError, quitarError, mostrarAviso, enfocarAviso, limpiarAvisos } from './formulario.js';
 import {
   obtenerProyecto, aceptarProyecto, rechazarProyecto, actualizarProyecto, marcarAvance, guardarNotas, vincularReserva, desvincularReserva, listarReservasVinculables,
-  ESTADOS, AVANCES, ESTADOS_RESERVA, nombreCliente, fechaTexto, vencida, horarioReserva, duracionTexto, celda, sello,
+  ESTADOS, TIPO_CIERRE, AVANCES, ESTADOS_RESERVA, nombreCliente, fechaTexto, vencida, horarioReserva, duracionTexto, celda, sello,
 } from './proyectos.js';
 
 const SOLO_ADMIN = 'Esto solo lo cambia el Administrador.';
@@ -70,6 +71,7 @@ export const metodosFicha = {
     this.accion = null;
     this.sinPermiso = false;
     this.s1 = null; // idem para S1 (posproduccion y saldo)
+    this.k = null; // idem para K (cierre, checklist, conformidad y encuesta)
     this.e1 = null; // el panel E1 se conserva entre repintados (una subida en curso no se pierde) y se rehace al recargar
     this.cola = Promise.resolve();
     this.pendientes = 0;
@@ -93,6 +95,10 @@ export const metodosFicha = {
   get personal() { return (this.rol === 'administrador' || this.rol === 'personal') && !this.sinPermiso; },
   get cliente() { return this.rol === 'cliente'; },
   get editable() { return this.p.estado === 'activo' && this.rol !== 'cliente' && !this.sinPermiso; },
+  // RF-13: en cierre o cerrado se ocultan las acciones de trabajo (el motivo se dice una vez, en K1).
+  get enCierre() { return this.p.estado === 'en_cierre' || this.p.estado === 'cerrado'; },
+  // K (RF-13): el Administrador, el ingeniero y el cliente en proyectos activos o posteriores.
+  get verCierre() { return this.p.estado === 'activo' || this.enCierre; },
 
   urlEditar(parte) {
     return `/app/proyectos/editar?id=${encodeURIComponent(this.id)}&parte=${parte}`;
@@ -118,6 +124,12 @@ export const metodosFicha = {
     const nodo = this.pieza('f1');
     nodo.dataset.panel = 'f1';
     sello(nodo.querySelector('[data-estado-proy] .etiqueta'), ...ESTADOS[p.estado]);
+    // Cerrado: debajo del estado, como se cerro (texto, nunca solo la etiqueta) y la fila CIERRE con su fecha.
+    const cierre = p.estado === 'cerrado' ? p.cierre : null;
+    if (cierre) {
+      nodo.querySelector('[data-estado-proy]').append(el('div', 'proy-secundario', TIPO_CIERRE[cierre.tipo] ?? ''));
+      poner(nodo, '[data-cierre]', `Cerrado el ${fechaCorta(cierre.cerrado_en)}`);
+    } else nodo.querySelector('[data-fila-cierre]').remove();
     if (this.cliente) nodo.querySelector('[data-fila-cliente]').remove();
     else poner(nodo, '[data-cliente]', nombreCliente(p.cliente));
     if (p.ingeniero) poner(nodo, '[data-ingeniero]', p.ingeniero.nombre);
@@ -136,7 +148,7 @@ export const metodosFicha = {
     if (this.admin && p.estado !== 'rechazado') {
       enlace('Editar datos', 'datos');
       if (p.estado === 'activo') enlace('Editar fases', 'fases');
-      enlace('Editar temas', 'temas');
+      if (!this.enCierre) enlace('Editar temas', 'temas');
     } else if (this.cliente && p.estado === 'propuesto') enlace('Editar propuesta', 'datos');
     if (!enlaces.children.length) enlaces.remove();
     const lateral = this.querySelector('[data-lateral]');
@@ -174,8 +186,11 @@ export const metodosFicha = {
       const nodo = this.aviso('informacion', 'El estudio no aceptó esta propuesta', p.motivo_rechazo ? `Motivo: ${p.motivo_rechazo}` : '');
       paneles.push(nodo);
     }
-    if (p.estado === 'activo') paneles.push(this.panelE1());
+    // K (RF-13): en cierre o cerrado sube al primer lugar (es la decision abierta); en activo va tras E1 y S1.
+    if (this.enCierre) paneles.push(this.panelK());
+    if (this.verCierre) paneles.push(this.panelE1());
     if (this.verSaldo) paneles.push(this.panelS1());
+    if (p.estado === 'activo') paneles.push(this.panelK());
     paneles.push(this.panelF2(), this.panelF3());
     if (p.estado === 'activo') {
       paneles.push(...this.panelF4());
@@ -194,6 +209,7 @@ export const metodosFicha = {
       isla.setAttribute('proyecto', this.id);
       isla.setAttribute('rol', this.rol);
       isla.setAttribute('cliente', cliente(this.p.cliente));
+      isla.setAttribute('estado', this.p.estado);
     }
     return this.e1;
   },
@@ -213,6 +229,26 @@ export const metodosFicha = {
       isla.setAttribute('cliente', cliente(this.p.cliente));
     }
     return this.s1;
+  },
+
+  // K (RF-13): la isla pide su Cierre y su evaluacion; el mismo nodo en cada repintado de la ficha, para no perder lo que el usuario escribe.
+  panelK() {
+    if (!this.k) {
+      this.k = this.pieza('k');
+      this.k.dataset.panel = 'k';
+      this.k.setAttribute('proyecto', this.id);
+      this.k.setAttribute('rol', this.rol);
+      this.k.setAttribute('estado', this.p.estado);
+      this.k.setAttribute('cliente', cliente(this.p.cliente));
+    }
+    return this.k;
+  },
+
+  // K cambio el estado del proyecto (pedir, retirar, reabrir, conformidad) o choco con el: se recarga la ficha y se avisa.
+  async cierreCambio({ aviso, estadoNoValido }) {
+    await this.cargar();
+    const [variante, titulo, texto] = estadoNoValido ? estadoNoValido(ESTADOS[this.p.estado]?.[0].toLowerCase() ?? this.p.estado) : aviso;
+    enfocarAviso(mostrarAviso(this, variante, titulo, texto));
   },
 
   // S1 avisa de que una accion chocó con el estado del proyecto: se recarga la ficha con su estado actual.

@@ -1,0 +1,126 @@
+---
+// <bugalu-evaluaciones> (spec RF-13-cierre, "Opiniones"): evaluaciones de los clientes con filtros, promedios y publicacion de testimonios (solo Administrador).
+import Panel from '../componentes/Panel.astro';
+import Boton from '../componentes/Boton.astro';
+import Campo from '../componentes/Campo.astro';
+import Metrica from '../componentes/Metrica.astro';
+import Tabla from '../componentes/Tabla.astro';
+import Aviso from '../componentes/Aviso.astro';
+import EtiquetaTecnica from '../componentes/EtiquetaTecnica.astro';
+import EstadosIsla from '../componentes/internos/EstadosIsla.astro';
+import EstilosGestion from '../componentes/internos/EstilosGestion.astro';
+
+const principal = { titulo: 'EVALUACIONES' };
+---
+
+<EstilosGestion />
+
+<bugalu-evaluaciones class="evaluaciones" data-gestion vista="evaluaciones">
+  <div data-avisos></div>
+  <p class="visualmente-oculto" role="status" data-anuncio></p>
+  <div data-salida><Panel {...principal} cargando /></div>
+
+  <EstadosIsla principal={principal} />
+  <template data-estado="datos">
+    <div class="eva">
+      <form class="eva-controles" method="get" novalidate data-formulario="filtros">
+        <div class="gestion-fila-campos">
+          <Campo id="eva-desde" tipo="date" nombre="desde" etiqueta="Desde" />
+          <Campo id="eva-hasta" tipo="date" nombre="hasta" etiqueta="Hasta" />
+          <Campo id="eva-publicado" tipo="selector" nombre="publicado" etiqueta="Publicado">
+            <option value="">Todas</option>
+            <option value="true">Publicadas</option>
+            <option value="false">Sin publicar</option>
+          </Campo>
+        </div>
+        <div class="eva-controles-acciones">
+          <Boton variante="secundario" tipo="submit">Filtrar</Boton>
+          <a class="eva-quitar" href="/app/evaluaciones/" data-quitar hidden>Quitar filtros</a>
+        </div>
+      </form>
+      <dl class="metricas" data-metricas>
+        <Metrica etiqueta="General" valor=" " metadato=" " />
+        <Metrica etiqueta="Calidad" valor=" " />
+        <Metrica etiqueta="Atención" valor=" " />
+        <Metrica etiqueta="Plazos" valor=" " />
+        <Metrica etiqueta="Recomendación" valor=" " />
+      </dl>
+      <div data-resultado></div>
+    </div>
+  </template>
+  <template data-pieza="panel">
+    <Panel titulo="EVALUACIONES">
+      <Tabla titulo="Evaluaciones de los clientes" columnas={['Proyecto', 'Cliente', 'Fecha', 'Notas', 'Recomienda', 'Comentario', 'Testimonio', '']} />
+    </Panel>
+  </template>
+  <template data-pieza="fila">
+    <tr>
+      <th scope="row"><a class="eva-folio" data-folio href="#"></a></th>
+      <td data-etiqueta="Cliente" data-cliente></td>
+      <td data-etiqueta="Fecha"><time data-fecha></time></td>
+      <td data-etiqueta="Notas"><span data-notas></span><span class="eva-baja" data-baja hidden>Nota baja</span></td>
+      <td data-etiqueta="Recomienda" data-recomienda></td>
+      <td data-etiqueta="Comentario" class="eva-comentario" data-comentario></td>
+      <td data-etiqueta="Testimonio" data-testimonio><EtiquetaTecnica texto=" " /><span class="eva-fecha" data-retiro hidden></span></td>
+      <td data-accion></td>
+    </tr>
+  </template>
+  <template data-pieza="boton"><Boton variante="secundario" data-publicar>Publicar</Boton></template>
+  <template data-pieza="vacio"><div class="eva-vacio"><Aviso variante="informacion" titulo=" " texto=" "><div class="eva-accion"><Boton variante="secundario" href="/app/evaluaciones/" data-quitar-filtros>Quitar filtros</Boton></div></Aviso></div></template>
+</bugalu-evaluaciones>
+
+<script>
+  // @ts-nocheck
+  import { IslaEvaluaciones } from '../servicios/evaluaciones.js';
+  if (!customElements.get('bugalu-evaluaciones')) customElements.define('bugalu-evaluaciones', IslaEvaluaciones);
+</script>
+
+<style is:global>
+  .evaluaciones .eva {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-5);
+  }
+  .evaluaciones .eva-controles {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-3);
+  }
+  .evaluaciones .eva-controles-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espacio-4);
+  }
+  .evaluaciones .eva-quitar,
+  .evaluaciones .eva-folio {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--medida-control-tactil);
+    color: var(--color-texto-principal);
+    text-decoration: underline;
+  }
+  .evaluaciones .eva-folio,
+  .evaluaciones [data-testimonio] .etiqueta,
+  .evaluaciones td[data-accion] .boton {
+    white-space: nowrap;
+  }
+  .evaluaciones .eva-comentario {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .evaluaciones .eva-baja,
+  .evaluaciones .eva-fecha {
+    display: block;
+    color: var(--color-texto-secundario);
+    font-size: var(--fuente-tamano-pequeno);
+  }
+  .evaluaciones .eva-accion {
+    margin-block-start: var(--espacio-2);
+  }
+  @media (min-width: 64em) { /* punto-quiebre-escritorio: cinco metricas en una fila */
+    .evaluaciones .metricas {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+</style>
