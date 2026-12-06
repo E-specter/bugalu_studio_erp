@@ -1,0 +1,349 @@
+---
+// <bugalu-reproductor variante="revision|escucha"> (ficha comp-reproductor): audio + forma de onda (control deslizante) + marcas + IR A.
+// Lo monta <bugalu-revision>, que le pasa los datos con cargar({archivo, duracion, picos, url, expira_en, renovar, marcas}) y escucha
+// `bugalu-tiempo` (el instante, al pausar o saltar) y `bugalu-marca` (clic en una marca de la onda).
+import Icono from '../componentes/internos/Icono.astro';
+import Campo from '../componentes/Campo.astro';
+import Boton from '../componentes/Boton.astro';
+import Aviso from '../componentes/Aviso.astro';
+import MensajeError from '../componentes/internos/MensajeError.astro';
+
+interface Props {
+  variante?: 'revision' | 'escucha';
+}
+const { variante = 'revision' } = Astro.props;
+---
+
+<bugalu-reproductor variante={variante} hidden>
+  <div class="rep-cabecera">
+    <p class="rep-archivo" data-archivo></p>
+    <p class="rep-tiempo" data-lectura><span class="rep-actual" data-actual>0:00</span> / <span data-total>0:00</span></p>
+  </div>
+  <div class="rep-audio">
+    <button type="button" class="rep-reproducir" data-reproducir aria-label="Reproducir">
+      <span data-icono-play><Icono nombre="play" tamano="md" /></span>
+      <span data-icono-pausa hidden><Icono nombre="pause" tamano="md" /></span>
+    </button>
+    <div class="rep-onda-zona">
+      <div class="rep-onda" role="slider" tabindex="0" aria-label="Posición en la versión" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" data-onda>
+        <div class="rep-barras" data-barras aria-hidden="true"></div>
+        <div class="rep-barras rep-barras-hechas" data-hechas aria-hidden="true"></div>
+        <div class="rep-cabezal" data-cabezal aria-hidden="true"></div>
+      </div>
+      <div class="rep-marcas" data-marcas></div>
+    </div>
+  </div>
+  <form class="rep-ir" novalidate data-formulario="ir">
+    <Campo nombre="ir" etiqueta="IR A" ayuda="Minutos y segundos, como 1:30." inputmode="numeric" autocomplete="off" id="rep-ir" />
+    <Boton tipo="submit" variante="secundario">Ir</Boton>
+  </form>
+  <div data-aviso></div>
+  <template data-plantilla="error"><MensajeError id="" texto="" /></template>
+  <template data-plantilla="fallo"><Aviso variante="error" titulo="No se pudo cargar la versión." texto="Revisa tu red y vuelve a intentarlo."><div class="rep-reintento"><Boton variante="secundario" data-reintentar-audio>Reintentar</Boton></div></Aviso></template>
+</bugalu-reproductor>
+
+<script>
+  // @ts-nocheck
+  import { ponerError, quitarError } from '../servicios/formulario.js';
+  import { tiempo, leerTiempo, tiempoHablado } from '../servicios/entregables.js';
+
+  const SALTO = 5;
+  const ANCHO_BARRA = 6; // px de cada barra con su hueco: solo cuenta cuantas caben
+
+  class BugaluReproductor extends HTMLElement {
+    connectedCallback() {
+      if (this.listo) return; // mover el nodo no repite el montaje
+      this.listo = true;
+      this.audio = new Audio();
+      this.audio.preload = 'metadata';
+      this.duracion = 0;
+      this.picos = [];
+      this.marcas = [];
+      this.q = (s) => this.querySelector(s);
+      this.onda = this.q('[data-onda]');
+      this.boton = this.q('[data-reproducir]');
+      this.boton.addEventListener('click', () => this.alternar());
+      this.audio.addEventListener('timeupdate', () => this.pintar());
+      this.audio.addEventListener('play', () => this.iconos(true));
+      this.audio.addEventListener('pause', () => { this.iconos(false); this.emitir(); });
+      this.audio.addEventListener('ended', () => { this.iconos(false); this.emitir(); });
+      this.audio.addEventListener('error', () => this.fallo());
+      this.onda.addEventListener('click', (e) => !e.target.closest('[data-marca]') && this.ir(this.fraccion(e) * this.duracion));
+      this.onda.addEventListener('keydown', (e) => this.teclas(e));
+      this.q('[data-marcas]').addEventListener('click', (e) => {
+        const m = e.target.closest('[data-marca]');
+        if (m) this.dispatchEvent(new CustomEvent('bugalu-marca', { bubbles: true, detail: { id: m.dataset.marca } }));
+      });
+      this.q('[data-formulario="ir"]').addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); this.irEscrito(); });
+      this.q('[data-aviso]').addEventListener('click', (e) => e.target.closest('[data-reintentar-audio]') && this.reintentar());
+      new ResizeObserver(() => this.picos.length && this.dibujar()).observe(this.onda);
+    }
+
+    // datos: {archivo, duracion (s), picos, url, expira_en, renovar: async () => {url, expira_en}, marcas: [{id, segundos, etiqueta}]}
+    cargar({ archivo, duracion, picos, url, expira_en, renovar, marcas = [] }) {
+      this.hidden = false;
+      this.q('[data-archivo]').textContent = archivo;
+      this.duracion = duracion;
+      this.picos = picos ?? [];
+      this.renovar = renovar;
+      this.expira = expira_en ? Date.parse(expira_en) : Infinity;
+      this.url = url;
+      this.audio.src = url;
+      this.q('[data-total]').textContent = tiempo(duracion);
+      this.onda.setAttribute('aria-valuemax', String(Math.floor(duracion)));
+      this.q('[data-aviso]').replaceChildren();
+      this.dibujar();
+      this.poner(marcas);
+      this.pintar();
+    }
+
+    get segundos() {
+      return this.audio.currentTime || 0;
+    }
+
+    fraccion(e) {
+      const r = this.onda.getBoundingClientRect();
+      return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    }
+
+    // Barras: el maximo de cada grupo de picos (los que caben en el ancho).
+    dibujar() {
+      const n = Math.max(20, Math.floor(this.onda.clientWidth / ANCHO_BARRA));
+      const grupo = this.picos.length / n;
+      const barras = Array.from({ length: n }, (_, i) => {
+        const trozo = this.picos.slice(Math.floor(i * grupo), Math.max(Math.floor((i + 1) * grupo), Math.floor(i * grupo) + 1));
+        const b = document.createElement('span');
+        b.style.blockSize = `${Math.max(4, Math.round(Math.max(...trozo, 0) * 100))}%`;
+        return b;
+      });
+      this.q('[data-barras]').replaceChildren(...barras);
+      this.q('[data-hechas]').replaceChildren(...barras.map((b) => b.cloneNode()));
+    }
+
+    pintar() {
+      const t = Math.min(this.segundos, this.duracion);
+      const f = this.duracion ? (t / this.duracion) * 100 : 0;
+      this.q('[data-actual]').textContent = tiempo(t);
+      this.q('[data-hechas]').style.clipPath = `inset(0 ${100 - f}% 0 0)`;
+      this.q('[data-cabezal]').style.insetInlineStart = `${f}%`;
+      this.onda.setAttribute('aria-valuenow', String(Math.floor(t)));
+      this.onda.setAttribute('aria-valuetext', `${tiempoHablado(t)} de ${tiempoHablado(this.duracion)}`);
+    }
+
+    iconos(sonando) {
+      this.q('[data-icono-play]').hidden = sonando;
+      this.q('[data-icono-pausa]').hidden = !sonando;
+      this.boton.setAttribute('aria-label', sonando ? 'Pausar' : 'Reproducir');
+    }
+
+    emitir() {
+      this.dispatchEvent(new CustomEvent('bugalu-tiempo', { bubbles: true, detail: { segundos: Math.floor(this.segundos) } }));
+    }
+
+    async alternar() {
+      if (!this.audio.paused) return this.audio.pause();
+      if (Date.now() > this.expira - 60000) await this.renovarUrl(); // la URL firmada vence: se pide otra antes de seguir
+      this.audio.play().catch(() => {});
+    }
+
+    // Misma posicion con la URL nueva; si falla, aviso con Reintentar.
+    async renovarUrl() {
+      const t = this.segundos;
+      const enMarcha = !this.audio.paused;
+      try {
+        const nueva = await this.renovar();
+        this.audio.src = nueva.url;
+        this.expira = Date.parse(nueva.expira_en);
+        this.audio.currentTime = t;
+        if (enMarcha) await this.audio.play().catch(() => {});
+        this.q('[data-aviso]').replaceChildren();
+      } catch {
+        this.avisoFallo();
+      }
+    }
+
+    fallo() {
+      if (!this.audio.src || this.q('[data-aviso]').firstElementChild) return;
+      this.renovarUrl();
+    }
+
+    avisoFallo() {
+      this.audio.pause();
+      this.q('[data-aviso]').replaceChildren(this.q('template[data-plantilla="fallo"]').content.cloneNode(true));
+    }
+
+    reintentar() {
+      this.q('[data-aviso]').replaceChildren();
+      this.renovarUrl().then(() => this.q('[data-reproducir]').focus());
+    }
+
+    // Salta (limitado a 0..duracion) y avisa del instante.
+    ir(s) {
+      const t = Math.min(this.duracion, Math.max(0, s));
+      this.audio.currentTime = t;
+      this.pintar();
+      this.emitir();
+    }
+
+    teclas(e) {
+      const mover = { ArrowLeft: () => this.segundos - SALTO, ArrowRight: () => this.segundos + SALTO, Home: () => 0, End: () => this.duracion }[e.key];
+      if (mover) { e.preventDefault(); this.ir(mover()); }
+      else if (e.key === ' ') { e.preventDefault(); this.alternar(); }
+    }
+
+    irEscrito() {
+      const entrada = this.q('[name="ir"]');
+      quitarError(entrada);
+      const s = leerTiempo(entrada.value);
+      if (s === null || s > this.duracion) {
+        ponerError(this, entrada, `Escribe un tiempo entre 0:00 y ${tiempo(this.duracion)}, como 1:30.`);
+        return entrada.focus();
+      }
+      this.ir(s);
+    }
+
+    // marcas: [{id, segundos, etiqueta}]; fuera del orden de tabulacion (la lista de observaciones es el equivalente de teclado).
+    poner(marcas) {
+      this.marcas = marcas;
+      if (this.getAttribute('variante') === 'escucha') return;
+      this.q('[data-marcas]').replaceChildren(...marcas.map((m) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'rep-marca';
+        b.tabIndex = -1;
+        b.dataset.marca = m.id;
+        b.setAttribute('aria-label', m.etiqueta);
+        b.style.insetInlineStart = `${this.duracion ? (m.segundos / this.duracion) * 100 : 0}%`;
+        return b;
+      }));
+      this.activa(this.activaId);
+    }
+
+    activa(id) {
+      this.activaId = id;
+      this.querySelectorAll('[data-marca]').forEach((m) => (m.dataset.marca === id ? m.setAttribute('aria-current', 'true') : m.removeAttribute('aria-current')));
+    }
+  }
+  if (!customElements.get('bugalu-reproductor')) customElements.define('bugalu-reproductor', BugaluReproductor);
+</script>
+
+<style is:global>
+  bugalu-reproductor {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-4);
+  }
+  bugalu-reproductor[hidden] {
+    display: none;
+  }
+  bugalu-reproductor .rep-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--espacio-2) var(--espacio-4);
+  }
+  bugalu-reproductor .rep-cabecera p {
+    margin: 0;
+  }
+  bugalu-reproductor .rep-archivo {
+    color: var(--color-texto-principal);
+    font-family: var(--fuente-familia-tecnica);
+    overflow-wrap: anywhere;
+  }
+  bugalu-reproductor .rep-tiempo {
+    color: var(--color-texto-secundario);
+    font-family: var(--fuente-familia-tecnica);
+    font-size: var(--fuente-tamano-micro);
+    font-variant-numeric: tabular-nums;
+  }
+  bugalu-reproductor .rep-actual {
+    color: var(--color-texto-principal);
+    font-size: var(--fuente-tamano-titulo-md);
+  }
+  bugalu-reproductor .rep-audio {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--espacio-3);
+  }
+  bugalu-reproductor .rep-reproducir {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--medida-reproducir);
+    block-size: var(--medida-reproducir);
+    padding: 0;
+    background: var(--color-fondo-superficie);
+    border: var(--borde-grosor-base) solid var(--color-borde-fuerte);
+    color: var(--color-texto-principal);
+    cursor: pointer;
+  }
+  bugalu-reproductor .rep-reproducir [hidden] {
+    display: none;
+  }
+  bugalu-reproductor .rep-onda-zona {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  bugalu-reproductor .rep-onda {
+    position: relative;
+    block-size: var(--medida-reproducir);
+    cursor: pointer;
+  }
+  bugalu-reproductor .rep-barras {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--borde-grosor-fino);
+  }
+  bugalu-reproductor .rep-barras span {
+    flex: 1;
+    background: var(--color-borde-tecnico);
+  }
+  bugalu-reproductor .rep-barras-hechas span {
+    background: var(--color-fondo-invertido);
+  }
+  bugalu-reproductor .rep-cabezal {
+    position: absolute;
+    inset-block: 0;
+    inline-size: var(--borde-grosor-base);
+    background: var(--color-borde-fuerte);
+  }
+  bugalu-reproductor .rep-marcas {
+    position: relative;
+    block-size: var(--medida-icono-sm);
+    margin-block-start: var(--espacio-1);
+  }
+  bugalu-reproductor .rep-marca {
+    position: absolute;
+    inline-size: var(--medida-icono-sm);
+    block-size: var(--medida-icono-sm);
+    margin-inline-start: calc(var(--medida-icono-sm) / -2);
+    padding: 0;
+    background: var(--color-fondo-superficie);
+    border: var(--borde-grosor-base) solid var(--color-borde-fuerte);
+    cursor: pointer;
+  }
+  bugalu-reproductor .rep-marca[aria-current='true'] {
+    background: var(--color-fondo-invertido);
+  }
+  bugalu-reproductor .rep-ir {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--espacio-3);
+  }
+  bugalu-reproductor .rep-ir .boton {
+    align-self: start;
+    margin-block-start: var(--espacio-5);
+  }
+  bugalu-reproductor .rep-reintento {
+    margin-block-start: var(--espacio-2);
+  }
+  @media (min-width: 37.5em) { /* punto-quiebre-tableta */
+    bugalu-reproductor .rep-ir {
+      max-inline-size: var(--medida-linea-lectura);
+    }
+  }
+</style>

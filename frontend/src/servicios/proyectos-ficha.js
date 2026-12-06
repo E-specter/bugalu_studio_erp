@@ -2,6 +2,7 @@
 // `this.p` es el proyecto cargado; `this.accion` (null | rechazar | rondas | vincular) es el unico panel de accion abierto.
 // Las piezas (paneles, tablas, botones) se clonan de los <template data-pieza> de Proyectos.astro; aqui solo se rellenan.
 import { obtenerPerfil } from './api.js';
+import { cliente } from './entregables.js';
 import { IslaGestion } from './isla-gestion.js';
 import { ponerError, quitarError, mostrarAviso, enfocarAviso, limpiarAvisos } from './formulario.js';
 import {
@@ -66,6 +67,7 @@ export const metodosFicha = {
     this.p = p;
     this.accion = null;
     this.sinPermiso = false;
+    this.e1 = null; // el panel E1 se conserva entre repintados (una subida en curso no se pierde) y se rehace al recargar
     this.cola = Promise.resolve();
     this.pendientes = 0;
     this.mostrar('datos');
@@ -168,6 +170,7 @@ export const metodosFicha = {
       const nodo = this.aviso('informacion', 'El estudio no aceptó esta propuesta', p.motivo_rechazo ? `Motivo: ${p.motivo_rechazo}` : '');
       paneles.push(nodo);
     }
+    if (p.estado === 'activo') paneles.push(this.panelE1());
     paneles.push(this.panelF2(), this.panelF3());
     if (p.estado === 'activo') {
       paneles.push(...this.panelF4());
@@ -175,6 +178,24 @@ export const metodosFicha = {
     }
     if (this.personal) paneles.push(this.panelN1(escritas));
     principal.replaceChildren(...paneles);
+  },
+
+  // E1: el mismo nodo en cada repintado de la ficha, para no perder una subida en curso.
+  panelE1() {
+    if (!this.e1) {
+      this.e1 = this.pieza('e1');
+      this.e1.dataset.panel = 'e1';
+      const isla = this.e1.querySelector('bugalu-entregables');
+      isla.setAttribute('proyecto', this.id);
+      isla.setAttribute('rol', this.rol);
+      isla.setAttribute('cliente', cliente(this.p.cliente));
+    }
+    return this.e1;
+  },
+
+  async proyectoCambio() {
+    await this.cargar();
+    enfocarAviso(mostrarAviso(this, 'informacion', 'Solo se suben entregables a proyectos activos', `Este está ${ESTADOS[this.p.estado]?.[0].toLowerCase() ?? 'cerrado'}.`));
   },
 
   aviso(variante, titulo, texto) {

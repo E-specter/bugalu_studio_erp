@@ -1,0 +1,180 @@
+---
+// <bugalu-entregables proyecto rol cliente> (spec RF-09-entregables): contenido del panel E1 de la ficha del proyecto.
+// Lo monta <bugalu-proyectos vista="detalle"> dentro del panel E1 solo con el proyecto activo. La logica vive en servicios/entregables-vista.js.
+import Panel from '../componentes/Panel.astro';
+import Aviso from '../componentes/Aviso.astro';
+import Boton from '../componentes/Boton.astro';
+import Campo from '../componentes/Campo.astro';
+import Casilla from '../componentes/Casilla.astro';
+import BarraAcciones from '../componentes/BarraAcciones.astro';
+import TarjetaVersion from '../componentes/TarjetaVersion.astro';
+import PlantillasFormulario from '../componentes/internos/PlantillasFormulario.astro';
+import CargaArchivos from './CargaArchivos.astro';
+---
+
+<bugalu-entregables class="entregables" data-gestion vista="entregables">
+  <div data-avisos></div>
+  <p class="visualmente-oculto" role="status" data-anuncio></p>
+  <p class="visualmente-oculto" role="status" data-vivo></p>
+  <div data-salida><p class="panel-cargando" aria-busy="true">Cargando entregables…</p></div>
+
+  <template data-estado="cargando"><p class="panel-cargando" aria-busy="true">Cargando entregables…</p></template>
+  <template data-estado="no-autenticado"><Aviso variante="aviso" titulo=" " texto=" " accion={{ etiqueta: 'Ir al acceso', href: '/acceso/interno' }} /></template>
+  <template data-estado="sin-permiso"><Aviso variante="error" titulo="No tienes acceso a los entregables de este proyecto" /></template>
+  <template data-estado="error"><Aviso variante="error" titulo=" " texto=" "><div class="ent-accion"><Boton variante="secundario" data-reintentar>Reintentar</Boton></div></Aviso></template>
+  <template data-estado="no-encontrada"><Aviso variante="informacion" titulo="No encontramos los entregables de este proyecto" /></template>
+  <template data-estado="datos">
+    <div class="ent">
+      <p class="gestion-ayuda" data-ayuda tabindex="-1"></p>
+      <div class="ent-accion" data-zona-subir></div>
+      <div class="ent-comprobar" data-zona-comprobar hidden>
+        <Boton variante="secundario" data-comprobar>Comprobar escucha</Boton>
+      </div>
+      <div data-panel-subir></div>
+      <div class="ent-temas" data-temas></div>
+    </div>
+  </template>
+  <PlantillasFormulario />
+
+  <!-- Piezas sueltas -->
+  <template data-pieza="boton-sec"><Boton variante="secundario">Acción</Boton></template>
+  <template data-pieza="enlace-sec"><Boton variante="secundario" href="#">Enlace</Boton></template>
+  <template data-pieza="tarjeta"><TarjetaVersion /></template>
+  <template data-pieza="tarjeta-sin"><TarjetaVersion conEscucha={false} /></template>
+  <template data-pieza="tema">
+    <details class="ent-tema">
+      <summary class="ent-resumen-tema">
+        <h3 class="ent-tema-titulo" data-nombre></h3>
+        <span class="ent-resumen" data-resumen></span>
+      </summary>
+      <div class="ent-secciones" data-secciones></div>
+    </details>
+  </template>
+  <template data-pieza="seccion">
+    <section class="ent-seccion"><h4 class="ent-tipo"></h4><div class="ent-lista" data-lista></div></section>
+  </template>
+  <template data-pieza="anteriores">
+    <details class="ent-anteriores"><summary>Versiones anteriores (<span data-n></span>)</summary><div class="ent-lista" data-lista></div></details>
+  </template>
+  <template data-pieza="panel-subir">
+    <Panel titulo="SUBIR ENTREGABLE" nivel={3}>
+      <form novalidate method="post" class="gestion-formulario" data-formulario="subir">
+        <Campo tipo="selector" nombre="tema" etiqueta="Tema" obligatorio />
+        <fieldset class="gestion-grupo ent-tipos">
+          <legend>Tipo</legend>
+          <Casilla tipo="radio" nombre="tipo" valor="mezcla" etiqueta="Mezcla" marcada />
+          <Casilla tipo="radio" nombre="tipo" valor="master" etiqueta="Máster" />
+          <Casilla tipo="radio" nombre="tipo" valor="multipista" etiqueta="Multipista" />
+        </fieldset>
+        <CargaArchivos variante="audio" etiqueta="Archivo" nombre="archivo" id="entregable-archivo" ayuda="Solo WAV sin pérdida: PCM de 16, 24 o 32 bits o coma flotante de 32 bits, de 44,1 a 192 kHz, mono o estéreo. Hasta 2 GB. El nombre final lo pone el sistema." obligatorio />
+        <div data-aviso-panel></div>
+        <BarraAcciones variante="formulario">
+          <Boton slot="secundaria" variante="secundario" data-volver-subida>Volver a la ficha</Boton>
+          <Boton slot="principal" tipo="submit" data-envio>Subir entregable</Boton>
+        </BarraAcciones>
+      </form>
+    </Panel>
+  </template>
+</bugalu-entregables>
+
+<script>
+  // @ts-nocheck
+  import { IslaEntregables } from '../servicios/entregables-vista.js';
+  if (!customElements.get('bugalu-entregables')) customElements.define('bugalu-entregables', IslaEntregables);
+</script>
+
+<style is:global>
+  .entregables .ent,
+  .entregables .ent-temas,
+  .entregables .ent-secciones,
+  .entregables .ent-seccion,
+  .entregables .ent-lista {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-4);
+    min-inline-size: 0;
+  }
+  .entregables .ent-accion .boton,
+  .entregables .ent-comprobar .boton {
+    inline-size: 100%;
+  }
+  .entregables .ent-accion {
+    margin-block-start: var(--espacio-2);
+  }
+  .entregables .ent-tema {
+    border: var(--borde-grosor-base) solid var(--color-borde-fuerte);
+    background: var(--color-fondo-claro);
+  }
+  .entregables .ent-resumen-tema {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-1);
+    min-block-size: var(--medida-control-tactil);
+    padding: var(--espacio-3) var(--espacio-4);
+    cursor: pointer;
+  }
+  .entregables .ent-tema-titulo {
+    display: inline;
+    margin: 0;
+    font-size: var(--fuente-tamano-titulo-sm);
+  }
+  .entregables .ent-resumen {
+    color: var(--color-texto-cuerpo);
+    font-family: var(--fuente-familia-tecnica);
+    font-size: var(--fuente-tamano-micro);
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+  .entregables .ent-secciones {
+    padding: var(--espacio-4);
+    border-block-start: var(--borde-grosor-fino) solid var(--color-borde-tecnico);
+    gap: var(--espacio-5);
+  }
+  .entregables .ent-tipo {
+    margin: 0;
+    color: var(--color-texto-principal);
+    font-family: var(--fuente-familia-tecnica);
+    font-size: var(--fuente-tamano-micro);
+    text-transform: uppercase;
+  }
+  .entregables ul.ent-lista {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .entregables .ent-pista {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-3);
+  }
+  .entregables .ent-pista-nombre {
+    margin: 0;
+    color: var(--color-texto-principal);
+    font-weight: var(--fuente-peso-titulo);
+    overflow-wrap: anywhere;
+  }
+  .entregables .ent-anteriores > summary {
+    min-block-size: var(--medida-control-tactil);
+    display: flex;
+    align-items: center;
+    color: var(--color-texto-principal);
+    cursor: pointer;
+  }
+  .entregables .ent-anteriores[open] > summary {
+    margin-block-end: var(--espacio-3);
+  }
+  .entregables .ent-tipos {
+    gap: var(--espacio-3);
+  }
+  .entregables .ent-vacio {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-1);
+  }
+  @media (min-width: 64em) { /* punto-quiebre-escritorio */
+    .entregables .ent-accion .boton,
+    .entregables .ent-comprobar .boton {
+      inline-size: auto;
+    }
+  }
+</style>

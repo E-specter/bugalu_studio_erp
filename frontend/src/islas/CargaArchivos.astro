@@ -2,12 +2,16 @@
 // Variante captura de pago (carga-archivos.md): un <input type="file" name="captura"> real dentro del <form> de la pantalla, que
 // lo envia en su multipart (variante foto: la subida la hace la pantalla, con su propio endpoint). Sin zona de soltar ni progreso. Sin JS queda el input nativo; la isla pone el boton y el adjunto.
 import Campo from '../componentes/Campo.astro';
+import Boton from '../componentes/Boton.astro';
+import BarraProgreso from '../componentes/BarraProgreso.astro';
+import PlantillasFormulario from '../componentes/internos/PlantillasFormulario.astro';
 import Archivo from '../componentes/Archivo.astro';
 import Icono from '../componentes/internos/Icono.astro';
 import MensajeError from '../componentes/internos/MensajeError.astro';
 
 interface Props {
-  variante?: 'captura' | 'reclamo' | 'foto';
+  variante?: 'captura' | 'reclamo' | 'foto' | 'audio';
+  proyecto?: string; // audio: id del proyecto al que se reserva la subida
   maxArchivos?: number;
   etiqueta: string;
   ayuda?: string;
@@ -18,23 +22,54 @@ interface Props {
   obligatorio?: boolean;
   textoBoton?: string;
 }
-const { variante = 'captura', maxArchivos = 3, etiqueta, ayuda, nombre = 'captura', id = `carga-${nombre}`, accept = variante === 'foto' ? 'image/jpeg,image/png,image/webp' : 'image/jpeg,image/png,application/pdf', maxMb = variante === 'foto' ? 2 : 5, obligatorio = false, textoBoton = variante === 'foto' ? 'Elegir foto' : 'Seleccionar archivo' } = Astro.props;
+const { variante = 'captura', proyecto, maxArchivos = 3, etiqueta, ayuda, nombre = 'captura', id = `carga-${nombre}`, accept = variante === 'audio' ? '.wav,audio/wav,audio/x-wav' : variante === 'foto' ? 'image/jpeg,image/png,image/webp' : 'image/jpeg,image/png,application/pdf', maxMb = variante === 'audio' ? 2048 : variante === 'foto' ? 2 : 5, obligatorio = false, textoBoton = variante === 'foto' ? 'Elegir foto' : 'Seleccionar archivo' } = Astro.props;
 const reclamo = variante === 'reclamo';
 const foto = variante === 'foto';
+const audio = variante === 'audio';
 ---
 
-<bugalu-carga-archivos variante={variante} max-mb={maxMb} max-archivos={maxArchivos} accept={accept}>
+<bugalu-carga-archivos variante={variante} max-mb={maxMb} max-archivos={maxArchivos} accept={accept} proyecto={proyecto}>
   <!-- Campo pinta <input type={tipo}> para cualquier tipo que no sea area, selector, password ni search: 'file' funciona aunque su tipado no lo liste. -->
   <Campo tipo={'file' as 'text'} {nombre} {etiqueta} {ayuda} {id} {obligatorio} accept={accept} multiple={reclamo || undefined} />
-  <template data-boton><label class="carga-boton"><Icono nombre="upload" /><span data-texto>{textoBoton}</span></label></template>
-  <template data-archivo><Archivo nombre=" " tipo={foto ? 'imagen' : 'pdf'} metadato=" " /></template>
-  {(reclamo || foto) && <template data-plantilla="error"><MensajeError id="" texto=" " /></template>}
+  {audio ? (
+    <>
+      <div class="carga-zona" data-zona>
+        <Icono nombre="upload" tamano="md" />
+        <p class="carga-zona-texto">Arrastra el WAV aquí o selecciónalo</p>
+        <label class="carga-boton"><Icono nombre="upload" /><span data-texto>{textoBoton}</span></label>
+      </div>
+      <ul class="carga-lista" data-cola></ul>
+      <datalist data-sugerencias id={`${id}-sugerencias`}></datalist>
+      <div class="visualmente-oculto" role="status" data-vivo-carga></div>
+      <template data-pieza="fila">
+        <li class="carga-fila">
+          <Archivo nombre=" " tipo="audio" metadato=" " />
+          <div data-pista><Campo nombre="pista" etiqueta="Pista" obligatorio maxlength="60" autocomplete="off" ayuda="Si la pista ya existe, subes una versión nueva de ella. Ejemplo: Voz principal." /></div>
+          <p class="carga-final" data-final hidden></p>
+          <div data-barra hidden><BarraProgreso /></div>
+          <p class="carga-final" data-texto hidden></p>
+          <div class="carga-controles" data-controles></div>
+          <div data-aviso></div>
+        </li>
+      </template>
+      <template data-pieza="boton-sec"><Boton variante="secundario">Acción</Boton></template>
+      <template data-pieza="boton-pel"><Boton variante="peligro">Acción</Boton></template>
+      <PlantillasFormulario />
+    </>
+  ) : (
+    <>
+      <template data-boton><label class="carga-boton"><Icono nombre="upload" /><span data-texto>{textoBoton}</span></label></template>
+      <template data-archivo><Archivo nombre=" " tipo={foto ? 'imagen' : 'pdf'} metadato=" " /></template>
+      {(reclamo || foto) && <template data-plantilla="error"><MensajeError id="" texto=" " /></template>}
+    </>
+  )}
 </bugalu-carga-archivos>
 
 <script>
   // @ts-nocheck
   import { tamanoArchivo as tamano } from '../servicios/hoja-reclamacion.js';
   import { ponerError, quitarError } from '../servicios/formulario.js';
+  import { CargaAudio } from '../servicios/carga-audio.js';
   const MB = 1048576;
   const TIPOS = { 'image/jpeg': 'JPG', 'image/png': 'PNG', 'image/webp': 'WEBP', 'application/pdf': 'PDF' };
 
@@ -48,6 +83,11 @@ const foto = variante === 'foto';
     }
 
     connectedCallback() {
+      if (this.getAttribute('variante') === 'audio') {
+        if (this.audio) return; // mover el nodo no repite el montaje
+        this.audio = new CargaAudio(this);
+        return this.audio.iniciar();
+      }
       this.entrada = this.querySelector('input[type="file"]');
       this.boton = this.querySelector('template[data-boton]').content.firstElementChild.cloneNode(true);
       this.boton.htmlFor = this.entrada.id;
@@ -267,8 +307,68 @@ const foto = variante === 'foto';
 </script>
 
 <style>
+  .carga-zona {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--espacio-3);
+    box-sizing: border-box;
+    padding: var(--espacio-5);
+    border: var(--borde-grosor-base) dashed var(--color-borde-fuerte);
+    background: var(--color-fondo-superficie);
+  }
+  .carga-zona[data-encima] {
+    border-style: solid;
+    background: var(--color-fondo-destacado);
+  }
+  .carga-zona[hidden] {
+    display: none;
+  }
+  .carga-zona-texto {
+    margin: 0;
+    color: var(--color-texto-principal);
+  }
+  .carga-fila {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-3);
+  }
+  .carga-fila [hidden] {
+    display: none;
+  }
+  .carga-final {
+    margin: 0;
+    color: var(--color-texto-secundario);
+    font-size: var(--fuente-tamano-pequeno);
+    overflow-wrap: anywhere;
+  }
+  .carga-controles {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-2);
+  }
+  .carga-controles:empty {
+    display: none;
+  }
+  .carga-controles :global(.boton) {
+    inline-size: 100%;
+  }
+  .carga-fila :global(.archivo[data-error]) {
+    border-color: var(--color-texto-alerta);
+  }
+  @media (min-width: 37.5em) { /* punto-quiebre-tableta */
+    .carga-controles {
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+    .carga-controles :global(.boton) {
+      inline-size: auto;
+    }
+  }
   bugalu-carga-archivos {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-3);
   }
   bugalu-carga-archivos :global(.campo) {
     gap: var(--espacio-3);

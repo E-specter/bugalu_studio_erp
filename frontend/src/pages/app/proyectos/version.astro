@@ -1,0 +1,16 @@
+---
+import LayoutApp from '../../../layouts/LayoutApp.astro';
+import EncabezadoPantalla from '../../../componentes/EncabezadoPantalla.astro';
+import Revision from '../../../islas/Revision.astro';
+---
+
+<LayoutApp titulo="Revisión">
+  <!-- La isla pone el tipo y la versión, el folio de la ruta, el índice según el rol y la descripción (tema · proyecto). -->
+  <EncabezadoPantalla
+    titulo="REVISIÓN"
+    indice="PRODUCCIÓN / REVISIÓN"
+    ruta={[{ etiqueta: 'Inicio', href: '/app/' }, { etiqueta: 'Proyectos', href: '/app/proyectos/' }, { etiqueta: 'Proyecto', href: '/app/proyectos/' }, { etiqueta: 'Versión' }]}
+    descripcion="Escucha la versión y deja tus observaciones."
+  />
+  <Revision />
+</LayoutApp>

@@ -1,0 +1,220 @@
+---
+// <bugalu-revision> (spec RF-10-revision): revision de una version de audio. Una sola isla para el cliente, el ingeniero y el Administrador.
+// La logica vive en servicios/revision.js; aqui, el marcado y los <template> con los componentes del catalogo.
+import Panel from '../componentes/Panel.astro';
+import Aviso from '../componentes/Aviso.astro';
+import Boton from '../componentes/Boton.astro';
+import Campo from '../componentes/Campo.astro';
+import Casilla from '../componentes/Casilla.astro';
+import Comentario from '../componentes/Comentario.astro';
+import BarraAcciones from '../componentes/BarraAcciones.astro';
+import BarraProgreso from '../componentes/BarraProgreso.astro';
+import EtiquetaTecnica from '../componentes/EtiquetaTecnica.astro';
+import PlantillasFormulario from '../componentes/internos/PlantillasFormulario.astro';
+import EstilosGestion from '../componentes/internos/EstilosGestion.astro';
+import Reproductor from './Reproductor.astro';
+
+const principal = 'Revisión';
+const categorias = [['voz', 'Voz'], ['instrumentos', 'Instrumentos'], ['balance', 'Balance'], ['efectos', 'Efectos'], ['edicion', 'Edición'], ['otro', 'Otro']];
+---
+
+<EstilosGestion />
+
+<bugalu-revision class="revision" data-gestion vista="revision">
+  <div data-avisos></div>
+  <!-- Regiones vivas estables: la de la pagina anuncia cada carga; la otra, cada guardado, borrado o marca. -->
+  <p class="visualmente-oculto" role="status" data-anuncio></p>
+  <p class="visualmente-oculto" role="status" data-vivo></p>
+  <div data-salida><div aria-busy="true"><Panel titulo={principal}><p class="panel-cargando">Cargando versión…</p></Panel></div></div>
+
+  <template data-estado="cargando"><div aria-busy="true"><Panel titulo={principal}><p class="panel-cargando">Cargando versión…</p></Panel></div></template>
+  <template data-estado="no-autenticado">
+    <Panel titulo={principal}><Aviso variante="aviso" titulo=" " texto=" " accion={{ etiqueta: 'Ir al acceso', href: '/acceso/interno' }} /></Panel>
+  </template>
+  <template data-estado="sin-permiso">
+    <Panel codigo="[403]" titulo="Sin acceso"><Aviso variante="error" titulo=" " texto=" " accion={{ etiqueta: 'Volver a proyectos', href: '/app/proyectos/' }} /></Panel>
+  </template>
+  <template data-estado="error">
+    <Panel titulo={principal}>
+      <Aviso variante="error" titulo=" " texto=" "><div class="rev-accion"><Boton variante="secundario" data-reintentar>Reintentar</Boton></div></Aviso>
+    </Panel>
+  </template>
+  <template data-estado="no-encontrada">
+    <Panel codigo="[404]" titulo="Versión no encontrada"><Aviso variante="informacion" titulo=" " texto=" " accion={{ etiqueta: 'Volver a proyectos', href: '/app/proyectos/' }} /></Panel>
+  </template>
+  <template data-estado="datos">
+    <div class="rev-rejilla">
+      <div class="rev-r1" data-r1></div>
+      <div class="rev-r3" data-r3></div>
+      <div class="rev-r2" data-r2></div>
+      <div class="rev-r4" data-r4></div>
+    </div>
+  </template>
+  <PlantillasFormulario />
+  <!-- Playwright no lee el texto de un <noscript>: el aviso vive fuera, oculto, y sin JS un <noscript> con estilo lo muestra. -->
+  <div data-sin-js style="display: none"><Panel titulo={principal}><Aviso variante="informacion" titulo="Esta revisión necesita JavaScript. Actívalo en tu navegador y recarga la página." /></Panel></div>
+  <noscript><style is:inline>[data-salida] { display: none; } [data-sin-js] { display: block !important; }</style></noscript>
+
+  <!-- Piezas sueltas -->
+  <template data-pieza="boton-sec"><Boton variante="secundario">Acción</Boton></template>
+  <template data-pieza="boton-pel"><Boton variante="peligro">Acción</Boton></template>
+  <template data-pieza="barra"><BarraProgreso /></template>
+  <template data-pieza="casilla"><Casilla nombre="atendida" etiqueta="Atendida" /></template>
+  <template data-pieza="comentario"><Comentario /></template>
+
+  <template data-pieza="r1">
+    <Panel codigo="R1" titulo="Escucha">
+      <div class="rev-columna">
+        <div data-estado-v><EtiquetaTecnica texto=" " /></div>
+        <Reproductor variante="revision" />
+        <div data-aviso-escucha></div>
+        <div data-aviso-estado></div>
+      </div>
+    </Panel>
+  </template>
+  <template data-pieza="r2">
+    <Panel codigo="R2" titulo="Observaciones">
+      <div class="rev-columna">
+        <p class="gestion-ayuda" data-resumen></p>
+        <div class="rev-columna" data-lista></div>
+      </div>
+    </Panel>
+  </template>
+  <template data-pieza="editar">
+    <form novalidate method="post" class="gestion-formulario rev-edicion" data-formulario="edicion" aria-label="Editar observación">
+      <Campo nombre="instante" etiqueta="Instante" obligatorio inputmode="numeric" autocomplete="off" />
+      <Campo tipo="selector" nombre="categoria" etiqueta="Categoría" obligatorio>
+        <option value="">Elige una categoría</option>
+        {categorias.map(([v, t]) => <option value={v}>{t}</option>)}
+      </Campo>
+      <Campo tipo="area" nombre="texto" etiqueta="Observación" obligatorio maxlength="1000" rows="4" ayuda="Qué escuchas y qué cambiarías. Hasta 1000 caracteres." />
+      <BarraAcciones variante="formulario">
+        <Boton slot="secundaria" variante="secundario" data-cancelar-edicion>Cancelar</Boton>
+        <Boton slot="principal" tipo="submit" variante="secundario" data-envio>Guardar cambios</Boton>
+      </BarraAcciones>
+    </form>
+  </template>
+  <template data-pieza="r3">
+    <Panel codigo="R3" titulo="Nueva observación" variante="lateral">
+      <form novalidate method="post" class="gestion-formulario" data-formulario="observacion">
+        <Campo nombre="instante" etiqueta="Instante" obligatorio inputmode="numeric" autocomplete="off" ayuda="Se toma del reproductor al pausar. Puedes escribirlo." />
+        <Campo tipo="selector" nombre="categoria" etiqueta="Categoría" obligatorio>
+          <option value="">Elige una categoría</option>
+          {categorias.map(([v, t]) => <option value={v}>{t}</option>)}
+        </Campo>
+        <Campo tipo="area" nombre="texto" etiqueta="Observación" obligatorio maxlength="1000" rows="5" ayuda="Qué escuchas y qué cambiarías. Hasta 1000 caracteres." />
+        <div class="rev-columna">
+          <Boton tipo="submit" variante="secundario" data-envio>Guardar observación</Boton>
+          <p class="gestion-ayuda" data-total-obs></p>
+          <p class="gestion-ayuda" role="status" data-r3-estado></p>
+        </div>
+      </form>
+    </Panel>
+  </template>
+  <template data-pieza="r4">
+    <Panel codigo="R4" titulo="Cierre de ronda" variante="lateral">
+      <div class="gestion-formulario">
+        <div data-barra></div>
+        <p class="gestion-ayuda" data-cierre></p>
+        <div class="rev-columna">
+          <Boton data-enviar-cambios data-envio>Enviar cambios</Boton>
+          <p class="gestion-ayuda" data-motivo>Deja al menos una observación para enviar cambios.</p>
+          <div class="rev-columna" data-agotadas hidden>
+            <p class="gestion-vacio-titulo" data-agotadas-texto></p>
+            <Boton variante="secundario" href="#" target="_blank" rel="noopener noreferrer" data-whatsapp>Escribir por WhatsApp<span class="visualmente-oculto"> (pestaña nueva)</span></Boton>
+          </div>
+          <Boton variante="secundario" data-aprobar data-envio>Aprobar versión</Boton>
+        </div>
+      </div>
+    </Panel>
+  </template>
+  <template data-pieza="confirmar">
+    <Panel titulo="Confirmar" variante="lateral">
+      <div class="gestion-formulario">
+        <p class="gestion-ayuda" data-consecuencias></p>
+        <BarraAcciones variante="formulario">
+          <Boton slot="secundaria" variante="secundario" data-volver>Volver a la revisión</Boton>
+          <Boton slot="principal" data-confirmar data-envio>Confirmar</Boton>
+        </BarraAcciones>
+      </div>
+    </Panel>
+  </template>
+  <template data-pieza="r4-rondas">
+    <Panel codigo="R4" titulo="Rondas" variante="lateral"><div data-barra></div></Panel>
+  </template>
+</bugalu-revision>
+
+<script>
+  // @ts-nocheck
+  import { IslaRevision } from '../servicios/revision.js';
+  customElements.define('bugalu-revision', IslaRevision);
+</script>
+
+<style is:global>
+  .revision .rev-rejilla {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-5);
+  }
+  .revision .rev-rejilla > * {
+    min-inline-size: 0;
+  }
+  .revision .rev-rejilla > :empty {
+    display: none;
+  }
+  .revision .rev-columna {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-4);
+    align-items: stretch;
+  }
+  .revision .rev-columna > .boton {
+    inline-size: 100%;
+  }
+  .revision .rev-accion {
+    margin-block-start: var(--espacio-2);
+  }
+  .revision .rev-lista {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .revision .rev-ronda {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-3);
+  }
+  .revision .rev-ronda-titulo {
+    margin: 0;
+    font-size: var(--fuente-tamano-base);
+  }
+  .revision .rev-pregunta {
+    margin: 0;
+    color: var(--color-texto-principal);
+  }
+  .revision .rev-edicion {
+    padding: var(--espacio-4);
+    border: var(--borde-grosor-base) solid var(--color-borde-fuerte);
+    background: var(--color-fondo-superficie);
+  }
+  .revision .rev-error {
+    margin: 0;
+  }
+  /* Orden del DOM y del foco: R1, R3, R2, R4 (el formulario junto al reproductor). En escritorio la rejilla coloca R2 en la principal. */
+  @media (min-width: 64em) { /* punto-quiebre-escritorio */
+    .revision .rev-rejilla {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--medida-columna-lateral);
+      grid-template-rows: auto auto 1fr;
+      grid-template-areas: 'r1 r1' 'r2 r3' 'r2 r4';
+      align-items: start;
+    }
+    .revision .rev-r1 { grid-area: r1; }
+    .revision .rev-r2 { grid-area: r2; }
+    .revision .rev-r3 { grid-area: r3; }
+    .revision .rev-r4 { grid-area: r4; }
+  }
+</style>

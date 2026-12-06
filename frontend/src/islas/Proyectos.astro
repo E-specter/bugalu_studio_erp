@@ -13,6 +13,7 @@ import TarjetaProyecto from '../componentes/TarjetaProyecto.astro';
 import BarraAcciones from '../componentes/BarraAcciones.astro';
 import IndicadorEstado from '../componentes/IndicadorEstado.astro';
 import CambioSensible from './CambioSensible.astro';
+import Entregables from './Entregables.astro';
 import PlantillasFormulario from '../componentes/internos/PlantillasFormulario.astro';
 import EstilosGestion from '../componentes/internos/EstilosGestion.astro';
 
@@ -159,6 +160,8 @@ const sinJs = vista === 'detalle' ? 'Esta ficha necesita JavaScript. Actívalo e
           </form>
         </Panel>
       </template>
+      <!-- E1 (RF-09): la isla de entregables va dentro del panel y pide sus datos sola; solo con el proyecto activo. -->
+      <template data-pieza="e1"><Panel codigo="E1" titulo="Entregables"><Entregables /></Panel></template>
       <template data-pieza="f2">
         <Panel codigo="F2" titulo="Avance por tema">
           <div class="proy-controles-matriz">
@@ -353,6 +356,8 @@ const sinJs = vista === 'detalle' ? 'Esta ficha necesita JavaScript. Actívalo e
         else if (boton.matches('[data-cancelar][aria-disabled="true"]')) e.preventDefault();
       });
       this.addEventListener('change', (e) => e.target.matches('[data-celda]') && this.cambiarCelda(e.target));
+      // E1 avisa de que el proyecto ya no admite subidas: se recarga la ficha con su estado actual.
+      this.addEventListener('bugalu-proyecto-cambio', () => this.proyectoCambio());
       // El nombre de cada fila rotula sus botones; la entrega fija el maximo de las fechas limite.
       this.addEventListener('input', (e) => {
         const fila = e.target.closest('[data-fila]');
