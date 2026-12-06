@@ -229,5 +229,18 @@ DATOS_AVISOS: dict[str, dict[str, Any]] = {
         "observaciones": 1, "ronda": 2, "pactadas": 3,
     },
     "version_aprobada": {**_P, **_FICHA, "id_version": "v-1", "tema": "Uno", "tipo": "mezcla", "version": "v3.0"},
+    # RF-11: posproduccion cobrada (montos como texto con 2 decimales, como los encola la base)
+    "posproduccion_encargada": {
+        **_P, **_FICHA, "lineas": [{"tema": "Luna <Roja>", "tipo": "master", "monto": "100.00"},
+                                   {"tema": "Luna <Roja>", "tipo": "mezcla", "monto": "200.01"}],
+        "total": "354.01", "incluido": False, "porcentaje_igv": "18.00",
+        "cuotas": [{"hito": "al_aprobar_version", "monto": "177.01"}, {"hito": "al_encargar", "monto": "177.00"}],
+    },
+    "ronda_extra_por_pagar": {
+        **_P, **_FICHA, "tipo": "master", "cantidad": 2, "precio_unitario": "50.00", "total": "100.00",
+        "incluido": True, "porcentaje_igv": "18.00",
+    },
+    "rondas_extra_habilitadas": {**_P, **_FICHA, "tipo": "mezcla", "cantidad": 1, "pactadas": 4},
+    "proyecto_saldado": {**_P, **_FICHA},
     "calendario_desconectado": {},  # RF-19: la base lo encola sin datos (`calendario_desconectar`)
 }  # fmt: skip
