@@ -13,18 +13,29 @@ depende_de: [diseno-tokens, comp-barra-progreso, arq-frontend-islas]
 
 1. Zona de soltar: [panel](panel.md) con `borde-grosor-base` discontinuo, icono `upload`, texto "Arrastra el archivo o selecciónalo" y botón secundario "Seleccionar archivo". Formatos y tamaño máximo visibles.
 2. Archivo en carga: nombre (`fuente-familia-tecnica`), forma de onda (audio) o miniatura (imagen), [barra de progreso](barra-progreso.md) Carga.
-3. Validación técnica (audio): lista de pruebas con [indicador](indicador-estado.md) por prueba (formato, frecuencia de muestreo, profundidad de bits, picos, integridad).
+3. Validación técnica (audio): sin lista de pruebas ([decisión 5 de RF-09](../pantallas/RF-09-entregables.md)). El éxito muestra lo medido (formato, bits, frecuencia, canales, duración); el rechazo, la regla completa.
 4. Resultado: [archivo](archivo.md) Adjunto.
 
 ## Variantes
 
 | Variante | Acepta | Uso |
 |---|---|---|
-| Entregable de audio | WAV; validación técnica completa; historial en [lista de eventos](lista-eventos.md) Terminal | [RF-09](../../03-requerimientos/RF-09.md) |
+| Entregable de audio | WAV sin pérdida; subida reanudable TUS y cola de varias multipistas; historial en [lista de eventos](lista-eventos.md) Terminal. Ver abajo | [RF-09](../../03-requerimientos/RF-09.md) |
 | Captura de pago | Imagen (JPG, PNG) o PDF, un archivo de hasta 5 MB; miniatura en vez de onda; sin validación técnica. Ver abajo | [RF-05](../../03-requerimientos/RF-05.md), [RF-11](../../03-requerimientos/RF-11.md) |
 | Referencias | Audio o enlace; varios archivos | Brief de proyecto |
 | Adjuntos de reclamo | PDF, JPG o PNG; de 0 a 3 archivos de hasta 5 MB cada uno; como Captura de pago, pero varios. Ver abajo | [RF-16](../../03-requerimientos/RF-16.md) |
 | Foto de perfil | JPG, PNG o WebP, un archivo de hasta 2 MB; se sube sola, no con el formulario. Ver abajo | [RF-15](../../03-requerimientos/RF-15.md) |
+
+### Entregable de audio
+
+Decisión de la [pantalla de entregables](../pantallas/RF-09-entregables.md) (ampliación del catálogo):
+
+- **Subida directa con reserva y TUS.** Al elegir el WAV, `POST /proyectos/{id}/subidas` reserva la subida y devuelve `nombre_final`, que se muestra durante la subida. Los bytes van a `url_subida` con `token` por TUS, en trozos de 6 MB. Al terminar, `POST /subidas/{id}/confirmar` valida el WAV y devuelve la versión.
+- **Atributos:** `proyecto` y los campos del formulario de la pantalla en vez de `endpoint`.
+- **Controles:** mientras sube, "Pausar subida" (o "Reanudar subida") y "Cancelar subida". Cancelar: "Subida cancelada. Lo subido se borrará solo."
+- **Anuncio por cuartos:** `role="status"` anuncia solo 25, 50, 75 y 100 % ("Subida al 50 %.").
+- **Sin lista de pruebas** (decisión 5 de RF-09).
+- **Varias multipistas (precisión de leader, RF-09):** con tipo «Multipista», el selector admite varios WAV. Antes de subir se ve una lista con un campo «Pista» por archivo (precargado con el nombre del archivo sin extensión, editable, 1-60, único en el tema). Se suben uno tras otro, cada uno con su propia barra de progreso. Un fallo detiene la cola en ese archivo con «Reintentar» y «Quitar de la lista».
 
 ### Captura de pago
 
@@ -60,10 +71,14 @@ Comunes: [catálogo](README.md#estados-comunes). Propios:
 | Estado | Visual |
 |---|---|
 | Arrastrando encima | Zona con fondo `color-fondo-destacado` y borde continuo |
-| Subiendo | Barra con porcentaje y tamaño; botón "Cancelar" |
-| Validando | Barra indeterminada; pruebas "EN CURSO" |
-| Válido | Cada prueba con [indicador](indicador-estado.md) Correcto y texto ("FORMATO WAV · OK"); archivo listo |
-| Rechazado | Borde `color-texto-alerta`; prueba fallida con indicador Problema y texto "FALLA"; mensaje con la causa y la regla ("Formato MP3 no admitido: sube el WAV de la sesión"); los límites técnicos los fija el RF |
+| Subiendo | Barra con porcentaje y tamaño; botón "Cancelar" (audio: "Pausar subida" y "Cancelar subida") |
+| Audio · En pausa | "Subida en pausa en {p} %. Lo subido se conserva." + "Reanudar subida" |
+| Audio · Red caída (tras los reintentos de TUS) | Aviso Error "Se cortó la conexión en {p} %. Lo subido se conserva. Revisa tu red y reanuda." + "Reanudar subida" (foco al aviso) |
+| Audio · Reserva vencida (24 h) o no encontrada al reanudar | Aviso Error "Esta subida venció y se borró. Vuelve a subir el archivo." Formulario de nuevo con tema, tipo y pista conservados |
+| Audio · Validando (`confirmar`) | Barra indeterminada + "Validando el WAV…"; a los 10 s, "Validando el WAV, puede tardar un minuto." |
+| Audio · Cola detenida (multipistas) | Aviso Error en el archivo que falla, con "Reintentar" y "Quitar de la lista" |
+| Válido | Audio: lo medido (formato, bits, frecuencia, canales, duración) en texto; archivo listo |
+| Rechazado | Borde `color-texto-alerta`; mensaje con la regla completa, `role="alert"`. Audio: "{nombre} no es un WAV sin pérdida admitido y lo borramos. Sube un WAV PCM de 16, 24 o 32 bits o de coma flotante de 32 bits, de 44,1 a 192 kHz, mono o estéreo." + "Elegir otro archivo". Los límites técnicos los fija el RF |
 | Error de red | [Aviso](aviso.md) Error con "Reintentar"; lo ya subido se conserva |
 
 ## Tokens
@@ -72,14 +87,15 @@ Comunes: [catálogo](README.md#estados-comunes). Propios:
 
 ## Relaciones
 
-Usa [barra-progreso](barra-progreso.md), [indicador-estado](indicador-estado.md), [archivo](archivo.md). Ver [audio y versiones](../patrones/audio-y-versiones.md).
+Usa [barra-progreso](barra-progreso.md), [indicador-estado](indicador-estado.md), [archivo](archivo.md). Ver [audio y versiones](../patrones/audio-y-versiones.md). La variante de audio la monta `<bugalu-entregables>` ([entregables](../pantallas/RF-09-entregables.md)).
 
 ## Accesibilidad
 
 - **Sin JS:** `<input type="file" accept>` dentro de un `<form>` con `enctype="multipart/form-data"`; la isla añade arrastrar y progreso.
 - La zona de soltar no es la única vía: el botón "Seleccionar archivo" es un control real con foco.
 - Progreso y resultado de validación en `role="status"`; rechazo en `role="alert"`.
+- Audio: la barra es `<progress>` con el porcentaje y los tamaños en texto visible.
 
 ## Código
 
-Isla `frontend/src/islas/CargaArchivos.astro` que registra `<bugalu-carga-archivos>`; atributos `variante` (`captura|reclamo|foto|audio|referencias`), `accept`, `max-mb`, `nombre` (el `name` del input), `endpoint` (solo audio y referencias).
+Isla `frontend/src/islas/CargaArchivos.astro` que registra `<bugalu-carga-archivos>`; atributos `variante` (`captura|reclamo|foto|audio|referencias`), `accept`, `max-mb`, `nombre` (el `name` del input), `endpoint` (solo referencias), `proyecto` (solo audio; los campos del formulario viajan con la pantalla).

@@ -12,22 +12,36 @@ depende_de: [diseno-tokens, comp-avatar]
 ## Anatomía
 
 1. Contenedor: `color-fondo-superficie`, `borde-grosor-base`, relleno `espacio-4`; [avatar](avatar.md) medio a la izquierda, contenido con sangría `espacio-3`.
-2. Autor y estado: nombre (`fuente-peso-titulo`), rol, [etiqueta](etiqueta-tecnica.md) de estado ("ABIERTO", "RESUELTO").
-3. Marca temporal del audio: botón `fuente-familia-tecnica` (`02:14`) que lleva el reproductor a ese punto.
-4. Mensaje: `fuente-tamano-lectura`, `color-texto-cuerpo`, `medida-linea-lectura`.
-5. Fecha de publicación: `fuente-tamano-micro`, `color-texto-secundario`.
+2. Autor y estado: nombre (`fuente-peso-titulo`), rol, [etiqueta](etiqueta-tecnica.md) de estado: BORRADOR (Neutra) · ENVIADA (Aviso) · ATENDIDA (Éxito).
+3. Categoría: [etiqueta](etiqueta-tecnica.md) Neutra: VOZ · INSTRUMENTOS · BALANCE · EFECTOS · EDICIÓN · OTRO.
+4. Marca temporal del audio: botón `fuente-familia-tecnica` con el instante en `m:ss` (`2:14`) que lleva el reproductor a ese punto.
+5. Mensaje: `fuente-tamano-lectura`, `color-texto-cuerpo`, `medida-linea-lectura`.
+6. Fecha de publicación: `fuente-tamano-micro`, `color-texto-secundario`.
+7. Acciones: en borrador del cliente, Secundario "Editar" y Peligro "Borrar". En observaciones enviadas del personal, casilla "Atendida".
 
 ## Variantes
 
 | Variante | Diferencia |
 |---|---|
 | Artista | Avatar con fondo `color-fondo-destacado` |
-| Personal | Avatar invertido; puede marcar "Resuelto" |
-| Resuelto | Mensaje en `color-texto-secundario` y etiqueta Éxito |
+| Personal | Avatar invertido; casilla "Atendida" en las observaciones enviadas |
+| Resuelto | Mensaje en `color-texto-secundario` y etiqueta Éxito "ATENDIDA" |
+
+Estados de la observación: BORRADOR · ENVIADA · ATENDIDA (ver Estados).
 
 ## Estados
 
-La marca temporal y "Marcar resuelto" cumplen los [estados comunes](README.md#estados-comunes). Comentario activo (el reproductor está en su marca): borde izquierdo `borde-grosor-grueso` `color-borde-fuerte` y `aria-current="true"` en el `<article>`.
+La marca temporal, "Editar", "Borrar" y la casilla "Atendida" cumplen los [estados comunes](README.md#estados-comunes). Propios:
+
+| Estado | Visual |
+|---|---|
+| Borrador | Etiqueta Neutra "BORRADOR"; acciones "Editar" y "Borrar" |
+| Enviada | Etiqueta Aviso "ENVIADA" |
+| Atendida | Etiqueta Éxito "ATENDIDA" (variante Resuelto) |
+| Editando | Se muestra la edición en línea en lugar del comentario; "Guardando…" al guardar |
+| Borrando | Confirmación en línea en lugar de los botones: "¿Borrar esta observación? No se puede deshacer." + "Cancelar" + Peligro "Borrar observación"; "Borrando…" al confirmar. Borrada: `role="status"` "Observación borrada."; foco al comentario siguiente o al `<h2>` de la revisión |
+| Atendida al marcar (personal) | Se guarda al marcar; `role="status"` "Observación de {m:ss} marcada como atendida." (o "…como pendiente."). Si falla, la casilla vuelve y "No se guardó. Inténtalo de nuevo." |
+| Comentario activo (el reproductor está en su marca) | Borde izquierdo `borde-grosor-grueso` `color-borde-fuerte` y `aria-current="true"` en el `<article>` |
 
 ## Tokens
 
@@ -35,13 +49,13 @@ La marca temporal y "Marcar resuelto" cumplen los [estados comunes](README.md#es
 
 ## Relaciones
 
-Hilo + formulario de comentario junto al [reproductor](reproductor.md) en [audio y versiones](../patrones/audio-y-versiones.md).
+Hilo + formulario de comentario junto al [reproductor](reproductor.md) en [audio y versiones](../patrones/audio-y-versiones.md). Lo usa la [revisión de una versión](../pantallas/RF-10-revision.md).
 
 ## Accesibilidad
 
 - `<article>` por comentario; el hilo es una `<ol>`.
-- La marca temporal es `<button>` con `aria-label="Ir a 2 minutos 14 segundos"` (o enlace `#t=134` sin JS).
+- La marca temporal es `<button>` con `aria-label="Ir a 1 minuto 32"` (o enlace `#t=92` sin JS). Mueve el reproductor y marca el comentario activo.
 
 ## Código
 
-`frontend/src/componentes/Comentario.astro`, props `autor`, `rol`, `marca`, `mensaje`, `fecha`, `estado`.
+`frontend/src/componentes/Comentario.astro`, props `autor`, `rol`, `marca` (`m:ss`), `categoria`, `mensaje`, `fecha`, `estado` (`borrador|enviada|atendida`).
