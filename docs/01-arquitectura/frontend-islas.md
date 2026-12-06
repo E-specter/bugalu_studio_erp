@@ -65,6 +65,7 @@ frontend/
 | Mis reclamos del cliente y bandeja de reclamaciones del Administrador (`<bugalu-reclamos>`, `islas/Reclamos.astro`) | [RF-16](../03-requerimientos/RF-16.md) |
 | Agendar asesoría por pasos: profesional, duración, horario, cuenta, confirmar y listo (`<bugalu-agendar>`, `islas/Agendar.astro`, páginas `/asesorias/agendar/`, `horario/`, `cuenta/`, `confirmar/` y `listo/`) | [RF-15](../03-requerimientos/RF-15.md) |
 | Mis asesorías, detalle, pago, reprogramar y agenda del profesional o del Administrador (`<bugalu-agenda>`, `islas/Agenda.astro`, páginas `/app/asesorias/{mias,detalle,pagar,reprogramar,agenda}`) | [RF-15](../03-requerimientos/RF-15.md) |
+| Estado del calendario de Google del estudio: configuración, última sincronización, pendientes y error (`<bugalu-estado-calendario>`, `islas/EstadoCalendario.astro`, montada en `/app/agenda`; solo para el Administrador) | [RF-19](../03-requerimientos/RF-19.md) |
 | Cotizaciones a medida: lista, ficha, borrador del profesional, edición del Administrador y pago de cuotas (`<bugalu-cotizaciones>`, `islas/Cotizaciones.astro`, páginas `/app/cotizaciones/{index,detalle,nueva,editar,pagar}`) | [RF-02](../03-requerimientos/RF-02.md) |
 | Constancia de asistencia de una asesoría realizada, lista para imprimir o guardar en PDF (`<bugalu-constancia>`, `islas/Constancia.astro`, página `/app/asesorias/constancia?id=`) | [RF-15](../03-requerimientos/RF-15.md) |
 
