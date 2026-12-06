@@ -34,10 +34,15 @@ def _posproduccion_encargada(datos: dict[str, Any]) -> tuple[str, str]:
         "El estudio encargó la posproducción de tu proyecto.\n\n"
         + _base(datos)
         + f"Total: {_soles(datos['total'])}\n"
-        + f"\nTemas:\n{lineas}\nCuotas:\n{cuotas}\n"
-        + _igv(datos)
-        + "Puedes pagar cualquiera de las dos desde tu proyecto; la segunda se vuelve exigible "
-        "cuando apruebes el último máster.\n",
+        + f"\nTemas:\n{lineas}\n"
+        + (
+            f"Cuotas:\n{cuotas}\n"
+            + _igv(datos)
+            + "Puedes pagar cualquiera de las dos desde tu proyecto; la segunda se vuelve "
+            "exigible cuando apruebes el último máster.\n"
+            if datos["cuotas"]
+            else "Es una cortesía del estudio: no tienes nada que pagar.\n"
+        ),
     )
 
 

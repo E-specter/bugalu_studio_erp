@@ -11,8 +11,8 @@ Tablas y funciones de [RF-11](../03-requerimientos/RF-11.md). Migraciones `20270
 
 | Tabla | Columnas | Relaciones |
 |---|---|---|
-| `encargo_posproduccion` | `id`, `estado` (`vivo`/`anulado`), `subtotal`, `impuesto` (jsonb `{porcentaje, incluido, base, monto}`: el IGV vigente al encargar, RF-20 CA-07), `total`, `nota` (1-300), `motivo_anulacion`, `creado_en`, `anulado_en` | `id_proyecto` → proyecto_musical · `id_autor` → usuario. Un encargo `vivo` por proyecto (índice único parcial) |
-| `linea_encargo` | `id`, `tema` (nombre al encargar), `tipo` (`mezcla`/`master`), `monto` (0,01-99 999,99) | `id_encargo` (cascada) · `id_tema` → tema_proyecto (a nulo si se quita; un tema de un encargo vivo no se quita) |
+| `encargo_posproduccion` | `id`, `estado` (`vivo`/`anulado`), `subtotal` (≥ 0), `impuesto` (jsonb `{porcentaje, incluido, base, monto}`: el IGV vigente al encargar, RF-20 CA-07), `total` (≥ 0: 0 en una cortesía total, sin cuotas), `nota` (1-300; obligatoria si alguna línea vale 0), `motivo_anulacion`, `creado_en`, `anulado_en` | `id_proyecto` → proyecto_musical · `id_autor` → usuario. Un encargo `vivo` por proyecto (índice único parcial) |
+| `linea_encargo` | `id`, `tema` (nombre al encargar), `tipo` (`mezcla`/`master`), `monto` (0-99 999,99; 0 = cortesía) | `id_encargo` (cascada) · `id_tema` → tema_proyecto (a nulo si se quita; un tema de un encargo vivo no se quita) |
 | `ronda_extra` | `id`, `tipo`, `cantidad` (1-3), `precio_unitario`, `subtotal`, `impuesto`, `total`, `estado` (`por_pagar`/`habilitada`/`anulada`), `motivo_anulacion`, `creado_en`, `habilitada_en`, `anulado_en` | `id_proyecto` · `id_autor`. Una `por_pagar` por proyecto y tipo |
 | `cuota` (suma) | `id_proyecto`, `id_encargo`, `id_ronda_extra`; hito nuevo `ronda_extra` | Exactamente un dueño entre `id_reserva`, `id_cotizacion` e `id_proyecto`; con `id_proyecto`, exactamente un origen (encargo o ronda extra) |
 | `parametro` (suma) | `precio_sugerido_mezcla` (200), `precio_sugerido_master` (100), `precio_ronda_extra` (50): soles enteros 1-99 999, no sensibles | |

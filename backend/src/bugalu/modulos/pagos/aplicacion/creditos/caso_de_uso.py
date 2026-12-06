@@ -6,7 +6,8 @@ from bugalu.modulos.cotizaciones.aplicacion.casos_de_uso import ficha
 from bugalu.modulos.cotizaciones.dominio.modelos import Cotizacion
 from bugalu.modulos.cotizaciones.dominio.puertos import RepositorioCotizaciones
 from bugalu.modulos.pagos.dominio.modelos import Credito
-from bugalu.modulos.pagos.dominio.puertos import RepositorioCreditos
+from bugalu.modulos.pagos.dominio.posproduccion import CuotaProyecto
+from bugalu.modulos.pagos.dominio.puertos import RepositorioCreditos, RepositorioPosproduccion
 from bugalu.modulos.reservas.dominio.modelos import Devolucion, Reserva
 from bugalu.modulos.reservas.dominio.puertos import RepositorioReservas
 
@@ -33,24 +34,33 @@ class ListarCreditos:
 
 
 class AplicarCredito:
-    """CA-06: aplica credito a una cuota propia; devuelve la reserva o la cotizacion actualizada."""
+    """CA-06: aplica credito a una cuota propia; devuelve la reserva, la cotizacion o la cuota del
+    proyecto (RF-11) actualizada."""
 
     def __init__(
         self,
         creditos: RepositorioCreditos,
         reservas: RepositorioReservas,
         cotizaciones: RepositorioCotizaciones,
+        posproduccion: RepositorioPosproduccion,
     ) -> None:
         self._creditos = creditos
         self._reservas = reservas
         self._cotizaciones = cotizaciones
+        self._posproduccion = posproduccion
 
     async def ejecutar(
         self, id_cuota: UUID, monto: Decimal, id_credito: UUID | None
-    ) -> Reserva | Cotizacion:
-        id_reserva, id_cotizacion = await self._creditos.aplicar_credito(
+    ) -> Reserva | Cotizacion | CuotaProyecto:
+        id_reserva, id_cotizacion, id_proyecto = await self._creditos.aplicar_credito(
             id_cuota, monto, id_credito
         )
+        if id_proyecto is not None:
+            saldo = await self._posproduccion.saldo(id_proyecto)
+            cuota = next((c for c in saldo.cuotas if c.id == id_cuota), None)
+            if cuota is None:
+                raise NoEncontrado("No existe la cuota.")
+            return cuota
         if id_cotizacion is not None:
             return await ficha(self._cotizaciones, id_cotizacion)
         reserva = await self._reservas.obtener_reserva(id_reserva) if id_reserva else None

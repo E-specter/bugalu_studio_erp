@@ -25,14 +25,21 @@ from bugalu.modulos.pagos.aplicacion.creditos.caso_de_uso import (
     MarcarDevolucionRealizada,
     ObtenerDevolucion,
 )
+from bugalu.modulos.pagos.dominio.posproduccion import CuotaProyecto
 from bugalu.modulos.pagos.infraestructura.entrada.http.esquemas_creditos import (
     AplicacionCredito,
     Credito,
     DecisionDevolucion,
     NotaRealizada,
 )
+from bugalu.modulos.pagos.infraestructura.entrada.http.esquemas_posproduccion import (
+    Cuota as CuotaHttp,
+)
 from bugalu.modulos.pagos.infraestructura.salida.repositorio_creditos_postgres import (
     RepositorioCreditosPostgres,
+)
+from bugalu.modulos.pagos.infraestructura.salida.repositorio_posproduccion_postgres import (
+    RepositorioPosproduccionPostgres,
 )
 from bugalu.modulos.reservas.infraestructura.entrada.http.esquemas import Devolucion, Reserva
 from bugalu.modulos.reservas.infraestructura.salida.repositorio_postgres import (
@@ -89,8 +96,8 @@ async def listar_creditos(
 @router.post(
     "/cuotas/{id_cuota}/credito",
     dependencies=SOLO_CLIENTES,
-    response_model=Reserva | CotizacionHttp,
-    summary="Aplica credito propio a una cuota de reserva, asesoria o cotizacion (dueno)",
+    response_model=Reserva | CotizacionHttp | CuotaHttp,
+    summary="Aplica credito propio a una cuota de reserva, asesoria, cotizacion o proyecto (dueno)",
     responses=_respuestas(401, 403, 404, 409, 422),
 )
 async def aplicar_credito(
@@ -101,7 +108,10 @@ async def aplicar_credito(
             RepositorioCreditosPostgres(conexion),
             RepositorioReservasPostgres(conexion),
             RepositorioCotizacionesPostgres(conexion),
+            RepositorioPosproduccionPostgres(conexion),
         ).ejecutar(id_cuota, cuerpo.monto, cuerpo.id_credito)
+    if isinstance(resultado, CuotaProyecto):  # la cuota era de un proyecto (RF-11)
+        return JSONResponse(jsonable_encoder(CuotaHttp.desde_dominio(resultado)))
     if isinstance(resultado, Cotizacion):  # la cuota era de una cotizacion
         return JSONResponse(
             jsonable_encoder(CotizacionHttp.desde_dominio(resultado), exclude_none=True)

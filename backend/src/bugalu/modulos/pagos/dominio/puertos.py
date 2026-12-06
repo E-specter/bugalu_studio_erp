@@ -78,8 +78,8 @@ class RepositorioCreditos(Protocol):
 
     async def aplicar_credito(
         self, id_cuota: UUID, monto: Decimal, id_credito: UUID | None
-    ) -> tuple[UUID | None, UUID | None]:
-        """Devuelve (reserva, cotizacion) de la cuota: exactamente una viene con valor."""
+    ) -> tuple[UUID | None, UUID | None, UUID | None]:
+        """Devuelve (reserva, cotizacion, proyecto) de la cuota: exactamente una viene con valor."""
         ...
 
     async def obtener_devolucion(self, id_devolucion: UUID) -> Devolucion | None:

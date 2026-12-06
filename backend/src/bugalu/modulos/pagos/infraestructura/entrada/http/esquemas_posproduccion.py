@@ -24,11 +24,18 @@ Monto = Annotated[
 ]
 
 
+# Cortesia: una linea puede valer 0.00 (entonces la nota del encargo es obligatoria).
+MontoLinea = Annotated[
+    Decimal,
+    Field(ge=0, le=Decimal("99999.99"), max_digits=7, decimal_places=2, allow_inf_nan=False),
+]
+
+
 class LineaEntrada(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id_tema: UUID
     tipo: Tipo
-    monto: Monto
+    monto: MontoLinea
 
 
 class NuevoEncargo(BaseModel):

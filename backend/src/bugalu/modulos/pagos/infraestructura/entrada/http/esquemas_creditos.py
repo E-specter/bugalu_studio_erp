@@ -14,13 +14,14 @@ from bugalu.modulos.reservas.infraestructura.entrada.http.esquemas import Devolu
 
 
 class OrigenCredito(BaseModel):
-    """Nace de una reserva o asesoria (`id_reserva`) o de una cotizacion (`id_cotizacion`);
-    solo viene el id que corresponde."""
+    """Nace de una reserva o asesoria (`id_reserva`), de una cotizacion (`id_cotizacion`) o de un
+    proyecto (`id_proyecto`, sobrepago de una cuota suya); solo viene el id que corresponde."""
 
     id_reserva: UUID | None = None
     id_cotizacion: UUID | None = None
+    id_proyecto: UUID | None = None
     folio: str
-    tipo: Literal["sala", "asesoria", "cotizacion"]
+    tipo: Literal["sala", "asesoria", "cotizacion", "proyecto"]
 
 
 class Credito(BaseModel):
@@ -55,6 +56,7 @@ class Credito(BaseModel):
                 {
                     **({"id_reserva": c.origen.id_reserva} if c.origen.id_reserva else {}),
                     **({"id_cotizacion": c.origen.id_cotizacion} if c.origen.id_cotizacion else {}),
+                    **({"id_proyecto": c.origen.id_proyecto} if c.origen.id_proyecto else {}),
                     "folio": c.origen.folio,
                     "tipo": c.origen.tipo,
                 }

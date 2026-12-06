@@ -49,9 +49,13 @@ _CREDITO = (
     "select k.id, k.monto, k.saldo, k.vence, "
     "case when k.estado = 'vigente' and k.vence <= now() and not k.congelado "
     "then 'vencido' else k.estado end, k.tipo, k.id_reserva, k.id_cotizacion, "
-    "coalesce(r.folio, q.folio), coalesce(r.tipo, 'cotizacion') "  # RF-02: nace de una cotizacion
+    # RF-02: nace de una cotizacion; RF-11: o de un proyecto
+    "coalesce(r.folio, q.folio, y.folio), "
+    "coalesce(r.tipo, case when q.id is not null then 'cotizacion' else 'proyecto' end), "
+    "k.id_proyecto "
     "from public.credito k left join public.reserva r on r.id = k.id_reserva "
     "left join public.cotizacion q on q.id = k.id_cotizacion "
+    "left join public.proyecto_musical y on y.id = k.id_proyecto "
 )
 
 
@@ -118,7 +122,7 @@ class RepositorioCreditosPostgres:
                 f[3],
                 f[4],
                 f[5],
-                OrigenCredito(f[6], f[7], f[8], f[9]),
+                OrigenCredito(f[6], f[7], f[8], f[9], f[10]),
                 devoluciones.get(f[0]),
             )
             for f in filas
@@ -126,15 +130,16 @@ class RepositorioCreditosPostgres:
 
     async def aplicar_credito(
         self, id_cuota: UUID, monto: Decimal, id_credito: UUID | None
-    ) -> tuple[UUID | None, UUID | None]:
-        # RF-02 precision 24: el credito se aplica a cualquier cuota (reserva, asesoria, cotizacion)
+    ) -> tuple[UUID | None, UUID | None, UUID | None]:
+        # RF-02 p.24 y RF-11 p.9: cualquier cuota (reserva, asesoria, cotizacion o proyecto)
         filas = await self._filas(
-            "select id_reserva, id_cotizacion from public.cuota where id = %s", (id_cuota,)
+            "select id_reserva, id_cotizacion, id_proyecto from public.cuota where id = %s",
+            (id_cuota,),
         )
         await self._llamar(
             "select public.aplicar_credito(%s, %s, %s)", (id_cuota, monto, id_credito)
         )
-        return (filas[0][0], filas[0][1]) if filas else (None, None)
+        return (filas[0][0], filas[0][1], filas[0][2]) if filas else (None, None, None)
 
     async def obtener_devolucion(self, id_devolucion: UUID) -> Devolucion | None:
         filas = await self._filas(f"{DEVOLUCION}where d.id = %s", (id_devolucion,))

@@ -80,10 +80,11 @@ class CapturaFirmada:
 
 @dataclass(frozen=True)
 class OrigenCredito:
-    id_reserva: UUID | None  # None si nace de una cotizacion
+    id_reserva: UUID | None  # None si nace de una cotizacion o de un proyecto
     id_cotizacion: UUID | None
     folio: str
-    tipo: str = "sala"  # sala | asesoria | cotizacion
+    tipo: str = "sala"  # sala | asesoria | cotizacion | proyecto
+    id_proyecto: UUID | None = None  # RF-11: sobrepago de una cuota de proyecto
 
 
 @dataclass(frozen=True)
