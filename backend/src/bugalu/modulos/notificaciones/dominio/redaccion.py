@@ -16,6 +16,7 @@ from bugalu.modulos.notificaciones.dominio.redaccion_rf02 import REDACTORES_RF02
 from bugalu.modulos.notificaciones.dominio.redaccion_rf07 import REDACTORES_RF07
 from bugalu.modulos.notificaciones.dominio.redaccion_rf08 import REDACTORES_RF08
 from bugalu.modulos.notificaciones.dominio.redaccion_rf09 import REDACTORES_RF09
+from bugalu.modulos.notificaciones.dominio.redaccion_rf11 import REDACTORES_RF11
 from bugalu.modulos.notificaciones.dominio.redaccion_rf15 import (
     ASESORIA_DE_RESERVA,
     REDACTORES_RF15,
@@ -31,11 +32,15 @@ _HITOS = {
     "al_aceptar": "al aceptar",
     "a_fecha": "a la fecha pactada",
     "al_aprobar_version": "al aprobar la versión final",
+    "al_encargar": "al encargar",
+    "ronda_extra": "ronda extra",
 }
 
 
 def _de(datos: dict[str, Any]) -> str:
-    """El pago es de una cuota de cotizacion (sin `id_reserva`) o de una reserva."""
+    """El pago es de una cuota de cotizacion (sin `id_reserva`), de un proyecto o de una reserva."""
+    if datos.get("id_proyecto"):
+        return "del proyecto"
     return "de la cotización" if datos.get("id_cotizacion") else "de la reserva"
 
 
@@ -92,6 +97,7 @@ def _reserva_caducada(datos: dict[str, Any]) -> tuple[str, str]:
 
 
 def _pago_registrado(datos: dict[str, Any]) -> tuple[str, str]:
+    proyecto = bool(datos.get("id_proyecto"))
     coincide = Decimal(str(datos["monto"])) == Decimal(str(datos["monto_cuota"]))
     verificacion = (
         "El monto coincide con la cuota."
@@ -104,9 +110,9 @@ def _pago_registrado(datos: dict[str, Any]) -> tuple[str, str]:
             "decide si ese resto pasa a crédito del cliente o no se acepta."
         )
     return (
-        f"Pago por validar de la reserva {datos['folio']}",
+        f"Pago por validar {'del proyecto' if proyecto else 'de la reserva'} {datos['folio']}",
         "Se registró un pago por validar.\n\n"
-        f"Reserva: {datos['folio']}\n"
+        f"{'Proyecto' if proyecto else 'Reserva'}: {datos['folio']}\n"
         f"Cliente: {datos['cliente'] or 'sin nombre'}\n"
         f"Cuota: {_HITOS[datos['hito']]}\n"
         f"Monto: {_soles(datos['monto'])}\n"
@@ -117,6 +123,8 @@ def _pago_registrado(datos: dict[str, Any]) -> tuple[str, str]:
 
 
 def _objeto(datos: dict[str, Any]) -> str:
+    if datos.get("id_proyecto"):
+        return "proyecto"
     return "cotización" if datos.get("id_cotizacion") else "reserva"
 
 
@@ -238,6 +246,8 @@ def redactar(
         return REDACTORES_RF08[tipo](datos)
     if tipo in REDACTORES_RF09:
         return REDACTORES_RF09[tipo](datos)
+    if tipo in REDACTORES_RF11:
+        return REDACTORES_RF11[tipo](datos)
     if tipo in REDACTORES_RF15:
         return REDACTORES_RF15[tipo](datos)
     if tipo in REDACTORES_RF18:

@@ -146,6 +146,18 @@ AVISOS.update(
     }
 )
 _PAGO_DE_COTIZACION = _aviso("PAGO", "Ver mi cotización", _FICHA_COTIZACION)
+_PAGO_DE_PROYECTO = _aviso("PAGO", "Ver mi proyecto", _FICHA_PROYECTO)
+# RF-11: posproduccion cobrada. El saldado lleva a las descargas de la ficha.
+AVISOS.update(
+    {
+        "posproduccion_encargada": _aviso("POSPRODUCCIÓN", "Ver mi proyecto", _FICHA_PROYECTO),
+        "ronda_extra_por_pagar": _aviso("POSPRODUCCIÓN", "Ver mi proyecto", _FICHA_PROYECTO),
+        "rondas_extra_habilitadas": _aviso("POSPRODUCCIÓN", "Ver el proyecto", _FICHA_PROYECTO),
+        "proyecto_saldado": _aviso(
+            "POSPRODUCCIÓN", "Ver mis descargas", _FICHA_PROYECTO + "#descargas"
+        ),
+    }
+)
 _SIN_CUENTA_SI_FALTA = frozenset({"reclamacion_registrada", "reclamacion_respondida"})
 
 
@@ -157,6 +169,8 @@ def _aviso_de(tipo: str, datos: dict[str, Any]) -> Aviso:
         return _CALENDARIO
     if tipo == "proyecto_asignado" and datos.get("quitado"):
         return _PROYECTOS_DEL_INGENIERO
+    if tipo in ("pago_aprobado", "pago_rechazado") and datos.get("id_proyecto"):
+        return _PAGO_DE_PROYECTO
     if tipo in ("pago_aprobado", "pago_rechazado") and datos.get("id_cotizacion"):
         return _PAGO_DE_COTIZACION
     if tipo in AVISOS and AVISOS[tipo].etiqueta == "COTIZACIÓN":  # RF-02: el pie sigue a `para`

@@ -46,14 +46,20 @@ _INDICES = {
 _PAGO = (
     "select p.id, p.estado, p.metodo, p.monto, p.numero_operacion, p.motivo_rechazo, "
     "p.registrado_en, p.validado_en, p.ruta_captura, p.tipo_captura, c.id, c.hito, c.monto, "
-    "coalesce(r.id, k.id), coalesce(r.folio, k.folio), coalesce(r.inicio, k.emitida_en), "
-    "coalesce(r.estado, k.estado), p.id_cliente, u.nombre, "
-    "coalesce(r.parametros_aplicados->>'porcentaje_igv', k.impuesto->>'porcentaje'), "
-    "coalesce(r.tipo, 'cotizacion'), "  # RF-02: la cuota puede ser de una cotizacion
+    "coalesce(r.id, k.id, y.id), coalesce(r.folio, k.folio, y.folio), "
+    "coalesce(r.inicio, k.emitida_en, y.creado_en), coalesce(r.estado, k.estado, y.estado), "
+    "p.id_cliente, u.nombre, "
+    "coalesce(r.parametros_aplicados->>'porcentaje_igv', k.impuesto->>'porcentaje', "
+    "e.impuesto->>'porcentaje', x.impuesto->>'porcentaje'), "
+    # RF-02: la cuota puede ser de una cotizacion; RF-11, de un proyecto (encargo o ronda extra)
+    "coalesce(r.tipo, case when k.id is not null then 'cotizacion' else 'proyecto' end), "
     "p.excede, p.monto_aceptado, p.exceso, c.pagado "
     "from public.comprobante_pago p join public.cuota c on c.id = p.id_cuota "
     "left join public.reserva r on r.id = c.id_reserva "
     "left join public.cotizacion k on k.id = c.id_cotizacion "
+    "left join public.proyecto_musical y on y.id = c.id_proyecto "
+    "left join public.encargo_posproduccion e on e.id = c.id_encargo "
+    "left join public.ronda_extra x on x.id = c.id_ronda_extra "
     "left join public.usuario u on u.id = p.id_cliente "
 )
 

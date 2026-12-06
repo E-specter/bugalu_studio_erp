@@ -53,6 +53,9 @@ from bugalu.modulos.pagos.infraestructura.entrada.http.router import router as r
 from bugalu.modulos.pagos.infraestructura.entrada.http.router_creditos import (
     router as router_creditos,
 )
+from bugalu.modulos.pagos.infraestructura.entrada.http.router_posproduccion import (
+    router as router_posproduccion,
+)
 from bugalu.modulos.personal.infraestructura.entrada.http.router import router as router_personal
 from bugalu.modulos.personal.infraestructura.entrada.http.router_equipos import (
     router as router_equipos,
@@ -143,6 +146,7 @@ def crear_app() -> FastAPI:
     app.include_router(router_reservas, prefix="/api/v1")
     app.include_router(router_pagos, prefix="/api/v1")
     app.include_router(router_creditos, prefix="/api/v1")
+    app.include_router(router_posproduccion, prefix="/api/v1")
     app.include_router(router_reclamaciones, prefix="/api/v1")
     app.include_router(router_asesorias, prefix="/api/v1")
     app.include_router(router_agenda, prefix="/api/v1")

@@ -620,3 +620,26 @@ class SinObservaciones(Conflicto):
 
 class RondasAgotadas(Conflicto):
     codigo = "rondas_agotadas"
+
+
+# --- RF-11: cobrar posproduccion ------------------------------------------------------------
+
+
+class YaEncargado(Conflicto):
+    codigo = "ya_encargado"
+
+
+class ConCotizacion(Conflicto):
+    codigo = "con_cotizacion"
+
+
+class TienePagos(Conflicto):
+    codigo = "tiene_pagos"
+
+
+class RondaExtraPendiente(Conflicto):
+    codigo = "ronda_extra_pendiente"
+
+
+class TopeDeRondas(DatosInvalidos):
+    codigo = "tope_de_rondas"

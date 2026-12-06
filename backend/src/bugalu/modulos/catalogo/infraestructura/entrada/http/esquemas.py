@@ -510,6 +510,7 @@ TarifaGestion = Annotated[
     Decimal, Field(ge=0, le=Decimal("9999.99"), max_digits=6, decimal_places=2, allow_inf_nan=False)
 ]
 TopeHoras = Annotated[StrictInt, Field(ge=1, le=200)]
+PrecioEntero = Annotated[StrictInt, Field(ge=1, le=99999)]  # soles enteros (RF-11 CA-03)
 
 
 class Parametros(BaseModel):
@@ -529,6 +530,10 @@ class Parametros(BaseModel):
     # RF-20 CA-11 (sensibles): anexo de danos.
     tarifa_hora_gestion: Decimal
     tope_horas_sesiones_perdidas: int
+    # RF-11 CA-03 (no sensibles: solo sugieren): precios de la posproduccion en soles.
+    precio_sugerido_mezcla: int
+    precio_sugerido_master: int
+    precio_ronda_extra: int
 
 
 class ParametrosDanos(BaseModel):
@@ -554,6 +559,9 @@ class CambiosParametros(BaseModel):
     reprogramaciones_nivel_2: Entero | None = None
     tarifa_hora_gestion: TarifaGestion | None = None
     tope_horas_sesiones_perdidas: TopeHoras | None = None
+    precio_sugerido_mezcla: PrecioEntero | None = None
+    precio_sugerido_master: PrecioEntero | None = None
+    precio_ronda_extra: PrecioEntero | None = None
 
     @field_validator("*", mode="before")
     @classmethod

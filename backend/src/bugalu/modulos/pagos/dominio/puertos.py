@@ -4,6 +4,12 @@ from uuid import UUID
 
 from bugalu.modulos.pagos.dominio.instrucciones import Instruccion
 from bugalu.modulos.pagos.dominio.modelos import Credito, NuevoPago, Pago
+from bugalu.modulos.pagos.dominio.posproduccion import (
+    Encargo,
+    LineaNueva,
+    RondaExtra,
+    Saldo,
+)
 from bugalu.modulos.reservas.dominio.modelos import Devolucion
 
 
@@ -87,3 +93,26 @@ class RepositorioCreditos(Protocol):
     ) -> None: ...
 
     async def marcar_devolucion_realizada(self, id_devolucion: UUID, nota: str) -> None: ...
+
+
+class RepositorioPosproduccion(Protocol):
+    """Encargo, rondas extra y saldo (RF-11). Los errores de la base ya vienen traducidos: 403 si
+    no es administrador (o el ingeniero pide montos), 404 si no existe o no se ve, 409 y 422."""
+
+    async def encargar(
+        self, id_proyecto: UUID, lineas: list[LineaNueva], nota: str | None
+    ) -> Encargo: ...
+
+    async def encargo_vivo(self, id_proyecto: UUID) -> Encargo | None: ...
+
+    async def anular_encargo(self, id_encargo: UUID, motivo: str) -> Encargo: ...
+
+    async def cobrar_ronda_extra(
+        self, id_proyecto: UUID, tipo: str, cantidad: int, precio_unitario: Decimal | None
+    ) -> RondaExtra: ...
+
+    async def rondas_extra(self, id_proyecto: UUID) -> list[RondaExtra]: ...
+
+    async def anular_ronda_extra(self, id_ronda: UUID, motivo: str) -> RondaExtra: ...
+
+    async def saldo(self, id_proyecto: UUID) -> Saldo: ...

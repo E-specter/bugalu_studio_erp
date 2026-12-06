@@ -374,4 +374,7 @@ PARAMETROS = (
     "reprogramaciones_nivel_1",
     "reprogramaciones_nivel_2",
     "tope_horas_sesiones_perdidas",
+    "precio_sugerido_mezcla",
+    "precio_sugerido_master",
+    "precio_ronda_extra",
 )

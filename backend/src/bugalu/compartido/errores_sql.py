@@ -11,6 +11,7 @@ from psycopg import Error
 from bugalu.compartido.errores import (
     ArchivoMuyGrande,
     AsesoriaNoValida,
+    ConCotizacion,
     ConfirmacionNoValida,
     CotizacionVencida,
     CuotasNoSuman,
@@ -28,6 +29,7 @@ from bugalu.compartido.errores import (
     NoEncontrado,
     ProyectoNoValido,
     ReservaNoVinculable,
+    RondaExtraPendiente,
     RondasAgotadas,
     RondasInsuficientes,
     ServicioNoReservable,
@@ -35,6 +37,9 @@ from bugalu.compartido.errores import (
     SinPermiso,
     SubidaConfirmada,
     TemaConAvance,
+    TienePagos,
+    TopeDeRondas,
+    YaEncargado,
 )
 
 _DE_DOMINIO: dict[str, tuple[type[ErrorDeNegocio], str]] = {
@@ -60,6 +65,14 @@ _DE_DOMINIO: dict[str, tuple[type[ErrorDeNegocio], str]] = {
     "demasiadas_observaciones": (DemasiadasObservaciones, "La versión ya tiene 100 observaciones."),
     "sin_observaciones": (SinObservaciones, "Escribe al menos una observación antes de enviar."),
     "rondas_agotadas": (RondasAgotadas, "Se acabaron las rondas de cambios de este tipo."),
+    "ya_encargado": (YaEncargado, "El proyecto ya tiene un encargo de posproducción vivo."),
+    "con_cotizacion": (
+        ConCotizacion,
+        "El proyecto nació de una cotización: usa su plan de cuotas.",
+    ),
+    "tiene_pagos": (TienePagos, "Ya tiene pagos aprobados o en validación."),
+    "ronda_extra_pendiente": (RondaExtraPendiente, "Ya hay una ronda extra de ese tipo sin pagar."),
+    "tope_de_rondas": (TopeDeRondas, "Las rondas pactadas no pueden pasar de 10."),
 }
 
 
