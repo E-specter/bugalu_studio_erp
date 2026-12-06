@@ -53,3 +53,20 @@ Tablas de la [ficha de proyecto musical](../03-requerimientos/RF-08.md) (RF-08),
 | `20270106140000_rf08_datos_de_avisos` | Datos de avisos (`datos_aviso_proyecto`, `id_proyecto`) |
 
 Los avisos `proyecto_*` se guardan en `notificacion` con `datos.id_proyecto` ([modelo-datos](modelo-datos.md)).
+
+## Cierre y evaluación (RF-13)
+
+Migraciones `20270117100000` a `20270117150000` (tablas, funciones, bloqueos de trabajo, datos de avisos, inmutables y borrado en cascada).
+
+| Tabla | Campos clave | Reglas |
+|---|---|---|
+| `proyecto_musical` (suma) | estados `en_cierre`, `cerrado`; `cierre_tipo` (`conformidad`/`sin_respuesta`), `cerrado_en` | La marca solo existe en `cerrado` y se limpia al reabrir |
+| `checklist_master` | `id_version` (clave), `formato`, `sonoridad`, `limpieza`, `nombres` (todas `true`), `lufs` (-70,0 a 0,0), `pico_real` (-20,0 a 3,0), `observacion` (1-500), `id_autor`, `registrado_en` | Un checklist por versión de máster: el último gana |
+| `cierre_evento` | `orden`, `evento` (`pedido`/`retirado`/`conformidad`/`observacion`/`sin_respuesta`/`reabierto`), `en`, `id_autor`, `motivo` (solo `reabierto`), `vence_en` (solo `pedido`), `recordatorio_en` | Historial inmutable salvo `recordatorio_en` (una vez) |
+| `conformidad_cierre` | `id_pedido` (único), `conforme`, `observacion` (10-1000, solo si no conforme), `texto`, `respondido_en` | Una respuesta por pedido; inmutable |
+| `evaluacion` | `id_proyecto` (único), `general`/`calidad`/`atencion`/`plazos` (1-5), `recomendacion` (0-10), `comentario` (1-1000), `publicado` | Inmutable salvo `publicado`; el testimonio es una `aceptacion` de contexto `testimonio` con `id_operacion` = la evaluación |
+
+- `parametro.dias_conformidad_cierre` (7, 1 a 30, no sensible). `aceptacion` suma el contexto `testimonio` (revocable, `retirada_en`).
+- RLS de solo lectura: el equipo del proyecto y su cliente leen checklist, historial y conformidad; la evaluación, solo el Administrador y el cliente.
+- Funciones de la API (`authenticated`): `guardar_checklist`, `leer_cierre`, `pedir_cierre`, `retirar_cierre`, `responder_conformidad`, `reabrir_proyecto`, `evaluar_proyecto`, `leer_evaluacion`, `retirar_testimonio`, `publicar_testimonio`, `listar_evaluaciones`. Internas sin `EXECUTE` para nadie: `cierre_faltantes`, `cerrar_proyecto`, `procesar_cierres` (cron `procesar_cierres`, cada hora al minuto 17), `checklist_json`, `evaluacion_json`, `texto_conformidad`, `nombre_de_testimonio`, `entero_valido`, `decimal_opcional`, `cierre_inmutable`. Todas toman el proyecto con `for no key update`.
+- Bloqueo en `en_cierre` y `cerrado` (409 `estado_no_valido`): `guardar_temas` (nueva barrera), `version_del_cliente` (observaciones, aprobar, pedir cambios), `aplicar_cambio_confirmado` (rondas) y `desvincular_reserva_proyecto`; subidas, encargo, rondas extra, avance, fases y vincular ya exigían `activo`.
