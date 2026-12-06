@@ -522,8 +522,8 @@ export class IslaPosproduccion extends IslaGestion {
       if (e.estado === 409 && e.codigo === 'ya_encargado') return this.recargarCon('Este proyecto ya tiene una posproducción encargada; quizá la encargó otro administrador.');
       if (e.estado === 409 && e.codigo === 'con_cotizacion') return this.recargarCon('Este proyecto nació de una cotización y se cobra con su plan de cuotas. No necesita encargo.');
       if (e.estado === 422) {
-        enfocarAviso(mostrarAviso(this, 'error', 'Revisa los montos', 'El servidor no aceptó el encargo. Corrígelo y vuelve a revisarlo.'));
         this.corregir();
+        enfocarAviso(mostrarAviso(this, 'error', 'Revisa los montos', 'El servidor no aceptó el encargo. Corrígelo y vuelve a revisarlo.'));
         return true;
       }
       return false;

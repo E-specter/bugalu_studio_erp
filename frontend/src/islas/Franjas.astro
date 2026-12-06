@@ -231,10 +231,11 @@ const errorDanos = (entrada, invalido = false) => {
 };
 // RF-11 CA-03: los tres precios sugeridos de posproduccion solo sugieren: no son sensibles. Viajan como texto decimal ("150.00").
 const PRECIOS = ['precio_sugerido_mezcla', 'precio_sugerido_master', 'precio_ronda_extra'];
-const ERROR_PRECIO = 'Escribe un importe de 0,01 a 99 999,99, con hasta dos decimales.';
+const ERROR_PRECIO = 'Escribe un importe entero en soles, de 1 a 99 999.';
+// El backend los exige enteros (StrictInt 1..99999): viajan como numero, no como texto.
 const precioValido = (texto) => {
-  const v = leerImporte(texto);
-  return v !== null && Number(v) >= 0.01 && Number(v) <= 99999.99 ? v : null;
+  const v = String(texto).trim();
+  return /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 99999 ? Number(v) : null;
 };
 const esSensible = (nombre) => !nombre.startsWith('anticipacion_') && !PRECIOS.includes(nombre);
 const errorLimite = (nombre) => {
@@ -657,7 +658,7 @@ const errorLimite = (nombre) => {
 
     llenarParametros(datos) {
       this.cargado = datos;
-      [...PARAMETROS, ...DANOS, ...PRECIOS].forEach((nombre) => (this.querySelector(`[name="${nombre}"]`).value = datos[nombre] ?? ''));
+      [...PARAMETROS, ...DANOS, ...PRECIOS].forEach((nombre) => (this.querySelector(`[name="${nombre}"]`).value = PRECIOS.includes(nombre) && datos[nombre] != null ? Number(datos[nombre]) : datos[nombre] ?? ''));
       this.querySelector('[data-por-fijar]').hidden = Number(datos.tarifa_hora_gestion) !== 0;
     }
 

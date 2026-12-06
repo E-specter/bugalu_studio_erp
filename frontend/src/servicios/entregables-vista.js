@@ -13,6 +13,7 @@ import { soles } from './formatos.js';
 
 const el = (etiqueta, clase, texto) => Object.assign(document.createElement(etiqueta), { className: clase ?? '', textContent: texto ?? '' });
 const MOTIVO_DESCARGA = 'La descarga se habilita al completar el pago.';
+const MOTIVO_ERROR = 'No pudimos comprobar tus descargas. Usa «Reintentar».';
 const MOTIVO_APROBAR = 'Se descarga cuando apruebes este máster.';
 const AYUDA_D1 = 'El máster aprobado de cada tema y la última versión de cada multipista. Cada enlace vale 7 días; puedes generar otro mientras conservemos los archivos (12 meses).';
 const ESCUCHA_GENERICA = 'No pudimos preparar la escucha. Ya avisamos al estudio.';
@@ -93,7 +94,7 @@ export class IslaEntregables extends IslaGestion {
   }
 
   descargable(v) {
-    return v.descargable === true || this.mapa.has(v.id);
+    return v.descargable ?? this.mapa.has(v.id);
   }
 
   // Tras repintar: el titulo de la base no existe aqui; el foco va a la ayuda (datos) o al aviso.
@@ -308,7 +309,7 @@ export class IslaEntregables extends IslaGestion {
       a.setAttribute('aria-label', `Abrir revisión de ${t.tema.nombre}, ${TIPOS[tipo]} ${identificador(v)}`);
       acciones.append(a);
     }
-    if (this.admin && actual && tipo !== 'mezcla') this.contador(nodo, v);
+    if (this.admin && actual && tipo !== 'mezcla' && this.descargable(v)) this.contador(nodo, v);
     if (this.personal) {
       const d = this.pieza('boton-sec');
       d.textContent = 'Descargar WAV';
@@ -334,7 +335,7 @@ export class IslaEntregables extends IslaGestion {
     } else {
       b.setAttribute('aria-disabled', 'true');
       b.setAttribute('data-bloqueada', '');
-      motivo.textContent = tipo === 'master' && v.estado !== 'aprobada' ? MOTIVO_APROBAR : MOTIVO_DESCARGA;
+      motivo.textContent = tipo === 'master' && v.estado !== 'aprobada' ? MOTIVO_APROBAR : this.errorDescargas ? MOTIVO_ERROR : MOTIVO_DESCARGA;
     }
     b.setAttribute('aria-describedby', motivo.id);
     nodo.querySelector('[data-acciones]').append(b);
@@ -423,7 +424,7 @@ export class IslaEntregables extends IslaGestion {
       this.querySelectorAll(`[data-linea-enlace="${CSS.escape(idVersion)}"]`).forEach((l) => (l.textContent = lineaEnlace(enlace)));
       this.vivo(`Descarga de ${nombre} iniciada.`);
     } catch (e) {
-      destino = await this.falloDescarga(e, { raiz, boton, error, nombre, idVersion });
+      destino = await this.falloDescarga(e, { boton, error, nombre, idVersion });
     }
     if (!boton.isConnected) return destino?.focus();
     boton.innerHTML = original;
@@ -434,9 +435,15 @@ export class IslaEntregables extends IslaGestion {
   }
 
   // Devuelve el elemento que recibe el foco (el boton, o "Generar otro enlace" con el 410).
-  async falloDescarga(e, { raiz, boton, error, nombre, idVersion }) {
+  async falloDescarga(e, { boton, error, nombre, idVersion }) {
     const decir = (texto) => ((error.textContent = texto), (error.hidden = false), boton);
-    if (e.estado === 401) return this.sesion(401);
+    if (e.estado === 401) {
+      this.sesion(401);
+      // Tras iniciar sesion vuelve a la ficha y al bloque de descargas.
+      const acceso = this.querySelector('[data-salida] .aviso-accion');
+      if (acceso) acceso.href = `/acceso/interno?${new URLSearchParams({ volver: `${location.pathname}${location.search}#descargas` })}`;
+      return;
+    }
     if (e.estado === 403) {
       decir('Solo el cliente del proyecto descarga desde aquí.');
       boton.remove();
