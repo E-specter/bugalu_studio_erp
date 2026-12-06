@@ -303,6 +303,7 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
   import { IslaGestion } from '../servicios/isla-gestion.js';
   import { listarDevoluciones, obtenerDevolucion, decidirDevolucion, marcarRealizada } from '../servicios/creditos.js';
   import { faltan } from '../servicios/reservas.js';
+  import { ESTADOS as ESTADOS_PROYECTO } from '../servicios/proyectos.js';
   import { leerImporte, mostrarImporte } from '../servicios/formatos.js';
   import { obtenerAsesoria, duracionTexto, nombreMostrado, ESTADOS_ASESORIA } from '../servicios/asesorias.js';
   import { listarPagos, obtenerPago, obtenerCaptura, aprobarPago, rechazarPago, obtenerInstrucciones, guardarInstrucciones, obtenerContacto, guardarContacto } from '../servicios/pagos.js';
@@ -311,7 +312,7 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
 
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const METODOS = { transferencia: 'Transferencia bancaria', yape: 'Yape', plin: 'Plin', tarjeta: 'Tarjeta' };
-  const HITOS = { al_reservar: 'Al reservar', al_terminar: 'Al terminar' };
+  const HITOS = { al_reservar: 'Al reservar', al_terminar: 'Al terminar', al_encargar: 'Al encargar', al_aprobar_version: 'Al aprobar el último máster', ronda_extra: 'Ronda extra', al_aceptar: 'Al aceptar' };
   const ESTADOS_RESERVA = { pre_reservada: ['Pre-reservada', 'aviso'], confirmada: ['Confirmada', 'exito'], en_curso: ['En curso', 'activa'], finalizada: ['Finalizada', 'exito'], cancelada: ['Cancelada', 'alerta'] };
   // Estado de la URL -> [estado de la API, nombre en la lista, plural en el total]
   const LISTAS = { pendiente_validacion: ['por validar', 'pagos por validar', 'pago por validar'], aprobado: ['aprobados', 'pagos aprobados', 'pago aprobado'], rechazado: ['rechazados', 'pagos rechazados', 'pago rechazado'] };
@@ -726,7 +727,7 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
       const enlace = this.querySelector('[data-reserva]');
       enlace.textContent = p.reserva.folio;
       const proy = p.reserva.tipo === 'proyecto';
-      enlace.href = `${ases ? '/app/asesorias/detalle' : proy ? '/app/proyectos/detalle' : '/app/reservas/detalle'}?id=${encodeURIComponent(p.reserva.id)}`;
+      enlace.href = `${ases ? '/app/asesorias/detalle' : proy ? '/app/proyectos/detalle' : p.reserva.tipo === 'cotizacion' ? '/app/cotizaciones/detalle' : '/app/reservas/detalle'}?id=${encodeURIComponent(p.reserva.id)}`;
       campo('sesion').textContent = horaAnio(p.reserva.inicio);
       if (ases || proy) {
         const rotulo = ases ? 'Asesoría' : 'Proyecto';
@@ -738,7 +739,7 @@ const sugerencias = ['El monto no coincide', 'Operación no encontrada', 'Captur
         this.querySelector('[data-panel="rechazo"] .gestion-formulario > p').textContent = 'La cuota sigue pendiente y el cliente verá el motivo.';
         this.querySelector('[data-formulario="rechazar"] [name="motivo"]')?.closest('.campo')?.querySelector('.campo-ayuda')?.replaceChildren('El cliente lo verá en su proyecto y en el correo. Di qué corregir.');
       }
-      const [textoEstado, variante] = (ases ? ESTADOS_ASESORIA : ESTADOS_RESERVA)[p.reserva.estado] ?? [p.reserva.estado, 'neutra'];
+      const [textoEstado, variante] = (ases ? ESTADOS_ASESORIA : proy ? ESTADOS_PROYECTO : ESTADOS_RESERVA)[p.reserva.estado] ?? [p.reserva.estado, 'neutra'];
       campo('estado').append(this.sello(variante, textoEstado));
       campo('cuota').textContent = `${cuota} · ${soles(p.cuota.monto)}`;
       const confirma = !proy && p.cuota.hito === 'al_reservar' && p.reserva.estado === 'pre_reservada';
