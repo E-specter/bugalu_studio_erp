@@ -24,7 +24,7 @@ frontend/
     ├── layouts/          # LayoutBase, LayoutPublico, LayoutApp
     ├── componentes/      # .astro estáticos, sin JS; internos/ (Icono, MensajeError) fuera del catálogo; TarjetaOpcion.astro (variante Técnico de RF-07, [tarjeta](../07-diseno/componentes/tarjeta-opcion.md))
     ├── islas/            # .astro que registran <bugalu-*>
-    ├── servicios/        # api.js (cliente HTTP), sesion.js (Supabase Auth), aforo.js (aforo y certificado ITSE de sala, RF-03), prosa.js (limpieza en el navegador de `contenido_html`, RF-17), asesorias.js (API de RF-15), personal.js (API de RF-07: técnicos, funciones y asignaciones) y tecnicos-reserva.js (bloque TÉCNICOS del detalle de una reserva y elección de técnico al reservar, RF-07), tecnicos-publicos.js (API pública de técnicos: disponibles y ficha, RF-07) y foto-perfil.js (panel de foto de perfil de las islas Profesional y Tecnicos)
+    ├── servicios/        # api.js (cliente HTTP), sesion.js (Supabase Auth), aforo.js (aforo y certificado ITSE de sala, RF-03), prosa.js (limpieza en el navegador de `contenido_html`, RF-17), asesorias.js (API de RF-15), personal.js (API de RF-07: técnicos, funciones y asignaciones) y tecnicos-reserva.js (bloque TÉCNICOS del detalle de una reserva y elección de técnico al reservar, RF-07), tecnicos-publicos.js (API pública de técnicos: disponibles y ficha, RF-07) y foto-perfil.js (panel de foto de perfil de las islas Profesional y Tecnicos), cierre.js (cierre del proyecto, conformidad y encuesta de RF-13) y evaluaciones.js (opiniones de RF-13)
     ├── estilos/          # tokens.css, base.css
     └── assets/           # logotipo en SVG
 ```
@@ -73,5 +73,7 @@ frontend/
 | Cotizaciones a medida: lista, ficha, borrador del profesional, edición del Administrador y pago de cuotas (`<bugalu-cotizaciones>`, `islas/Cotizaciones.astro`, páginas `/app/cotizaciones/{index,detalle,nueva,editar,pagar}`) | [RF-02](../03-requerimientos/RF-02.md) |
 | Constancia de asistencia de una asesoría realizada, lista para imprimir o guardar en PDF (`<bugalu-constancia>`, `islas/Constancia.astro`, página `/app/asesorias/constancia?id=`) | [RF-15](../03-requerimientos/RF-15.md) |
 | Reportes del mes del Administrador: cuatro secciones con sus métricas y tablas, mes por URL y descarga CSV (`<bugalu-reportes>`, `islas/Reportes.astro`, página `/app/reportes`; solo para el Administrador, [spec](../07-diseno/pantallas/RF-14-reportes.md)) | [RF-14](../03-requerimientos/RF-14.md) |
+| Cierre del proyecto en la ficha: checklist técnico, conformidad del cliente, encuesta y acciones del Administrador (`<bugalu-cierre vista="cierre">`, `islas/Cierre.astro`, servicio `servicios/cierre.js`, montada por `<bugalu-proyectos vista="detalle">`) | [RF-13](../03-requerimientos/RF-13.md) |
+| Opiniones de los clientes: filtros, promedios y publicación de testimonios del Administrador (`<bugalu-evaluaciones vista="evaluaciones">`, `islas/Evaluaciones.astro`, servicio `servicios/evaluaciones.js`, página `/app/evaluaciones`) | [RF-13](../03-requerimientos/RF-13.md) |
 
 El contador de PAGOS de la navegación no es isla: lo pinta el script de `LayoutApp` que ya carga el perfil ([navegación lateral](../07-diseno/componentes/navegacion-lateral.md#variantes)).

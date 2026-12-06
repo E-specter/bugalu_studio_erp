@@ -52,6 +52,8 @@ npm run test:e2e            # Playwright + axe; construye el sitio y simula la A
 
 **Hallazgo abierto (app, no corregido aquí):** borrar la cuenta de un Administrador que publicó una versión falla con `Una version publicada no se edita ni se borra`: `texto_legal.id_autor` tiene `on delete set null` y su propio trigger `texto_legal_sin_edicion` bloquea ese `UPDATE`. `limpiar.py` lo rodea apagando ese trigger un instante; la supresión real de una cuenta de Administrador necesita una excepción en la migración (`dev-backend`).
 
+**Configuración por RF:** cada recorrido real de RF-02 en adelante tiene su propia config en `frontend/pruebas/real/`, `npx playwright test -c pruebas/real/<config>` desde `frontend/`. Todas levantan la API en el puerto 8010 y no envían correos (`INTERVALO_ENVIO_CORREOS=0`). Solo las que pasan `CLAVE_SERVICIO_SUPABASE` al backend también generan las copias de escucha cada 2 s: `playwright.rf02.config.js` (RF-02), `playwright.rf08.config.js` (RF-08) y `playwright.rf14.config.js` (RF-14) no la pasan; `playwright.rf09.config.js` (RF-09/10), `playwright.rf11.config.js` (RF-11/12) y `playwright.rf13.config.js` (RF-13) sí, tomada de `CLAVE_SERVICIO_SUPABASE_PRUEBAS`. RF-13 usa su propia config, `pruebas/real/playwright.rf13.config.js`, porque pasa `CLAVE_SERVICIO_SUPABASE` al backend.
+
 ## Documentación
 
 ```bash
