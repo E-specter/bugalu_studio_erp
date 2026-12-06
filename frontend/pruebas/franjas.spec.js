@@ -45,7 +45,7 @@ for (const t of tamanos) {
     await expect(page.getByRole('link', { name: 'Semana anterior' })).toHaveAttribute('href', '/app/franjas?semana=2026-W46');
     await expect(page.getByRole('link', { name: 'Semana siguiente' })).toHaveAttribute('href', '/app/franjas?semana=2026-W48');
     await expect(page.getByRole('link', { name: 'Esta semana' })).toHaveAttribute('href', '/app/franjas');
-    await expect(page.getByRole('link', { name: 'Parámetros de reserva' })).toHaveAttribute('href', '/app/franjas/parametros');
+    await expect(page.locator('#contenido').getByRole('link', { name: 'Parámetros', exact: true })).toHaveAttribute('href', '/app/franjas/parametros');
     const filas = page.getByRole('table', { name: 'Franjas publicadas' }).getByRole('row');
     await expect(filas).toHaveCount(3);
     await expect(filas.nth(1)).toContainText('MAR 17 NOV');
@@ -339,7 +339,7 @@ for (const t of tamanos) {
     await simular(page, 'GET', '/parametros', json(200, PARAMETROS));
     const parches = await simular(page, 'PATCH', '/parametros', json(200, { ...PARAMETROS, anticipacion_minima_horas: 3 }));
     await page.goto('/app/franjas/parametros');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/parámetros de reserva/i);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Parámetros'); // RF-11 p.9d
     await expect(page.getByRole('link', { name: 'Volver a franjas' })).toHaveAttribute('href', '/app/franjas');
     await expect(page.getByLabel('Días antes del inicio')).toHaveValue('3');
     await expect(page.getByLabel('Horas desde la solicitud')).toHaveValue('24');

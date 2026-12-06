@@ -470,7 +470,7 @@ test('navegacion (escritorio): PAGOS cuarto (tras PROYECTOS) con contador y text
   await page.setViewportSize({ width: 1440, height: 900 });
   await base(page);
   await page.goto('/app/');
-  expect(await visibles(page)).toEqual(['Inicio', 'Agenda', 'Proyectos', 'Pagos', 'Accesos', 'Usuarios', 'Franjas', 'Asesorías', 'Tarifas', 'Cambios', 'Textos', 'Reclamos', 'Reportes']); // RF-08: PROYECTOS; RF-14: REPORTES
+  expect(await visibles(page)).toEqual(['Inicio', 'Agenda', 'Proyectos', 'Pagos', 'Accesos', 'Usuarios', 'Franjas', 'Parámetros', 'Asesorías', 'Tarifas', 'Cambios', 'Textos', 'Reclamos', 'Reportes']); // RF-08: PROYECTOS; RF-14: REPORTES; RF-11 p.9d: PARÁMETROS
   const enlace = page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: /Pagos/ });
   await expect(enlace).toHaveAttribute('href', '/app/pagos/');
   await expect(enlace).toHaveAccessibleName('Pagos 2 pagos por validar');

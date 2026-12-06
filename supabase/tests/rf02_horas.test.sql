@@ -137,10 +137,12 @@ select is((select horas_habilitadas_en is not null from public.cotizacion where 
 reset role;
 select is((select count(*)::int from public.notificacion where tipo = 'pago_registrado' and datos ->> 'id_cotizacion' = public.t02('k1')::text
            and destinatario = 'rf02ad@t.pe'), 3, 'pago_registrado al Administrador con la cotizacion');
-select is((select string_agg((datos ->> 'orden') || ':' || (datos ->> 'horas_habilitadas'), ',' order by registrada) from (
-           select datos, row_number() over () registrada from public.notificacion
-           where tipo = 'pago_aprobado' and destinatario = 'rf02c1@t.pe' and datos ->> 'id_cotizacion' = public.t02('k1')::text) s),
-  '2:false,1:false,1:true', 'pago_aprobado al cliente; solo el ultimo habilita las horas');
+-- dev-audit (2026-12-06): los tres avisos nacen en la misma transaccion (misma `creada_en`, id uuid): sin columna de orden estable,
+-- `row_number() over ()` seguia el orden fisico del heap y fallaba a ratos. Se compara el conjunto: un solo aviso habilita, el de la cuota 1.
+select is((select string_agg((datos ->> 'orden') || ':' || (datos ->> 'horas_habilitadas'), ',' order by datos ->> 'orden', datos ->> 'horas_habilitadas')
+           from public.notificacion
+           where tipo = 'pago_aprobado' and destinatario = 'rf02c1@t.pe' and datos ->> 'id_cotizacion' = public.t02('k1')::text),
+  '1:false,1:true,2:false', 'pago_aprobado al cliente; solo uno habilita las horas (el de la cuota 1)');
 
 -- Rechazo de un pago de cotizacion.
 set local role authenticated;

@@ -33,7 +33,7 @@ const wav = (nombre, segundos) => {
 test.describe.configure({ mode: 'serial' });
 
 let paginaAdmin, paginaIng, paginaCliente;
-let idProyecto, folio, idCliente, idMaster, nombreMaster, rutaMaster;
+let idProyecto, folio, idCliente, idMaster, nombreMaster, rutaMaster, idProyecto2, parcial;
 
 test.beforeAll(async ({ browser }) => {
   cargarTextos();
@@ -62,6 +62,7 @@ test.afterAll(async () => {
     }
   };
   if (idProyecto) await intentar('Storage entregables:', () => vaciarBucket('entregables', [`entregables/${idProyecto}`, `escucha/${idProyecto}`]));
+  if (idProyecto2) await intentar('Storage entregables (cortesía):', () => vaciarBucket('entregables', [`entregables/${idProyecto2}`, `escucha/${idProyecto2}`]));
   if (idCliente) await intentar('Storage comprobantes:', () => vaciarComprobantes([idCliente]));
   rmSync(carpeta, { recursive: true, force: true });
   await intentar('', () => PY('rf11.py', 'limpiar', ...correos));
@@ -274,4 +275,103 @@ test('8. la revisión del Administrador de un pago de proyecto no enlaza a una r
   await expect(enlace).toHaveText(folio);
   await captura(a, '7-revision-pago-proyecto');
   expect(await enlace.getAttribute('href'), 'el folio del proyecto debe llevar a la ficha del proyecto').toContain('/app/proyectos/detalle');
+});
+
+// --- RF-11 precisión 9 (dev-audit, 2026-12-06) ---------------------------------------------------------------------------------------------------------
+
+test('9. p.9a: un pago de más pasa a crédito del cliente; con ese crédito paga parte de otra cuota del proyecto y el resto con captura', async () => {
+  const a = paginaAdmin;
+  const c = paginaCliente;
+  const cobrar = async () => {
+    const r = await llamar(a, 'POST', `/proyectos/${idProyecto}/rondas-extra`, { tipo: 'master', cantidad: 1, precio_unitario: '40.00' });
+    expect(r.estado, JSON.stringify(r.cuerpo)).toBe(201);
+    return r.cuerpo.cuota;
+  };
+  const q1 = await cobrar();
+  await c.goto(`/app/proyectos/pagar?id=${idProyecto}&cuota=${q1.id}`);
+  await c.getByRole('radio', { name: 'Yape' }).check();
+  const campoMonto = c.getByLabel(/Monto pagado/);
+  await campoMonto.fill((Number(q1.monto) + 20).toFixed(2).replace('.', ','));
+  await campoMonto.blur();
+  await c.getByRole('checkbox', { name: /Enviar a revisión del estudio/ }).check();
+  await c.getByLabel(/Número de operación/).fill(`op-${marca}-4`);
+  await c.getByLabel(/Captura del comprobante/).setInputFiles({ name: 'voucher.png', mimeType: 'image/png', buffer: PNG });
+  await c.getByRole('button', { name: 'Registrar pago' }).click();
+  await c.waitForURL(/\/app\/proyectos\/detalle\?id=/);
+  await a.goto('/app/pagos/');
+  await a.getByRole('link', { name: `Revisar pago de ${folio}` }).first().click();
+  await a.getByRole('radio', { name: 'Pasar a crédito del cliente' }).check();
+  await a.getByRole('button', { name: 'Aprobar pago' }).click();
+  await expect.poll(async () => (await cuotas()).find((q) => q.id === q1.id).estado, { timeout: 15_000 }).toBe('pagada');
+  const creditos = (await llamar(c, 'GET', '/creditos')).cuerpo;
+  expect(creditos.map((k) => [k.tipo, Number(k.saldo), k.origen])).toEqual([['sobrepago', 20, { id_proyecto: idProyecto, folio, tipo: 'proyecto' }]]);
+  await captura(a, '9-exceso-a-credito');
+  // otra cuota: 20 con crédito (P0) y el resto con captura
+  const q2 = await cobrar();
+  await c.goto(`/app/proyectos/pagar?id=${idProyecto}&cuota=${q2.id}`);
+  await c.getByRole('checkbox', { name: /Usar mi crédito \(S\/ 20,00 disponible\)/ }).check();
+  await c.getByLabel(/Monto del crédito/).fill('20,00');
+  await c.getByRole('button', { name: 'Aplicar crédito' }).click();
+  // Lo que ve el cliente tras el crédito parcial se comprueba en el paso 11 (al final, para no cortar la serie).
+  parcial = await c.getByText('Aplicaste S/ 20,00 de crédito').waitFor({ timeout: 5_000 }).then(() => 'se queda y pide el resto', () => `fue a ${new URL(c.url()).pathname}${new URL(c.url()).search.replace(/id=[^&]+/, 'id=…')}`);
+  await captura(c, '9-credito-parcial');
+  await expect.poll(async () => Number((await cuotas()).find((q) => q.id === q2.id).pagado)).toBe(20);
+  expect((await llamar(c, 'GET', '/creditos')).cuerpo.map((k) => [k.estado, Number(k.saldo)])).toEqual([['agotado', 0]]);
+  await pagarCuota(q2.id, `op-${marca}-5`);
+  await aprobarPago(q2.id);
+  const ronda = (await llamar(a, 'GET', `/proyectos/${idProyecto}/rondas-extra`)).cuerpo.find((x) => x.cuota.id === q2.id);
+  expect(ronda.estado).toBe('habilitada');
+});
+
+test('10. p.9b: un encargo de cortesía de máster (0,00, con nota) no crea cuotas y el cliente descarga el máster aprobado', async () => {
+  const a = paginaAdmin;
+  const nuevo = await llamar(a, 'POST', '/proyectos', { nombre: `Cortesía ${marca}`, genero: 'Salsa', id_cliente: idCliente, id_ingeniero: await idDe(ing.correo), temas: [{ nombre: 'Bonus' }] });
+  expect(nuevo.estado, JSON.stringify(nuevo.cuerpo)).toBe(201);
+  idProyecto2 = nuevo.cuerpo.id;
+  await a.goto(`/app/proyectos/detalle?id=${idProyecto2}`);
+  await s1(a).getByRole('button', { name: 'Encargar posproducción' }).click();
+  const form = s1(a).locator('[data-formulario="pos-encargar"]');
+  const bonus = form.getByRole('group', { name: 'Bonus' });
+  await bonus.getByRole('checkbox', { name: 'Mezcla' }).uncheck();
+  await bonus.getByRole('checkbox', { name: 'Cortesía, sin cobro' }).nth(1).check();
+  await form.getByLabel(/Nota/).fill('Máster de regalo por el aniversario');
+  await form.getByRole('button', { name: 'Revisar encargo' }).click();
+  const rev = s1(a).locator('[data-formulario="pos-revisar"]');
+  await expect(rev).toContainText('Cortesía');
+  await expect(rev).toContainText('Sin cobro: no se crean cuotas.');
+  await rev.getByRole('button', { name: 'Encargar posproducción' }).click();
+  await expect(a.locator('[data-avisos] .aviso').first()).toBeVisible();
+  const enc = (await llamar(a, 'GET', `/proyectos/${idProyecto2}/posproduccion`)).cuerpo;
+  expect([enc.total, enc.cuotas, enc.lineas.map((l) => [l.tipo, Number(l.monto)]), enc.nota]).toEqual(['0.00', [], [['master', 0]], 'Máster de regalo por el aniversario']);
+  await captura(a, '10-encargo-cortesia');
+  // el ingeniero sube el máster y el cliente lo aprueba
+  const i = paginaIng;
+  await i.goto(`/app/proyectos/detalle?id=${idProyecto2}`);
+  const ruta = wav('master-cortesia.wav', 2);
+  await e1(i).getByRole('button', { name: 'Subir entregable' }).click();
+  const panel = e1(i).getByRole('region', { name: 'SUBIR ENTREGABLE' });
+  await panel.getByLabel('Tema', { exact: false }).selectOption({ label: 'Bonus' });
+  await panel.getByRole('radio', { name: 'Máster' }).check();
+  await panel.locator('input[type="file"]').setInputFiles(ruta);
+  await panel.locator('[data-envio]').click();
+  await expect(e1(i).locator('.aviso-exito')).toBeVisible({ timeout: 60_000 });
+  const m = (await llamar(i, 'GET', `/proyectos/${idProyecto2}/entregables`)).cuerpo[0].master[0];
+  const c = paginaCliente;
+  await c.goto(`/app/proyectos/version?id=${m.id}`);
+  await c.getByRole('button', { name: 'Aprobar versión' }).first().click();
+  await c.getByRole('button', { name: 'Aprobar versión' }).last().click();
+  await expect(c.getByText(/Aprobaste (el|la) máster/i)).toBeVisible();
+  const d = (await llamar(c, 'GET', `/proyectos/${idProyecto2}/descargas`)).cuerpo;
+  expect([d.saldado, Number(d.pendiente), d.versiones.map((x) => [x.version.id, x.version.descargable])]).toEqual([true, 0, [[m.id, true]]]);
+  expect(JSON.parse(PY('rf11.py', 'avisos', idProyecto2, 'proyecto_saldado'))).toEqual([[cliente.correo, 'proyecto_saldado']]);
+  await c.goto(`/app/proyectos/detalle?id=${idProyecto2}`);
+  const fila = e1(c).locator('#descargas li.ent-descarga').filter({ hasText: m.nombre_archivo });
+  const descarga = c.waitForEvent('download', { timeout: 20_000 });
+  await fila.getByRole('button', { name: `Descargar WAV ${m.nombre_archivo}` }).click();
+  expect(statSync(await (await descarga).path()).size).toBe(statSync(ruta).size);
+  await captura(c, '10-descarga-cortesia');
+});
+
+test('11. p.9a: tras un crédito parcial en una cuota de proyecto el cliente sigue en la página de pago con lo que falta', () => {
+  expect(parcial).toBe('se queda y pide el resto');
 });

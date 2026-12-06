@@ -152,7 +152,7 @@ INTERNAS = [
     "revisar_proyecto_saldado(uuid)", "es_version_descargable(uuid)", "hay_descargable(uuid)", "proyecto_de_cuota(uuid)",
     "cuotas_del_proyecto(uuid, boolean)", "pendiente_del_proyecto(uuid)", "exigir_saldo(uuid)", "cuota_json(uuid, uuid)",
     "encargo_json(uuid)", "ronda_extra_json(uuid)", "habilitar_ronda_extra(uuid, uuid)",
-    "pago_de_proyecto_aprobado(uuid, uuid, uuid, jsonb)", "credito_no_a_proyecto()", "igv_de(numeric)", "masters_aprobados(uuid)",
+    "pago_de_proyecto_aprobado(uuid, uuid, uuid, jsonb)", "igv_de(numeric)", "masters_aprobados(uuid)",
     "exigir_espacio_de_rondas(uuid, text, integer)",
 ]
 

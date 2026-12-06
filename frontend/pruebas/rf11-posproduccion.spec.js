@@ -2,7 +2,8 @@
 // R4 de la revision). Escrito por dev-audit (2026-12-06, fase 2: frontend) desde RF-11.md (precisiones 1 a 7), la spec RF-11-posproduccion y las fichas de
 // componentes, nunca desde el codigo. La API se simula con page.route (ayudas-rf11.js); no se usa la base ni la API real.
 // Desvios aceptados por leader (no se prueban como fallo): CUOTAS en tarjetas a 320/390 px, ENCARGAR con un <fieldset> por tema, la vista previa del IGV
-// calculada en el navegador, sin credito P0 al pagar un proyecto, los precios de P5 se envian solo si hay valor.
+// calculada en el navegador, los precios de P5 se envian solo si hay valor. Desde la precision 9 (2026-12-06) el credito P0 SI se ofrece al pagar un proyecto
+// (rf11-precision9.spec.js).
 import { test, expect } from '@playwright/test';
 import { errorApi, vigilarConsola, sinViolaciones } from './ayudas-acceso.js';
 import {
@@ -882,7 +883,7 @@ test.describe('Pagar una cuota del proyecto', () => {
     return e;
   }
 
-  test('lateral CUOTA A PAGAR: proyecto, nombre, cuota (origen + concepto) e importe; monto precargado; sin crédito P0 ni pedirlo; "Volver al proyecto" a #saldo', async ({ page }) => {
+  test('lateral CUOTA A PAGAR: proyecto, nombre, cuota (origen + concepto) e importe; monto precargado; sin crédito disponible no hay P0 (p.9: sí se piden los créditos); "Volver al proyecto" a #saldo', async ({ page }) => {
     const consola = vigilarConsola(page);
     const e = await montarPago(page);
     await page.goto(URL_PAGAR());
@@ -895,7 +896,7 @@ test.describe('Pagar una cuota del proyecto', () => {
     await expect(page.getByLabel(/Monto pagado/)).toHaveValue('440,00');
     await expect(page.getByRole('link', { name: 'Volver al proyecto' })).toHaveAttribute('href', `/app/proyectos/detalle?id=${PID}#saldo`);
     await expect(page.getByRole('heading', { name: /Crédito/ })).toHaveCount(0);
-    expect(e.creditos).toBe(0);
+    expect(e.creditos).toBe(1); // RF-11 p.9a: el crédito paga cuotas de proyecto
     expect(consola).toEqual([]);
   });
 

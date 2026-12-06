@@ -314,14 +314,14 @@ async def test_pagar_cuota_de_proyecto_propia_ajena_exceso_y_credito(
     assert "ruta_captura" not in r.text
     assert (await cliente.get(f"{RUTA}/pagos/{pago['id']}", headers=con(cliente_b))).status_code == 403  # RF-05: pago ajeno 403
     r = await aprobar(cliente, administrador, pago["id"], exceso="credito")
-    assert r.status_code == 422, r.text  # un exceso de proyecto no pasa a credito
-    r = await aprobar(cliente, administrador, pago["id"], exceso="ninguno")
-    assert r.status_code == 200, r.text
-    assert sql("select count(*) from public.credito where id_cliente = %s", cliente_a.id)[0][0] == 0
-    # aplicar credito a la cuota de proyecto: el propio recibe 409; el ajeno debe recibir 404 (CA-09)
+    assert r.status_code == 200, r.text  # RF-11 p.9a (RF-02 p.26): el exceso de proyecto pasa a credito
+    assert sql("select tipo, saldo, id_proyecto from public.credito where id_cliente = %s", cliente_a.id) == [
+        ("sobrepago", Decimal("10.00"), UUID(proy["id"]))]
+    # aplicar credito a la cuota de proyecto: el propio recibe 200 `Cuota` (p.10); el ajeno, 404 (CA-09)
     q2 = await cuota(cliente, cliente_a, proy, "al_aprobar_version")
     r = await cliente.post(f"{RUTA}/cuotas/{q2['id']}/credito", json={"monto": "1.00"}, headers=con(cliente_a))
-    assert r.status_code == 409, r.text
+    assert r.status_code == 200, r.text
+    assert (r.json()["id"], Decimal(r.json()["pagado"])) == (q2["id"], Decimal("1.00"))
     r = await cliente.post(f"{RUTA}/cuotas/{q2['id']}/credito", json={"monto": "1.00"}, headers=con(cliente_b))
     assert r.status_code == 404, f"CA-09: el credito de otro cliente sobre una cuota ajena responde {r.status_code} {r.text}"
 

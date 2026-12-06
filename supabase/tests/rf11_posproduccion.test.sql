@@ -90,8 +90,8 @@ select ok(not has_function_privilege(r, f, 'execute'), r || ' no ejecuta la inte
        unnest(array['public.igv_de(numeric)', 'public.masters_aprobados(uuid)', 'public.cuotas_del_proyecto(uuid, boolean)',
                     'public.cuota_json(uuid, uuid)', 'public.encargo_json(uuid)', 'public.ronda_extra_json(uuid)',
                     'public.habilitar_ronda_extra(uuid, uuid)', 'public.proyecto_de_cuota(uuid)', 'public.hay_descargable(uuid)',
-                    'public.pago_de_proyecto_aprobado(uuid, uuid, uuid, jsonb)',
-                    'public.credito_no_a_proyecto()']) f;
+                    'public.pago_de_proyecto_aprobado(uuid, uuid, uuid, jsonb)']) f;
+select ok(to_regprocedure('public.credito_no_a_proyecto()') is null, 'precision 9a: ya no existe el bloqueo del credito en cuotas de proyecto');
 select ok(not has_function_privilege('anon', f, 'execute'), 'anon no ejecuta ' || f)
   from unnest(array['public.encargar_posproduccion(uuid, jsonb, text)', 'public.anular_encargo(uuid, text)',
                     'public.cobrar_ronda_extra(uuid, text, integer, numeric)', 'public.anular_ronda_extra(uuid, text)',
@@ -148,8 +148,6 @@ from (values
    'id_tema', 'un tema de otro proyecto'),
   (format($$select public.encargar_posproduccion(%L, '[{"id_tema":"%s","tipo":"multipista","monto":"10.00"}]')$$, public.t11('p1'), public.t11('ta')),
    'tipo', 'tipo fuera de mezcla/master'),
-  (format($$select public.encargar_posproduccion(%L, '[{"id_tema":"%s","tipo":"mezcla","monto":"0.00"}]')$$, public.t11('p1'), public.t11('ta')),
-   'monto', 'CA-01: monto 0'),
   (format($$select public.encargar_posproduccion(%L, '[{"id_tema":"%s","tipo":"mezcla","monto":"100000.00"}]')$$, public.t11('p1'), public.t11('ta')),
    'monto', 'CA-01: monto sobre 99 999,99'),
   (format($$select public.encargar_posproduccion(%L, '[{"id_tema":"%s","tipo":"mezcla","monto":"1.001"}]')$$, public.t11('p1'), public.t11('ta')),
@@ -319,11 +317,15 @@ select is(public.t11_err(format('select public.t11_pagar(%L, 60)', public.t11('q
 select set_config('t11.x1', public.t11_pagar(public.t11('q1'), 60, true)::text, true);
 select is(public.t11_err(format('select public.t11_pagar(%L, 1)', public.t11('q1'))), 'P0001 pago_en_validacion', 'un pago en validacion bloquea otro');
 select public.t11_como('ad');
-select is(public.t11_err(format($$select public.aprobar_pago(%L, null, 'credito')$$, public.t11('x1'))), '22023 exceso_invalido',
-  'un exceso de proyecto no pasa a credito');
+select is(public.t11_err(format($$select public.aprobar_pago(%L, null, 'otro')$$, public.t11('x1'))), '22023 exceso_invalido',
+  'un exceso de proyecto con destino desconocido: exceso_invalido');
 select is(public.t11_err(format($$select public.anular_encargo(%L, 'Cambio de precios')$$, public.t11('e1'))), 'P0001 tiene_pagos {}',
   'CA-04: con un pago en validacion: 409 tiene_pagos');
-select lives_ok(format($$select public.aprobar_pago(%L, null, 'ninguno')$$, public.t11('x1')), 'con el exceso en ninguno se aprueba');
+select lives_ok(format($$select public.aprobar_pago(%L, null, 'credito')$$, public.t11('x1')), 'precision 9a (RF-02 p.26): el exceso de proyecto pasa a credito');
+select is(public.t11_val(format($$select tipo || '|' || monto || '|' || saldo || '|' || coalesce(id_proyecto::text, '-') || '|' || num_nonnulls(id_reserva, id_cotizacion)
+                                  || '|' || (vence = public.fin_de_dia_lima(now(), (select valor::int from public.parametro where clave = 'dias_vigencia_credito')))
+                                  from public.credito where id_pago = %L$$, public.t11('x1'))),
+  'sobrepago|0.99|0.99|' || public.t11('p1') || '|0|true', 'precision 9a: sobrepago de 0,99 con origen el proyecto y vigencia dias_vigencia_credito');
 select is(public.t11_val(format('select estado || pagado from public.cuota where id = %L', public.t11('q1'))), 'pagada59.01', 'la primera cuota queda pagada');
 select is(public.t11_avisos('pago_aprobado', public.t11('p1')), 'rf11c1@t.pe', 'CA-07: pago_aprobado de RF-05 al cliente, con id_proyecto');
 select ok(public.t11_avisos('pago_registrado', public.t11('p1')) like '%rf11ad@t.pe%', 'pago_registrado al administrador, con id_proyecto');
@@ -575,7 +577,8 @@ select ok(public.proyecto_saldado(public.t11('pb')), 'con el credito, el proyect
 select is(public.t11_avisos('proyecto_saldado', public.t11('pb')), 'rf11c1@t.pe',
   'CA-07 (hueco): el saldo queda en cero por credito: aviso');
 -- credito a la cuota de proyecto: no se aplica y no mueve nada
-select is(public.t11_err(format('select public.aplicar_credito(%L, 1)', public.t11('q2'))), 'P0001 no_pagable', 'el credito no se aplica a cuotas de proyecto');
+select is(public.t11_err(format('select public.aplicar_credito(%L, 1)', public.t11('q2'))), 'ok', 'precision 9a: el credito paga en parte una cuota de proyecto');
+select is(public.t11_val(format('select estado || pagado from public.cuota where id = %L', public.t11('q2'))), 'pendiente1.00', 'la cuota suma lo aplicado y sigue pendiente');
 select public.t11_como('c2');
 select is(left(public.t11_err(format('select public.aplicar_credito(%L, 1)', public.t11('q2'))), 5), 'P0002',
   'CA-09: aplicar credito a la cuota de proyecto ajena: 404 (no 409)');
