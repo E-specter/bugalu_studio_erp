@@ -7,7 +7,7 @@ depende_de: [correo-plantilla, correo-evento-calendario]
 
 # Bloques por tipo de aviso
 
-Cómo usa la [plantilla](plantilla.md) cada tipo de aviso de `notificaciones/dominio/redaccion.py`, `redaccion_rf18.py` y `redaccion_rf16.py`. El asunto y el cuerpo **no cambian**: salen de `redactar()` y aquí solo se decide el envoltorio.
+Cómo usa la [plantilla](plantilla.md) cada tipo de aviso de `notificaciones/dominio/redaccion.py`, `redaccion_rf18.py`, `redaccion_rf16.py` y `redaccion_rf09.py`. El asunto y el cuerpo **no cambian**: salen de `redactar()` y aquí solo se decide el envoltorio.
 
 ## Por tipo
 
@@ -62,6 +62,10 @@ Todos usan cabecera, etiqueta y título (el asunto), saludo, cuerpo, botón y pi
 | `cotizacion_caducada` | Cliente y Administrador (texto distinto para cada uno) | Cuenta · Administración | COTIZACIÓN | Párrafos | Ver mi cotización → `{url}/app/cotizaciones/detalle?id={id_cotizacion}` | No |
 | `cotizacion_anulada` | Cliente | Cuenta | COTIZACIÓN | Párrafos | Ver mi cotización → `{url}/app/cotizaciones/detalle?id={id_cotizacion}` | No |
 | `horas_por_vencer` | Cliente | Cuenta | COTIZACIÓN | Párrafos y lista de horas por usar | Ver mis horas → `{url}/app/cotizaciones/detalle?id={id_cotizacion}` | No |
+| `version_lista` | Cliente | Cuenta | ENTREGABLE | Párrafo, tabla y párrafo | Escuchar la versión → `{url}/app/proyectos/version?id={id_version}` | No |
+| `multipistas_entregadas` | Cliente | Cuenta | ENTREGABLE | Párrafo, tabla, párrafo y lista | Ver mi proyecto → `{url}/app/proyectos/detalle?id={id_proyecto}` | No |
+| `cambios_pedidos` | Ingeniero asignado y Administrador (solo Administrador si no hay ingeniero) | Cuenta | REVISIÓN | Párrafo, tabla y párrafo | Ver las observaciones → `{url}/app/proyectos/version?id={id_version}` | No |
+| `version_aprobada` | Ingeniero asignado y Administrador (solo Administrador si no hay ingeniero) | Cuenta | REVISIÓN | Párrafo y tabla | Ver la versión → `{url}/app/proyectos/version?id={id_version}` | No |
 
 - Etapa C (RF-07, [correos del stack](../pantallas/RF-07-correos-equipos.md)): `equipo_sustituido` sale cuando el Administrador sustituye un equipo no disponible. `equipo_descontado` sale cuando el estudio quita un equipo: motivos `dano`, `ajuste`, `reprogramada` (no libre tras una cancelación del estudio) y `cuota_sin_pagar` (no se pagó a tiempo su alquiler); el motivo `pedido` (quitado a pedido del cliente) también existe en el código. `cuota_adicional_equipo` sale creada (con su cuota y plazo) y vencida (con crédito si hubo pago parcial). Ninguno lleva evento. Asuntos según el código: «Cambio de equipo en tu sesión {folio}», «Quitamos un equipo de tu sesión {folio}», «Paga tus equipos extra de la sesión {folio}» y «Venció el pago de tus equipos extra ({folio})».
 - `tecnico_reemplazado` (RF-07 etapa B): sale cuando el Administrador guarda el reemplazo de un técnico que eligió el cliente, y también cuando un técnico elegido deja el personal. Sin evento.

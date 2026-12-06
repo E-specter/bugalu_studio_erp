@@ -1,7 +1,7 @@
 ---
 id: pantalla-rf-10-revision
 titulo: Pantalla — Revisión de una versión (reproductor, observaciones y rondas)
-estado: borrador
+estado: aprobado
 depende_de: [RF-10, RF-09, RF-08, pantalla-rf-09-entregables, pantalla-rf-08-ficha, diseno-brief, patron-audio-y-versiones, patron-estructura-app, patron-estados-sistema, patron-formularios, comp-encabezado-pantalla, comp-panel, comp-reproductor, comp-comentario, comp-campo, comp-casilla, comp-boton, comp-barra-acciones, comp-barra-progreso, comp-etiqueta-tecnica, comp-indicador-estado, comp-aviso]
 ---
 
@@ -124,3 +124,12 @@ Permisos: el personal no ve R3, ni los borradores, ni "Enviar cambios"/"Aprobar 
 
 - **leader:** la ruta pedida (`/app/proyectos/{id}/versiones/{id_version}`) no existe en salida estática; queda `/app/proyectos/version?id=` (decisión 1). La spec de correos de RF-09 debe usarla en `version_lista`.
 - **leader (backend):** `Observacion` no trae la fecha de envío de la ronda; los grupos del personal solo dicen "Ronda {n}".
+
+## Enmiendas de implementación (2026-12-06)
+
+Lo implementado y auditado (ronda 3, APROBADO) cambia estos puntos de la spec:
+
+- Acceso a un instante: «Ir a 1:32».
+- Rondas: «Ronda n · Enviada el …» para el personal y «Ronda n» en las enviadas del cliente.
+- Un 409 al guardar recarga la página y conserva el texto escrito dentro del aviso.
+- Sin JS no aparece `<audio controls>`; lo cubre el `<noscript>`.

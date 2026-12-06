@@ -1,7 +1,7 @@
 ---
 id: pantalla-rf-09-entregables
 titulo: Pantalla — Entregables del proyecto (versiones por tema y subida de WAV)
-estado: borrador
+estado: aprobado
 depende_de: [RF-09, RF-10, pantalla-rf-08-ficha, pantalla-rf-10-revision, diseno-brief, patron-audio-y-versiones, patron-estados-sistema, patron-formularios, comp-panel, comp-tarjeta-version, comp-carga-archivos, comp-barra-progreso, comp-indicador-estado, comp-etiqueta-tecnica, comp-campo, comp-casilla, comp-boton, comp-barra-acciones, comp-aviso]
 ---
 
@@ -126,3 +126,15 @@ Permisos: el cliente no ve "Subir entregable", el nombre original ni `escucha.er
 ## Precisión de leader (2026-12-06)
 
 Varias multipistas a la vez entran en la v1 ([RF-09](../../03-requerimientos/RF-09.md), precisión 4): con tipo «Multipista», el selector admite varios WAV; antes de subir se ve una lista con un campo «Pista» por archivo (precargado con el nombre del archivo sin extensión, editable, 1-60, único en el tema) y se suben uno tras otro con su propia barra de progreso; un fallo detiene la cola en ese archivo con «Reintentar» y «Quitar de la lista». La escucha en `error` muestra «Reintentar escucha» al Administrador y al ingeniero.
+
+## Enmiendas de implementación (2026-12-06)
+
+Lo implementado y auditado (ronda 3, APROBADO) cambia estos puntos de la spec:
+
+- Botón de descarga del original con nombre accesible «Descargar WAV {archivo}».
+- Multipistas: un campo «Pista» por archivo de la cola, con sugerencias de las pistas existentes.
+- El panel de subida lleva `<h3>`.
+- Durante la subida, «Volver a la ficha» pasa a «Cancelar subida».
+- Tras una reserva vencida, la fila ofrece «Volver a subir».
+- Un 413 ofrece «Elegir otro archivo».
+- La descarga del original llega como adjunto firmado.

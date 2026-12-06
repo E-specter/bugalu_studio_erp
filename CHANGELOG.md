@@ -2,6 +2,8 @@
 
 ## 2026-12-06
 
+- **RF-09 y RF-10 Entregables y revisión de audio (implementados; auditoría aprobada en ronda 3):** subida reanudable directa a Storage (TUS firmado, 2 GB por archivo) con validación WAV (RN-09) y versiones automáticas (RN-08); escucha Opus con picos (ffmpeg); observaciones por instante y rondas que se consumen al enviar. Nueva variable secreta `CLAVE_SERVICIO_SUPABASE` y ffmpeg obligatorio en el servidor (`RUTA_FFMPEG`). Contrato y precisiones en `docs/03-requerimientos/RF-09.md` y `RF-10.md`; pantallas en `docs/07-diseno/pantallas/RF-09-entregables.md` y `RF-10-revision.md`.
+
 - **RF-14 etapa A, reportes de gestión (implementado; auditoría aprobada tras 3 rondas):** `/app/reportes` para el Administrador con ocupación de salas, ingresos, cancelaciones y asistencia, y personal y asesorías, por mes y frente al mes anterior (el mes en curso, contra el mismo tramo de días), con totales, porcentajes con un decimal (mitad alejándose de cero) y descarga CSV por reporte. Agregación en SQL (`reporte_*`, `security definer`, solo administrador); con 5000 reservas cada reporte responde en menos de 0,3 s. CSV seguro movido a `compartido`. Migraciones `20270109100000` y `20270109110000`. Límite aceptado: el saldo de créditos de meses pasados se reconstruye y cambia si una aplicación se revierte después del cierre. Backend a221a6a, 3f32284; frontend 22b3b31, 5366090; pruebas d8fd8a1, e79dc68, 428706d.
 
 - **RF-19, operación:** paso a paso para autorizar la cuenta del estudio en `docs/06-operacion/autorizar-calendario-google.md`; la parte B espera a que Google verifique la cuenta.
