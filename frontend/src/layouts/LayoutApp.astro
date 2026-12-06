@@ -102,6 +102,7 @@ const actual = destinos.map((d) => d.href).filter((href) => href === Astro.url.p
   function aplicar(perfil: { rol: string }) {
     rol = perfil.rol;
     document.querySelectorAll<HTMLElement>('[data-solo]').forEach((e) => (e.hidden = !e.dataset.solo!.split(' ').includes(rol ?? '')));
+    document.querySelectorAll<HTMLElement>('[data-solo][data-quitar]').forEach((e) => e.hidden && e.remove()); // islas que no deben quedar en el DOM de otro rol
     marcarActual();
     const portal = rol === 'cliente';
     // El título de sección y el área nacen neutros (vacíos y ocultos): aparecen solo al conocer el rol.

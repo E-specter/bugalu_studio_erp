@@ -6,7 +6,7 @@ import IndicadorEstado from '../componentes/IndicadorEstado.astro';
 ---
 
 <!-- Nace oculto: sin JS no se pinta y el layout lo muestra solo al Administrador. -->
-<bugalu-estado-calendario class="estado-calendario" data-solo="administrador" hidden>
+<bugalu-estado-calendario class="estado-calendario" data-solo="administrador" data-quitar hidden>
   <section id="calendario-google" aria-labelledby="calendario-google-titulo">
     <h2 id="calendario-google-titulo" class="visualmente-oculto" tabindex="-1">Calendario de Google</h2>
     <div data-salida>
@@ -44,21 +44,28 @@ import IndicadorEstado from '../componentes/IndicadorEstado.astro';
       <div class="estado-calendario-accion"><Boton variante="secundario" data-reintentar>Reintentar</Boton></div>
     </Aviso>
   </template>
-  <template data-estado="no-autenticado">
-    <Aviso variante="error" titulo="Tu sesión no es válida. Inicia sesión para continuar." accion={{ etiqueta: 'Ir al acceso interno', href: '/acceso/interno' }} />
-  </template>
 </bugalu-estado-calendario>
 
 <script>
   // @ts-nocheck
-  import { obtenerPerfil } from '../servicios/api.js';
   import { obtenerEstadoCalendario, estadoDe, relativa, absoluta } from '../servicios/calendario-estado.js';
 
   const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
   class BugaluEstadoCalendario extends HTMLElement {
+    // El layout conoce el rol y quita `hidden` solo al Administrador: la isla no pide /perfil, espera a que se muestre.
     connectedCallback() {
-      this.cargar();
+      if (!this.hidden) return this.cargar();
+      this.observador = new MutationObserver(() => {
+        if (this.hidden) return;
+        this.observador.disconnect();
+        this.cargar();
+      });
+      this.observador.observe(this, { attributes: true, attributeFilter: ['hidden'] });
+    }
+
+    disconnectedCallback() {
+      this.observador?.disconnect();
     }
 
     molde(nombre) {
@@ -97,12 +104,10 @@ import IndicadorEstado from '../componentes/IndicadorEstado.astro';
       espera.querySelector('.indicador-dato').remove();
       espera.setAttribute('aria-busy', 'true');
       try {
-        if ((await obtenerPerfil()).rol !== 'administrador') return this.remove();
         this.mostrar(await obtenerEstadoCalendario());
       } catch (error) {
-        if (error.estado === 403) return this.remove(); // solo es del Administrador y la agenda sigue para el personal
-        if (error.estado === 401) this.pintar(this.molde('no-autenticado'));
-        else if (error.estado === 503) this.falla('No pudimos leer el estado del calendario. Inténtalo de nuevo en unos minutos.');
+        if (error.estado === 403 || error.estado === 401) return this.remove(); // 403: solo es del Administrador; 401: la agenda ya muestra su propio aviso
+        if (error.estado === 503) this.falla('No pudimos leer el estado del calendario. Inténtalo de nuevo en unos minutos.');
         else if (error.estado === 0) this.falla('Sin conexión. Revisa tu red y vuelve a intentarlo.');
         else this.falla('Algo salió mal al leer el estado del calendario.');
       }
@@ -146,7 +151,8 @@ import IndicadorEstado from '../componentes/IndicadorEstado.astro';
     display: block;
     margin-block-end: var(--espacio-4);
   }
-  .estado-calendario code {
+  .estado-calendario code,
+  .estado-calendario :global(.aviso-texto) {
     overflow-wrap: anywhere;
   }
   .estado-calendario-pasos {

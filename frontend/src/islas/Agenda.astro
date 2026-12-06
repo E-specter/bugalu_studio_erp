@@ -254,7 +254,7 @@ const principal = { codigo: 'E3', titulo: 'Asesorías' };
         const fila = molde.content.cloneNode(true).firstElementChild;
         fila.querySelector('[data-folio]').textContent = a.folio;
         fila.querySelector('[data-modalidad]').textContent = MODALIDADES[a.modalidad] ?? a.modalidad ?? '';
-        fila.querySelector('[data-meet-camino]').hidden = a.meet_en_camino !== true;
+        fila.querySelector('[data-meet-camino]').hidden = !(a.meet_en_camino === true && a.estado === 'confirmada' && a.modalidad === 'virtual');
         fila.querySelector('[data-fecha]').textContent = diaMesAnio(fechaDe(a.inicio));
         fila.querySelector('[data-horario]').textContent = `${horaDe(a.inicio)}–${horaDe(a.fin)}`;
         fila.querySelector('[data-cliente]').textContent = persona(a.cliente);
