@@ -1,5 +1,6 @@
-"""dev-audit RF-13 ronda 2: `textos_aislados` (tests/conftest.py) repone las aceptaciones aunque una evaluacion con testimonio
-las referencie (`evaluacion.id_aceptacion`). Este modulo NO importa `evaluaciones_antes_que_los_textos` a proposito."""
+"""dev-audit RF-13 ronda 2: `textos_aislados` (tests/conftest.py) repone las aceptaciones
+aunque una evaluacion con testimonio las referencie (`evaluacion.id_aceptacion`).
+Este modulo NO importa `evaluaciones_antes_que_los_textos` a proposito."""
 
 # ruff: noqa: F811
 
@@ -33,6 +34,11 @@ async def test_teardown_con_una_evaluacion_con_testimonio(
     sql: Ejecutar,
     resumen_testimonio: None,
 ) -> None:
-    cuerpo = {**NOTAS, "comentario": "Bien", "autoriza_testimonio": True, "version_politica": politica(sql)}
+    cuerpo = {
+        **NOTAS,
+        "comentario": "Bien",
+        "autoriza_testimonio": True,
+        "version_politica": politica(sql),
+    }
     r = await evaluar(cliente, cliente_a, cerrado, cuerpo)
     assert r.status_code == 201, r.text

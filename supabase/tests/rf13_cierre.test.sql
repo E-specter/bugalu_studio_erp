@@ -397,9 +397,24 @@ update public.texto_legal set resumenes = resumenes || '{"testimonio": "Resumen 
  where tipo = 'politica_privacidad' and version = (select version from public.textos_vigentes() where tipo = 'politica_privacidad');
 alter table public.texto_legal enable trigger texto_legal_sin_edicion;
 set local role authenticated;
+-- precision 7 (a): en activo solo si ya hubo un primer cierre y el plazo sigue vigente. p7 nunca se cerro; p8 se cerro y se reabrio.
+select public.t13_como('ad');
+select set_config('t13.p7', public.t13_proyecto('c1', null)::text, true);
+select set_config('t13.p8', public.t13_proyecto('c1', null)::text, true);
+select public.pedir_cierre(public.t13('p8'));
 select public.t13_como('c1');
-select is(public.t13_err(format('select public.evaluar_proyecto(%L, ''{"general":5,"calidad":5,"atencion":5,"plazos":5,"recomendacion":10}'')', public.t13('p1'))),
-  'P0001 estado_no_valido {}', 'CA-07: en activo: estado_no_valido');
+select public.responder_conformidad(public.t13('p8'), '{"conforme":true}');
+select public.t13_como('ad');
+select public.reabrir_proyecto(public.t13('p8'), 'Falta un tema');
+select public.t13_como('c1');
+select is(public.t13_err(format('select public.evaluar_proyecto(%L, ''{"general":5,"calidad":5,"atencion":5,"plazos":5,"recomendacion":10}'')', public.t13('p7'))),
+  'P0001 estado_no_valido {}', 'CA-07: en activo sin cierre previo: estado_no_valido');
+select is(public.t13_val(format('select count(*) from public.evaluacion where id_proyecto = %L', public.t13('p7'))), '0', 'CA-07: sin cierre previo no se guarda');
+select is(public.t13_val(format('select estado from public.proyecto_musical where id = %L', public.t13('p8'))), 'activo', 'precision 7a: p8 reabierto, en activo');
+select is(public.t13_err(format('select public.evaluar_proyecto(%L, ''{"general":4,"calidad":4,"atencion":4,"plazos":4,"recomendacion":8}'')', public.t13('p8'))),
+  'ok', 'precision 7a: reabierto dentro del plazo: la encuesta se acepta en activo');
+select is(public.t13_err(format('select public.evaluar_proyecto(%L, ''{"general":4,"calidad":4,"atencion":4,"plazos":4,"recomendacion":8}'')', public.t13('p8'))),
+  'P0001 ya_evaluado {}', 'precision 7a: en activo tambien una sola vez');
 select is(public.t13_err(format('select public.evaluar_proyecto(%L, %L)', public.t13('p2'), j)), r, d)
   from (values
     ('{"general":0,"calidad":5,"atencion":5,"plazos":5,"recomendacion":10}', 'P0001 datos_invalidos {"campo": "general"}', 'CA-07: general 0 no'),
@@ -473,6 +488,11 @@ select public.t13_como('c1');
 select is(public.t13_err(format('select public.evaluar_proyecto(%L, ''{"general":4,"calidad":4,"atencion":4,"plazos":4,"recomendacion":8}'')', public.t13('p6'))),
   'P0001 fuera_de_plazo {}', 'CA-06/CA-07: el plazo cuenta desde el PRIMER cierre, aunque se reabra');
 select is(public.leer_cierre(public.t13('p6')) -> 'conformidad', 'null'::jsonb, 'CA-06: tras reabrir y volver a pedir, conformidad nueva (null)');
+select public.t13_como('ad');
+select public.retirar_cierre(public.t13('p6'));
+select public.t13_como('c1');
+select is(public.t13_err(format('select public.evaluar_proyecto(%L, ''{"general":4,"calidad":4,"atencion":4,"plazos":4,"recomendacion":8}'')', public.t13('p6'))),
+  'P0001 fuera_de_plazo {}', 'precision 7a: en activo con el plazo vencido: fuera_de_plazo');
 
 -- 7. Lectura, testimonio y RLS de la encuesta (CA-08, CA-09)
 select public.t13_como('c1');
