@@ -22,7 +22,14 @@ Tipo = Literal[
 ]
 TipoCambio = Literal["mayor", "menor", "parche"]
 Contexto = Literal[
-    "registro", "reserva", "asesoria", "pago", "menor", "promociones", "usos_promocionales"
+    "registro",
+    "reserva",
+    "asesoria",
+    "pago",
+    "menor",
+    "promociones",
+    "usos_promocionales",
+    "testimonio",
 ]
 
 

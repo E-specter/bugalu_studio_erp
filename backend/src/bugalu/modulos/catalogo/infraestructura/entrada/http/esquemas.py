@@ -511,6 +511,7 @@ TarifaGestion = Annotated[
 ]
 TopeHoras = Annotated[StrictInt, Field(ge=1, le=200)]
 PrecioEntero = Annotated[StrictInt, Field(ge=1, le=99999)]  # soles enteros (RF-11 CA-03)
+DiasCierre = Annotated[StrictInt, Field(ge=1, le=30)]  # RF-13 CA-05
 
 
 class Parametros(BaseModel):
@@ -534,6 +535,8 @@ class Parametros(BaseModel):
     precio_sugerido_mezcla: int
     precio_sugerido_master: int
     precio_ronda_extra: int
+    # RF-13 CA-05 (no sensible): dias para responder antes del cierre sin respuesta.
+    dias_conformidad_cierre: int
 
 
 class ParametrosDanos(BaseModel):
@@ -562,6 +565,7 @@ class CambiosParametros(BaseModel):
     precio_sugerido_mezcla: PrecioEntero | None = None
     precio_sugerido_master: PrecioEntero | None = None
     precio_ronda_extra: PrecioEntero | None = None
+    dias_conformidad_cierre: DiasCierre | None = None
 
     @field_validator("*", mode="before")
     @classmethod

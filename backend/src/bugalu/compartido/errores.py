@@ -659,3 +659,27 @@ class NoDescargable(Conflicto):
 class EnlaceVencido(ErrorDeNegocio):
     codigo = "enlace_vencido"
     estado_http = 410
+
+
+class ChecklistIncompleto(DatosInvalidos):
+    codigo = "checklist_incompleto"  # RF-13: las cuatro comprobaciones deben estar marcadas
+
+
+class VersionNoValida(Conflicto):
+    codigo = "version_no_valida"  # RF-13: no es el ultimo maestro aprobado del tema
+
+
+class CierreNoListo(Conflicto):
+    codigo = "cierre_no_listo"  # RF-13: `detalles {faltantes}`
+
+
+class YaEvaluado(Conflicto):
+    codigo = "ya_evaluado"
+
+
+class FueraDePlazo(Conflicto):
+    codigo = "fuera_de_plazo"
+
+
+class SinAutorizacion(Conflicto):
+    codigo = "sin_autorizacion"  # RF-13: el testimonio no tiene autorizacion vigente

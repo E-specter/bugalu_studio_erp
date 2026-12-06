@@ -30,8 +30,8 @@ class ActualizarProyecto:
     async def _exigir_rondas(self, proyecto: Proyecto, rondas: Mapping[str, str]) -> None:
         if proyecto.rol != "administrador":
             raise SinPermiso("Solo un administrador cambia las rondas.")
-        if proyecto.estado == "rechazado":
-            raise EstadoNoValido("Un proyecto rechazado es de solo lectura.")
+        if proyecto.estado in ("rechazado", "en_cierre", "cerrado"):
+            raise EstadoNoValido("El proyecto no admite cambiar las rondas en este estado.")
         sensibles.validar_rondas(
             rondas,
             {

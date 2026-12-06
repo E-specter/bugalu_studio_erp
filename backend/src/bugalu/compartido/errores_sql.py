@@ -11,6 +11,8 @@ from psycopg import Error
 from bugalu.compartido.errores import (
     ArchivoMuyGrande,
     AsesoriaNoValida,
+    ChecklistIncompleto,
+    CierreNoListo,
     ConCotizacion,
     ConfirmacionNoValida,
     CotizacionVencida,
@@ -25,6 +27,7 @@ from bugalu.compartido.errores import (
     FechaFueraDeEntrega,
     FechaInvalida,
     FormatoNoAdmitido,
+    FueraDePlazo,
     IngenieroNoValido,
     LineaNoValida,
     NoDescargable,
@@ -37,13 +40,17 @@ from bugalu.compartido.errores import (
     RondasInsuficientes,
     SaldoPendiente,
     ServicioNoReservable,
+    SinAutorizacion,
     SinObservaciones,
     SinPermiso,
     SubidaConfirmada,
     TemaConAvance,
+    TextoDesactualizado,
     TienePagos,
     TopeDeRondas,
+    VersionNoValida,
     YaEncargado,
+    YaEvaluado,
 )
 
 _DE_DOMINIO: dict[str, tuple[type[ErrorDeNegocio], str]] = {
@@ -81,6 +88,13 @@ _DE_DOMINIO: dict[str, tuple[type[ErrorDeNegocio], str]] = {
     "saldo_pendiente": (SaldoPendiente, "La descarga se habilita al completar el pago."),
     "no_descargable": (NoDescargable, "Esa versión no se puede descargar."),
     "enlace_vencido": (EnlaceVencido, "El enlace venció: genera otro."),
+    "checklist_incompleto": (ChecklistIncompleto, "Marca las cuatro comprobaciones."),
+    "version_no_valida": (VersionNoValida, "Solo el último máster aprobado lleva checklist."),
+    "cierre_no_listo": (CierreNoListo, "Al proyecto aún le falta algo para cerrarse."),
+    "ya_evaluado": (YaEvaluado, "El proyecto ya tiene su evaluación."),
+    "fuera_de_plazo": (FueraDePlazo, "Pasaron los 30 días para evaluar el servicio."),
+    "sin_autorizacion": (SinAutorizacion, "El cliente no autoriza publicar este testimonio."),
+    "texto_desactualizado": (TextoDesactualizado, "La política de privacidad cambió."),
 }
 
 

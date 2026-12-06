@@ -10,7 +10,7 @@ from bugalu.compartido.zona import LIMA
 from bugalu.modulos.catalogo.infraestructura.entrada.http.esquemas import RondasProyecto
 from bugalu.modulos.proyectos.dominio import modelos
 
-Estado = Literal["propuesto", "activo", "rechazado"]
+Estado = Literal["propuesto", "activo", "rechazado", "en_cierre", "cerrado"]
 EstadoAvance = Literal["pendiente", "en_curso", "hecha"]
 
 
@@ -33,6 +33,12 @@ class Avance(BaseModel):
     total: int
 
 
+class CierreDelProyecto(BaseModel):
+    tipo: Literal["conformidad", "sin_respuesta"] | None
+    cerrado_en: datetime | None
+    vence_en: datetime | None
+
+
 class ProyectoResumen(BaseModel):
     id: UUID
     folio: str
@@ -43,6 +49,7 @@ class ProyectoResumen(BaseModel):
     ingeniero: Ingeniero | None
     fecha_entrega: date | None
     avance: Avance
+    cierre: CierreDelProyecto | None
 
     @classmethod
     def desde_dominio(cls, p: modelos.ProyectoResumen) -> ProyectoResumen:
@@ -131,6 +138,15 @@ def _resumen(p: modelos.ProyectoResumen) -> dict[str, object]:
         "ingeniero": {"id": p.ingeniero.id, "nombre": p.ingeniero.nombre} if p.ingeniero else None,
         "fecha_entrega": p.fecha_entrega,
         "avance": {"hechas": p.hechas, "total": p.total},
+        "cierre": (
+            {
+                "tipo": p.cierre.tipo,
+                "cerrado_en": p.cierre.cerrado_en and p.cierre.cerrado_en.astimezone(LIMA),
+                "vence_en": p.cierre.vence_en and p.cierre.vence_en.astimezone(LIMA),
+            }
+            if p.cierre
+            else None
+        ),
     }
 
 

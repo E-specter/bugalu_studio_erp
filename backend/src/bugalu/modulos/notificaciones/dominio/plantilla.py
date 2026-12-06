@@ -158,6 +158,22 @@ AVISOS.update(
         ),
     }
 )
+# RF-13: cierre del servicio. `proyecto_cerrado` cambia de boton y pie segun el destinatario.
+AVISOS.update(
+    {
+        "proyecto_en_cierre": _aviso("CIERRE", "Dar mi conformidad", _FICHA_PROYECTO + "#cierre"),
+        "recordatorio_conformidad": _aviso(
+            "CIERRE", "Dar mi conformidad", _FICHA_PROYECTO + "#cierre"
+        ),
+        "proyecto_cerrado": _aviso("CIERRE", "Ver mi proyecto", _FICHA_PROYECTO + "#cierre"),
+        "observacion_cierre": _aviso(
+            "CIERRE", "Ver la observación", _FICHA_PROYECTO + "#cierre", True
+        ),
+        "evaluacion_baja": _aviso(
+            "EVALUACIÓN", "Ver la evaluación", _FICHA_PROYECTO + "#evaluacion", True
+        ),
+    }
+)
 _SIN_CUENTA_SI_FALTA = frozenset({"reclamacion_registrada", "reclamacion_respondida"})
 
 
@@ -167,6 +183,11 @@ def _aviso_de(tipo: str, datos: dict[str, Any]) -> Aviso:
         return _SIN_CUENTA
     if tipo == "calendario_desconectado":
         return _CALENDARIO
+    if tipo == "proyecto_cerrado":
+        if datos.get("para") == "administrador":
+            return _aviso("CIERRE", "Ver el proyecto", _FICHA_PROYECTO + "#cierre", True)
+        if datos.get("evaluar_hasta"):
+            return _aviso("CIERRE", "Evaluar el servicio", _FICHA_PROYECTO + "#evaluacion")
     if tipo == "proyecto_asignado" and datos.get("quitado"):
         return _PROYECTOS_DEL_INGENIERO
     if tipo in ("pago_aprobado", "pago_rechazado") and datos.get("id_proyecto"):

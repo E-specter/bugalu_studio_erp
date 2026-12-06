@@ -37,11 +37,12 @@ SECCIONES = {
     "Registro de un pago": "pago",
     "Promociones": "promociones",
     "Usos promocionales": "usos_promocionales",
+    "Testimonios": "testimonio",
 }
 # tipo -> contextos cuyo resumen acompaña a ese texto
 CONTEXTOS = {
     "terminos_uso": ["registro"],
-    "politica_privacidad": ["registro", "pago", "promociones"],
+    "politica_privacidad": ["registro", "pago", "promociones", "testimonio"],
     "condiciones_contratacion": ["reserva", "asesoria", "usos_promocionales"],
     "declaracion_agrupacion": [],  # su resumen es la casilla de agrupacion, aparte
 }

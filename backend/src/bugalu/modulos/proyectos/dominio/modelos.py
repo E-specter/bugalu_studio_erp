@@ -1,12 +1,12 @@
 """Proyecto musical (RF-08): fases, temas, avance por tema y fase, y rondas de correccion."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
-ESTADOS = ("propuesto", "activo", "rechazado")
+ESTADOS = ("propuesto", "activo", "rechazado", "en_cierre", "cerrado")
 
 
 @dataclass(frozen=True)
@@ -55,6 +55,15 @@ class ReservaDeProyecto:
 
 
 @dataclass(frozen=True)
+class CierreVigente:
+    """Cierre del proyecto en `en_cierre` y `cerrado` (RF-13): tipo y fecha solo si ya cerro."""
+
+    tipo: str | None
+    cerrado_en: datetime | None
+    vence_en: datetime | None
+
+
+@dataclass(frozen=True)
 class ProyectoResumen:
     id: UUID
     folio: str
@@ -66,6 +75,7 @@ class ProyectoResumen:
     fecha_entrega: date | None
     hechas: int  # pares tema-fase hechos
     total: int  # temas x fases
+    cierre: CierreVigente | None = field(default=None, kw_only=True)
 
 
 @dataclass(frozen=True)

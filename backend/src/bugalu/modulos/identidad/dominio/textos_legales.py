@@ -23,6 +23,7 @@ CONTEXTOS = (
     "menor",
     "promociones",
     "usos_promocionales",
+    "testimonio",
 )
 # La politica no se "acepta": queda registrada la version mostrada (CA-04).
 TIPOS_DEL_REGISTRO = frozenset({"terminos_uso", "politica_privacidad", "declaracion_agrupacion"})

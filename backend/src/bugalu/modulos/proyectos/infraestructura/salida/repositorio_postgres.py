@@ -1,5 +1,5 @@
 from collections.abc import Mapping, Sequence
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -9,6 +9,7 @@ from psycopg.types.json import Jsonb
 from bugalu.compartido.errores_sql import traducir_error_sql
 from bugalu.modulos.proyectos.dominio.modelos import (
     AvanceTema,
+    CierreVigente,
     Fase,
     Persona,
     Proyecto,
@@ -19,9 +20,14 @@ from bugalu.modulos.proyectos.dominio.modelos import (
     ve_notas,
 )
 
+_VENCE = (
+    "(select e.vence_en from public.cierre_evento e "
+    "where e.id_proyecto = p.id and e.evento = 'pedido' order by e.orden desc limit 1)"
+)
 _RESUMEN = (
     "select p.id, p.folio, p.estado, p.nombre, p.genero, p.fecha_entrega, a.hechas, a.total, "
-    "p.id_cliente, p.id_ingeniero from public.proyecto_musical p "
+    "p.id_cliente, p.id_ingeniero, p.cierre_tipo, p.cerrado_en, "
+    f"{_VENCE} from public.proyecto_musical p "
     "join public.proyecto_avance a on a.id_proyecto = p.id "
 )
 _FICHA = (
@@ -29,10 +35,20 @@ _FICHA = (
     "p.id_cliente, p.id_ingeniero, p.nota, p.motivo_rechazo, p.rondas_mezcla, "
     "p.rondas_mezcla_consumidas, p.rondas_master, p.rondas_master_consumidas, p.creado_en, "
     "case when public.es_administrador() then 'administrador' "
-    "when p.id_ingeniero = (select auth.uid()) then 'ingeniero' else 'cliente' end "
+    "when p.id_ingeniero = (select auth.uid()) then 'ingeniero' else 'cliente' end, "
+    f"p.cierre_tipo, p.cerrado_en, {_VENCE} "
     "from public.proyecto_musical p join public.proyecto_avance a on a.id_proyecto = p.id "
     "where p.id = %s"
 )
+
+
+def _cierre(
+    estado: str, tipo: str | None, cerrado_en: datetime | None, vence_en: datetime | None
+) -> CierreVigente | None:
+    """RF-13 precision 5: solo en `en_cierre` y `cerrado`; en los demas estados, nulo."""
+    if estado not in ("en_cierre", "cerrado"):
+        return None
+    return CierreVigente(tipo, cerrado_en, vence_en)
 
 
 def _jsonb(filas: Sequence[Mapping[str, Any]] | None) -> Jsonb | None:
@@ -101,6 +117,7 @@ class RepositorioProyectosPostgres:
                 total=f[7],
                 cliente=personas[f[0]][0],
                 ingeniero=personas[f[0]][1],
+                cierre=_cierre(f[2], f[10], f[11], f[12]),
             )  # fmt: skip
             for f in filas
             if f[0] in personas
@@ -152,6 +169,7 @@ class RepositorioProyectosPostgres:
             nota=f[10], motivo_rechazo=f[11], mezcla=Ronda(f[12], f[13]),
             master=Ronda(f[14], f[15]), fases=tuple(fases), temas=tuple(temas),
             reservas=tuple(reservas), creado_en=f[16], rol=rol, notas=notas,
+            cierre=_cierre(f[2], f[18], f[19], f[20]),
         )  # fmt: skip
 
     async def proponer(
