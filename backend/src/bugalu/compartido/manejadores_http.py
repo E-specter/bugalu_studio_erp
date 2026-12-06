@@ -92,6 +92,11 @@ def registrar_manejadores(app: FastAPI) -> None:
         # Defensa en profundidad: lo que la validacion de entrada no atajo, sin detalles de la base.
         return respuesta_de_error(422, "datos_invalidos", "Datos invalidos.")
 
+    @app.exception_handler(UnicodeEncodeError)
+    async def _sustituto_suelto(_: Request, __: UnicodeEncodeError) -> JSONResponse:
+        # Sustituto UTF-16 suelto: JSON valido, pero UTF-8 no lo codifica (psycopg lo lanza).
+        return respuesta_de_error(422, "datos_invalidos", "Datos invalidos.")
+
     @app.exception_handler(IntegrityError)
     async def _integridad(_: Request, error: IntegrityError) -> JSONResponse:
         # Restriccion no prevista (FK, unique, exclusion): conflicto, nunca 500. Se registra
