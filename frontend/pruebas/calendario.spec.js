@@ -480,12 +480,12 @@ test.describe('navegacion por rol', () => {
     await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Sesiones' })).toHaveAttribute('href', '/app/agenda/mias');
   });
 
-  test('administrador (escritorio): Agenda, Proyectos, Pagos, Accesos, Usuarios, Franjas, Asesorías, Tarifas, Cambios, Textos y Reclamos', async ({ page }) => {
+  test('administrador (escritorio): Agenda, Proyectos, Pagos, Accesos, Usuarios, Franjas, Asesorías, Tarifas, Cambios, Textos, Reclamos y Reportes', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await montar(page, { rol: 'administrador' });
     await page.goto('/app/');
-    await expect(page.locator('.lateral-destino:visible')).toHaveCount(12);
-    expect(await visibles(page)).toEqual(['Inicio', 'Agenda', 'Proyectos', 'Pagos', 'Accesos', 'Usuarios', 'Franjas', 'Asesorías', 'Tarifas', 'Cambios', 'Textos', 'Reclamos']); // RF-08: PROYECTOS
+    await expect(page.locator('.lateral-destino:visible')).toHaveCount(13);
+    expect(await visibles(page)).toEqual(['Inicio', 'Agenda', 'Proyectos', 'Pagos', 'Accesos', 'Usuarios', 'Franjas', 'Asesorías', 'Tarifas', 'Cambios', 'Textos', 'Reclamos', 'Reportes']); // RF-08: PROYECTOS; RF-14: REPORTES
     const nav = page.getByRole('navigation', { name: 'Principal' });
     await expect(nav.getByRole('link', { name: 'Franjas' })).toHaveAttribute('href', '/app/franjas/');
     await expect(nav.getByRole('link', { name: 'Tarifas' })).toHaveAttribute('href', '/app/tarifas/');
@@ -510,7 +510,7 @@ test.describe('navegacion por rol', () => {
     await montar(page, { rol: 'administrador', retraso: 800 });
     await page.goto('/app/');
     expect(await visibles(page)).toEqual(['Inicio']);
-    await expect(page.locator('.lateral-destino:visible')).toHaveCount(12); // RF-08: PROYECTOS
+    await expect(page.locator('.lateral-destino:visible')).toHaveCount(13); // RF-08: PROYECTOS; RF-14: REPORTES
   });
 });
 
