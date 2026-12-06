@@ -30,12 +30,12 @@ const listo = (page) => expect(page.locator('[data-reporte] [aria-busy="true"]')
 
 // ==================== Acceso ====================
 test.describe('acceso y navegacion (CA-01, CA-09)', () => {
-  test('el Administrador ve REPORTES en el lateral (escritorio) como destino 13', async ({ page }) => {
+  test('el Administrador ve REPORTES y OPINIONES en el lateral (escritorio), destinos 14 y 15', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await comoRol(page);
     await page.goto('/app/');
-    await expect(page.locator('.lateral-destino:visible')).toHaveCount(13);
-    expect(await visibles(page)).toEqual(['Inicio', 'Agenda', 'Proyectos', 'Pagos', 'Accesos', 'Usuarios', 'Franjas', 'Asesorías', 'Tarifas', 'Cambios', 'Textos', 'Reclamos', 'Reportes']);
+    await expect(page.locator('.lateral-destino:visible')).toHaveCount(15);
+    expect(await visibles(page)).toEqual(['Inicio', 'Agenda', 'Proyectos', 'Pagos', 'Accesos', 'Usuarios', 'Franjas', 'Parámetros', 'Asesorías', 'Tarifas', 'Cambios', 'Textos', 'Reclamos', 'Reportes', 'Opiniones']); // RF-13: OPINIONES tras REPORTES
     await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Reportes' })).toHaveAttribute('href', '/app/reportes/');
   });
 
@@ -48,7 +48,7 @@ test.describe('acceso y navegacion (CA-01, CA-09)', () => {
     await page.getByText('Menú', { exact: true }).click();
     const menu = page.locator('.cabecera-menu-panel');
     await expect(menu.getByRole('link', { name: 'Reportes' })).toHaveAttribute('href', '/app/reportes/');
-    await expect(menu.getByRole('link')).toHaveText(['Mi perfil', 'Usuarios', 'Franjas', 'Asesorías', 'Tarifas', 'Cambios', 'Textos', 'Reclamos', 'Reportes']); // spec: de 7 a 8 destinos (y Mi perfil)
+    await expect(menu.getByRole('link')).toHaveText(['Mi perfil', 'Usuarios', 'Franjas', 'Parámetros', 'Asesorías', 'Tarifas', 'Cambios', 'Textos', 'Reclamos', 'Reportes', 'Opiniones']); // Usuarios y Parámetros entran al menú móvil; RF-13 suma OPINIONES
   });
 
   for (const rol of ['cliente', 'personal', 'profesional']) {
