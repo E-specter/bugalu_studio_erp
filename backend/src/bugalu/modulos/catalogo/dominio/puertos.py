@@ -122,6 +122,10 @@ class RepositorioCatalogo(Protocol):
         """{rondas_mezcla, rondas_master}: las que ya consumio RF-10."""
         ...
 
+    async def rondas_extra_por_pagar_proyecto(self, id_proyecto: UUID) -> dict[str, int]:
+        """{rondas_mezcla|rondas_master: cantidad} de las rondas extra por pagar (RF-11)."""
+        ...
+
     async def contar_asesorias_vigentes(self, id_profesional: UUID) -> int:
         """Asesorias `pre_reservada` o `confirmada` del profesional que aun no empiezan."""
         ...

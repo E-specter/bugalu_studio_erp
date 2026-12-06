@@ -77,6 +77,10 @@ class PrevisualizarCambio:
                 {c: d for c, (_, d) in diferencias.items()},
                 await self._catalogo.rondas_consumidas_proyecto(id_recurso),
             )
+            sensibles.validar_espacio_de_extras(
+                {c: d for c, (_, d) in diferencias.items()},
+                await self._catalogo.rondas_extra_por_pagar_proyecto(id_recurso),
+            )
         if recurso == "recargos" and nuevo.desde_noche == nuevo.hasta_noche:
             raise DatosInvalidos(
                 "La noche no puede empezar y terminar a la misma hora.", {"campo": "noche"}

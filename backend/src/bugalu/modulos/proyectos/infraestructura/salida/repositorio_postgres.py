@@ -187,6 +187,14 @@ class RepositorioProyectosPostgres:
         id_proyecto: UUID = filas[0][0]
         return id_proyecto
 
+    async def rondas_extra_por_pagar(self, id_proyecto: UUID) -> dict[str, int]:
+        filas = await self._filas(
+            "select 'rondas_' || tipo, cantidad from public.ronda_extra "
+            "where id_proyecto = %s and estado = 'por_pagar'",
+            (id_proyecto,),
+        )
+        return {campo: cantidad for campo, cantidad in filas}
+
     async def actualizar(self, id_proyecto: UUID, cambios: Mapping[str, Any]) -> None:
         await self._filas(
             "select public.actualizar_proyecto(%s::uuid, %s::jsonb)", (id_proyecto, Jsonb(cambios))

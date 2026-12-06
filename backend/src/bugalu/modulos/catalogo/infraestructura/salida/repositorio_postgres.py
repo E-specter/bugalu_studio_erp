@@ -282,6 +282,14 @@ class RepositorioCatalogoPostgres:
         )[0]
         return {"rondas_mezcla": mezcla, "rondas_master": master}
 
+    async def rondas_extra_por_pagar_proyecto(self, id_proyecto: UUID) -> dict[str, int]:
+        filas = await self._filas(
+            "select 'rondas_' || tipo, cantidad from public.ronda_extra "
+            "where id_proyecto = %s and estado = 'por_pagar'",
+            (id_proyecto,),
+        )
+        return {campo: cantidad for campo, cantidad in filas}
+
     async def contar_operaciones_vigentes(self) -> int:
         filas = await self._filas(
             "select count(*) from public.reserva "

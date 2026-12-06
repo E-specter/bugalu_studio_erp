@@ -15,6 +15,7 @@ from uuid import UUID
 from bugalu.compartido.errores import (
     ConfirmacionRequerida,
     PlazosIncoherentes,
+    RondaExtraPendiente,
     RondasInsuficientes,
 )
 from bugalu.modulos.catalogo.dominio.precio import (
@@ -197,6 +198,15 @@ def validar_rondas(propuesto: Mapping[str, str], consumidas: Mapping[str, int]) 
         if int(nuevo) < consumidas[campo]:
             raise RondasInsuficientes(
                 "Las rondas no pueden bajar de las ya consumidas.", {"campo": campo}
+            )
+
+
+def validar_espacio_de_extras(propuesto: Mapping[str, str], por_pagar: Mapping[str, int]) -> None:
+    """Una ronda extra por pagar conserva su espacio bajo el tope de 10 (RF-11, precision 8c)."""
+    for campo, nuevo in propuesto.items():
+        if int(nuevo) + por_pagar.get(campo, 0) > 10:
+            raise RondaExtraPendiente(
+                "Hay una ronda extra por pagar que no cabria con ese valor.", {"campo": campo}
             )
 
 

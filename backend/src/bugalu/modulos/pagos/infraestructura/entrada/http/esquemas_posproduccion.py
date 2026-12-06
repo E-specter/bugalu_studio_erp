@@ -68,7 +68,7 @@ class Cuota(BaseModel):
     concepto: str
     monto: Decimal
     pagado: Decimal
-    estado: Literal["pendiente", "pagada", "anulada"]
+    estado: Literal["pendiente", "en_validacion", "pagada", "anulada"]
     exigible: bool
     pagable: bool
     pagos: list[PagoDeCuota]

@@ -22,13 +22,12 @@ class ActualizarProyecto:
         """Datos del proyecto; las rondas son un cambio sensible de RF-20 (428 si cambian)."""
         proyecto = await ficha_de(self._repo, id_proyecto)
         if rondas:
-            self._exigir_rondas(proyecto, rondas)
+            await self._exigir_rondas(proyecto, rondas)
         if cambios or not rondas:  # la base valida rol y estado, y avisa al cambiar de ingeniero
             await self._repo.actualizar(id_proyecto, cambios)
         return await ficha_de(self._repo, id_proyecto)
 
-    @staticmethod
-    def _exigir_rondas(proyecto: Proyecto, rondas: Mapping[str, str]) -> None:
+    async def _exigir_rondas(self, proyecto: Proyecto, rondas: Mapping[str, str]) -> None:
         if proyecto.rol != "administrador":
             raise SinPermiso("Solo un administrador cambia las rondas.")
         if proyecto.estado == "rechazado":
@@ -39,6 +38,9 @@ class ActualizarProyecto:
                 "rondas_mezcla": proyecto.mezcla.consumidas,
                 "rondas_master": proyecto.master.consumidas,
             },
+        )
+        sensibles.validar_espacio_de_extras(
+            rondas, await self._repo.rondas_extra_por_pagar(proyecto.id)
         )
         sensibles.exigir_confirmacion(
             "proyecto",
