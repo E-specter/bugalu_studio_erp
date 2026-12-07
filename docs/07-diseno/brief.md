@@ -24,7 +24,7 @@ Fuente de verdad visual del proyecto. Se extrajo una vez de Figma ([origen](figm
 |---|---|---|
 | Brutalismo técnico | Estructura explícita: cada bloque tiene borde, título con código y regla. Sin ambigüedad visual | [forma y elevación](fundamentos/forma-elevacion.md), [panel](componentes/panel.md) |
 | Rigor sonoro | Medición en lugar de ornamento: vúmetros, ondas, versiones numeradas, tiempos exactos | [barra de progreso](componentes/barra-progreso.md), [reproductor](componentes/reproductor.md), [tipografía técnica](fundamentos/tipografia.md) |
-| Contraste puro | Lavanda + navy como tensión base; el naranja reactivo solo donde hay que actuar | [color](fundamentos/color.md) |
+| Contraste puro | Lavanda + navy como tensión base; la menta como acento puntual donde hay que actuar; el melocotón «Señal» solo para el error | [color](fundamentos/color.md) |
 
 **Atributos de marca** (ficha `14:2` y pilares de la landing): *creativa, versátil, humana, profesional, sofisticada*. El sistema los traduce así:
 
@@ -42,10 +42,10 @@ Verificado en Figma el 2026-11-15 ([registro](figma.md#verificación-cerrada-tar
 
 | Viene de Figma | Decidido en el brief (y por qué) |
 |---|---|
-| Paleta de cinco colores y sus variables (`86:70`, `86:20`) | Colores de estado: éxito verde, aviso ámbar, error naranja oscuro; Figma no los define (**usuario**, 2026-11-15) |
+| Paleta de cinco colores y sus variables (`86:70`, `86:20`) | Colores de estado: éxito verde, aviso ámbar, error naranja oscuro (V1, ya no rige: desde V2 el error es el tono señal); Figma no los define (**usuario**, 2026-11-15) |
 | Unbounded 900, Mona Sans, Geist y **Geist Mono** (`86:100`, `86:154`; Geist Mono confirmada por el **usuario**) | Texto mínimo 11 px: las pantallas `erp` usan 8 px, ilegible |
-| Radio 0, borde 2 px navy, etiqueta con radio 4 px (`86:152`, `161:705`) | Texto secundario `#4A4B7D` y tinta sobre naranja: los valores de Figma no pasan AA |
-| Superficie del color del lienzo, campos blancos, una sombra plana lavanda de 4 px (`161:705`, `112:365`) | Acción principal en lavanda (guía `86:161`); el naranja de las pantallas `erp` (`161:695`, 2,65:1 con texto lienzo) queda para el hover (**usuario**, 2026-11-15) |
+| Radio 0, borde 2 px navy, etiqueta con radio 4 px (`86:152`, `161:705`) | Texto secundario `#4A4B7D` y tinta sobre naranja (V1, ya no rige: la tinta va sobre melocotón, 9,76:1): los valores de Figma no pasan AA |
+| Superficie del color del lienzo, campos blancos, una sombra plana lavanda de 4 px (`161:705`, `112:365`) | Acción principal en lavanda (guía `86:161`); el naranja de las pantallas `erp` (`161:695`, 2,65:1 con texto lienzo) quedaba para el hover (V1, ya no rige: ningún hover es naranja; **usuario**, 2026-11-15) |
 | Botón secundario lienzo con texto navy (`86:168`); párrafos en tinta `#231F20` (`color/text/primary`) y títulos en navy (**usuario**, 2026-11-15) | Navy del logotipo: el SVG del texto trae `#23275C` y la marca `#262757`; pendiente del taller de marca, sin efecto en la interfaz porque los SVG usan `currentColor` (**usuario**, 2026-11-15) |
 | Navegación táctil móvil arriba, bajo la cabecera (`169:5490`; conservada por el **usuario**) | Movimiento, foco y puntos de quiebre: Figma no los dibuja |
 | Logotipo en tres variantes, exportado en SVG (`58:2`, `40:150`, `58:77`; **usuario**) | Solo iconos Lucide; ilustraciones de Streamline descartadas (**usuario**) |
@@ -57,7 +57,7 @@ Decisiones del **usuario** posteriores al cierre (2026-11-15):
 
 Decisiones `brief:` de la auditoría de cierre (TAREA-203):
 
-- **Un foco naranja en reposo por pantalla:** el aviso Crítico. Los estados de alerta repetibles usan el naranja oscuro (`color-texto-alerta`, `color-fondo-peligro`); [color](fundamentos/color.md#reglas), regla 1.
+- **V1 (ya no rige). Un foco naranja en reposo por pantalla:** el aviso Crítico. Los estados de alerta repetibles usaban el naranja oscuro; hoy usan el tono señal (`color-texto-alerta`, `color-fondo-peligro`) y la regla vigente es un botón Acento y un aviso Crítico por vista ([color](fundamentos/color.md#reglas), regla 1).
 - **Seleccionado, actual y activo** suman al lavanda un borde, un icono `check` o texto y su atributo ARIA ([color](fundamentos/color.md#reglas), regla 4).
 - **Listado vacío:** la acción del vacío es la primaria y la fila de controles no se muestra ([estados del sistema](patrones/estados-sistema.md#vacío)).
 - **Foco no tapado en móvil:** `scroll-padding-top` con `medida-zona-fija-movil` ([estructura de app](patrones/estructura-app.md#app)).
