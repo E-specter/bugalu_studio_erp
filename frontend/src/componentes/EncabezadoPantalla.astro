@@ -8,10 +8,11 @@ interface Props {
   variante?: 'app' | 'flujo';
 }
 const { ruta = [], fecha, indice, titulo, descripcion, variante = 'app', class: clase } = Astro.props as Props & { class?: string };
+const conSaludo = Astro.slots.has('saludo');
 const conContexto = variante === 'app' && (ruta.length > 0 || fecha);
 ---
 
-<header class:list={['encabezado', `encabezado-${variante}`, clase]}>
+<header class:list={['encabezado', `encabezado-${variante}`, { 'encabezado-con-saludo': conSaludo }, clase]}>
   {conContexto && (
     <div class="encabezado-contexto">
       {ruta.length > 0 && (
@@ -40,12 +41,16 @@ const conContexto = variante === 'app' && (ruta.length > 0 || fecha);
   .encabezado {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'contexto' 'indice' 'titulo' 'saludo' 'descripcion' 'acciones';
+    grid-template-areas: 'contexto' 'indice' 'titulo' 'descripcion' 'acciones';
     row-gap: var(--espacio-3);
     justify-items: start;
     padding-block-end: var(--espacio-3);
     border-block-end: var(--borde-grosor-base) solid var(--color-borde-fuerte);
     margin-block-end: var(--espacio-6);
+  }
+  /* La pista 'saludo' solo existe con saludo visible: una pista vacía sumaría otro row-gap. */
+  .encabezado-con-saludo:not(:has(.encabezado-saludo > [hidden])) {
+    grid-template-areas: 'contexto' 'indice' 'titulo' 'saludo' 'descripcion' 'acciones';
   }
   .encabezado-contexto {
     grid-area: contexto;
@@ -108,8 +113,11 @@ const conContexto = variante === 'app' && (ruta.length > 0 || fecha);
   @media (min-width: 37.5em) { /* punto-quiebre-tableta */
     .encabezado {
       grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-areas: 'contexto contexto' 'indice acciones' 'titulo titulo' 'saludo saludo' 'descripcion descripcion';
+      grid-template-areas: 'contexto contexto' 'indice acciones' 'titulo titulo' 'descripcion descripcion';
       justify-items: stretch;
+    }
+    .encabezado-con-saludo:not(:has(.encabezado-saludo > [hidden])) {
+      grid-template-areas: 'contexto contexto' 'indice acciones' 'titulo titulo' 'saludo saludo' 'descripcion descripcion';
     }
     .encabezado-acciones {
       justify-self: end;

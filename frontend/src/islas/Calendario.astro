@@ -630,7 +630,8 @@ const filtros = ['neutra', 'exito', 'aviso', 'activa', 'alerta'] as const;
           })))));
       const lista = this.listaSemana(dias, celdas, fecha);
       this.maximo = maximo;
-      return [tabla, lista];
+      const region = h('div', { class: 'cal-region', role: 'region', tabindex: '0', 'aria-label': 'Agenda de la semana' }, tabla);
+      return [region, lista];
     }
 
     maximo: any = null;
@@ -998,6 +999,7 @@ const filtros = ['neutra', 'exito', 'aviso', 'activa', 'alerta'] as const;
     border-collapse: separate;
     border-spacing: var(--espacio-1);
   }
+  .calendario :global(.cal-region),
   .calendario :global(.cal-tabla-semana) {
     display: none;
   }
@@ -1220,8 +1222,16 @@ const filtros = ['neutra', 'exito', 'aviso', 'activa', 'alerta'] as const;
   }
 
   @media (min-width: 37.5em) { /* punto-quiebre-tableta */
+    /* Con la columna en su mínimo la tabla crece y la región se desplaza, en vez de montar etiquetas sobre la columna vecina. */
+    .calendario :global(.cal-region) {
+      display: block;
+      overflow-x: auto;
+    }
     .calendario :global(.cal-tabla-semana) {
       display: table;
+    }
+    .calendario :global(.cal-tabla-semana .cal-cab) {
+      inline-size: var(--medida-miniatura); /* 6 rem: cabe «RESERVADA» con su relleno */
     }
     .calendario :global(.cal-lista-dias) {
       display: none;
