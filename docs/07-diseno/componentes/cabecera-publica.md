@@ -13,7 +13,7 @@ Barra superior de las páginas que ve cualquiera (`LayoutPublico`: landing, ases
 
 1. `<header>` a ancho completo, fondo `color-fondo-invertido`, contenido limitado a `medida-contenedor-max` con el margen lateral de la [retícula de la landing](../pantallas/landing.md#retícula-y-escala). Alto mínimo `medida-cabecera-movil` en móvil y `medida-cabecera-escritorio` desde `punto-quiebre-escritorio`; crece con el contenido (zoom, texto aumentado).
 2. Enlace «Saltar al contenido», primer enfocable ([estructura de app](../patrones/estructura-app.md#navegación)).
-3. Logo apilado a la izquierda, enlace a `/`, en `color-marca-lavanda` vía `currentColor` ([logotipo](../fundamentos/logotipo.md), lavanda sobre navy 9,05:1), alto `medida-logo-min`.
+3. Logo apilado a la izquierda, enlace a `/`, en `color-marca-lavanda` vía `currentColor` ([logotipo](../fundamentos/logotipo.md), lavanda sobre navy 9,05:1), alto `medida-placa-marca` (54 px; decisión de leader 2026-12-07 para que el logo se lea en la barra), alineado al borde del contenido sin relleno lateral.
 4. `<nav aria-label="Principal">` con cuatro enlaces en `fuente-familia-texto`, `fuente-tamano-lectura`, `color-texto-invertido`, separados `espacio-8`:
 
 | Enlace | Destino |
