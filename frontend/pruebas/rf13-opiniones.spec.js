@@ -386,7 +386,7 @@ test.describe('estados del sistema', () => {
     const p = await ctx.newPage();
     await p.goto(RUTA);
     const texto = await p.locator('main').innerText(); // innerText solo cuenta lo visible; Playwright ignora el texto dentro de <noscript>
-    expect(texto).toContain('Esta sección necesita JavaScript');
+    expect(texto).toMatch(/Esta sección necesita JavaScript/i); // V2: el rótulo del Aviso va en mayúsculas por CSS (aviso.md)
     expect(texto).toContain('Actívalo en tu navegador y recarga la página.');
     await ctx.close();
   });

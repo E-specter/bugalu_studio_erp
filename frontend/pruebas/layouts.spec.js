@@ -18,6 +18,8 @@ for (const { nombre, ruta } of paginas) {
       test.beforeEach(({ page }) => page.goto(ruta));
 
       test('sin violaciones axe WCAG 2.2 AA', async ({ page }) => {
+        // V2: la landing tiene entrada animada en el hero; axe mide al terminar (las animaciones por tiempo), no a mitad de la opacidad.
+        await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.timeline === document.timeline).map((a) => a.finished)));
         const { violations } = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
           .analyze();
@@ -52,12 +54,20 @@ for (const { nombre, ruta } of paginas) {
 }
 
 // N3: el pie y el <main> comparten margen izquierdo del contenido (una sola reticula).
-for (const { nombre, ...viewport } of anchos) {
-  test(`publico ${viewport.width}px: el contenido del pie empieza donde el del main`, async ({ page }) => {
+// V2 (landing.md, pie-publico.md): la landing va a sangre y cada seccion trae su reticula; el pie usa el margen de esa reticula.
+const inicio = (page, sel) => page.locator(sel).first().evaluate((e) => e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingLeft));
+for (const { nombre, ...viewport } of [...anchos, { nombre: 'tableta', width: 1024, height: 768 }]) {
+  test(`publico ${viewport.width}px: en la landing el contenido del pie empieza donde la reticula de las secciones`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('/');
-    const inicio = (sel) => page.locator(sel).evaluate((e) => e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingLeft));
-    expect(await inicio('.pie-contenido')).toBeCloseTo(await inicio('main#contenido'), 0);
+    expect(await inicio(page, '.pie-contenido')).toBeCloseTo(await inicio(page, 'main .rej'), 0);
+  });
+  test(`publico ${viewport.width}px: en las demas paginas publicas cabecera, main y pie empiezan en la misma linea`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/reservar/');
+    const main = await inicio(page, 'main#contenido');
+    expect(await inicio(page, '.pie-contenido')).toBeCloseTo(main, 0);
+    expect(await inicio(page, '.cp-barra')).toBeCloseTo(main, 0);
   });
 }
 

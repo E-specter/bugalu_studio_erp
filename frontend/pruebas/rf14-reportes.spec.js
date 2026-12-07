@@ -679,7 +679,7 @@ test.describe('accesibilidad y adaptacion', () => {
     await page.goto(MES);
     // Playwright no lee el texto de <noscript>: se mira lo que ve la persona (innerText) y si esta a la vista.
     const texto = await page.locator('main').evaluate((e) => e.innerText);
-    expect(texto).toContain('Esta sección necesita JavaScript');
+    expect(texto).toMatch(/Esta sección necesita JavaScript/i); // V2: el rótulo del Aviso va en mayúsculas por CSS (aviso.md)
     expect(texto).toContain('Actívalo en tu navegador y recarga la página.');
     expect(texto).not.toContain('Cargando');
     expect(texto).not.toContain('Descargar CSV');

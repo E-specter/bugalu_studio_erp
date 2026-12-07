@@ -550,6 +550,9 @@ test.describe('N2 a N8', () => {
     await page.goto(PASO2);
     const lateral = page.getByRole('region', { name: 'Tu reserva' });
     await expect(lateral).toBeVisible();
+    // boundingBox no espera: la region se ve antes de que la isla pinte su contenido (intermitente en la auditoria V2).
+    await expect(lateral.locator('.etiqueta')).toBeVisible();
+    await expect(lateral.locator('dt', { hasText: 'Sala' })).toBeVisible();
     const [etiqueta, sala] = await Promise.all([lateral.locator('.etiqueta').boundingBox(), lateral.locator('dt', { hasText: 'Sala' }).boundingBox()]);
     expect(sala.y - (etiqueta.y + etiqueta.height)).toBeGreaterThanOrEqual(12);
   });
