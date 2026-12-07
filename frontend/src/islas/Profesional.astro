@@ -134,7 +134,6 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
           <Boton variante="secundario" data-quitar-red>Quitar red</Boton>
         </fieldset>
       </template>
-      <template data-icono-plantilla="cumplido"><Icono nombre="check-circle" /></template>
       <template data-icono-plantilla="pendiente"><Icono nombre="circle" /></template>
       <template data-pieza="enlace-publico"><a class="prof-enlace" target="_blank" rel="noopener noreferrer"><span data-texto></span><span class="visualmente-oculto"> (se abre en otra pestaña)</span> <Icono nombre="external-link" /></a></template>
       <template data-casilla-especialidad><Casilla nombre="especialidades" etiqueta=" " valor="" /></template>
@@ -369,7 +368,8 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
       for (const li of lista.querySelectorAll('[data-requisito]')) {
         const clave = li.dataset.requisito;
         const cumplido = Boolean(requisitos[clave]);
-        li.querySelector('[data-icono]').replaceChildren(this.querySelector(`template[data-icono-plantilla="${cumplido ? 'cumplido' : 'pendiente'}"]`).content.cloneNode(true));
+        // El cumplido no lleva icono propio: la etiqueta Exito ya trae su `check`.
+        li.querySelector('[data-icono]').replaceChildren(...(cumplido ? [] : [this.querySelector('template[data-icono-plantilla="pendiente"]').content.cloneNode(true)]));
         li.classList.toggle('prof-requisito-cumplido', cumplido);
         li.querySelector('[data-sello]').replaceChildren(this.sello(cumplido ? 'exito' : 'aviso', cumplido ? 'CUMPLIDO' : 'PENDIENTE'));
         const camino = li.querySelector('[data-camino]');
@@ -877,8 +877,8 @@ const ayudaImporte = { inputmode: 'decimal', autocomplete: 'off' };
     block-size: 1lh;
     color: var(--color-texto-aviso);
   }
-  .profesional :global(.prof-requisito-cumplido .prof-requisito-icono) {
-    color: var(--color-texto-exito);
+  .profesional :global(.prof-requisito-icono:empty) {
+    display: none;
   }
   .profesional :global(.prof-requisito-cuerpo) {
     display: flex;

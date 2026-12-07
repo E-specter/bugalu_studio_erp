@@ -89,7 +89,7 @@ export const metodosFormulario = {
 
     // Cabecera de la pantalla
     if (modo === 'datos' || modo === 'fases' || modo === 'temas') {
-      document.querySelector('h1').textContent = `EDITAR ${PARTES[modo].toUpperCase()}`;
+      document.querySelector('h1').textContent = `Editar ${PARTES[modo].toLowerCase()}`;
       this.encabezado(cliente ? p.nombre : `${p.nombre} · ${nombreCliente(p.cliente)}`);
       const pasos = document.querySelectorAll('.encabezado-ruta li');
       const folio = pasos[2]?.querySelector('a');

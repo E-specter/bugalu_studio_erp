@@ -101,6 +101,7 @@ const principal = { codigo: 'S1', titulo: 'Equipos' };
 
 <script>
   // @ts-nocheck
+  import { variante as cambiarVariante } from '../servicios/proyectos.js';
   import { IslaGestion, hacerUnico } from '../servicios/isla-gestion.js';
   import { obtenerPerfil } from '../servicios/api.js';
   import { obtenerReserva } from '../servicios/reservas.js';
@@ -435,7 +436,7 @@ const principal = { codigo: 'S1', titulo: 'Equipos' };
       const [texto, variante] = ESTADO_EQUIPO[e.estado] ?? ['NO DISPONIBLE', 'aviso'];
       nodo.querySelector('.etiqueta > span:last-child').textContent = texto;
       const etiqueta = nodo.querySelector('.etiqueta');
-      etiqueta.className = etiqueta.className.replace(/etiqueta-(neutra|activa|invertida|exito|aviso|alerta)/, `etiqueta-${variante}`);
+      cambiarVariante(etiqueta, variante);
       return nodo;
     }
 

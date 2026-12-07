@@ -578,6 +578,7 @@ const filtros = [
 
 <script>
   // @ts-nocheck
+  import { variante as cambiarVariante } from '../servicios/proyectos.js';
   import { IslaGestion, mensajeError } from '../servicios/isla-gestion.js';
   import { listarMisAsesorias, obtenerAsesoria, actualizarEncuentro, marcarRealizada, guardarNotas, ESTADOS_ASESORIA, MODALIDADES, textoCuotaAsesoria, duracionTexto, pintarPartidasAsesoria } from '../servicios/asesorias.js';
   import { enlaceTexto } from '../servicios/aceptaciones.js';
@@ -668,7 +669,7 @@ const filtros = [
 
   const poner = (etiqueta, [texto, variante]) => {
     etiqueta.querySelector('span:last-child').textContent = texto;
-    etiqueta.className = etiqueta.className.replace(/etiqueta-(neutra|activa|invertida|exito|aviso|alerta)/, `etiqueta-${variante}`);
+    cambiarVariante(etiqueta, variante);
   };
   const oculto = (nodo, texto) => {
     nodo.hidden = !texto;

@@ -77,8 +77,8 @@ const sinJs = vista === 'detalle' ? 'Esta ficha necesita JavaScript. Actívalo e
         </div>
         <div data-resultado></div>
       </template>
-      <template data-pieza="panel-tabla-admin"><Panel titulo="PROYECTOS"><Tabla titulo="Proyectos" columnas={['Proyecto', 'Cliente', 'Ingeniero', 'Entrega', 'Avance', 'Estado', '']} /></Panel></template>
-      <template data-pieza="panel-tabla-personal"><Panel titulo="PROYECTOS"><Tabla titulo="Proyectos" columnas={['Proyecto', 'Cliente', 'Entrega', 'Avance', 'Estado', '']} /></Panel></template>
+      <template data-pieza="panel-tabla-admin"><Panel titulo="Proyectos"><Tabla titulo="Proyectos" columnas={['Proyecto', 'Cliente', 'Ingeniero', 'Entrega', 'Avance', 'Estado', '']} /></Panel></template>
+      <template data-pieza="panel-tabla-personal"><Panel titulo="Proyectos"><Tabla titulo="Proyectos" columnas={['Proyecto', 'Cliente', 'Entrega', 'Avance', 'Estado', '']} /></Panel></template>
       <template data-pieza="fila">
         <tr>
           <th scope="row">
@@ -96,7 +96,7 @@ const sinJs = vista === 'detalle' ? 'Esta ficha necesita JavaScript. Actívalo e
           <td><Boton variante="secundario" href="#" data-revisar>Revisar<span class="visualmente-oculto"></span></Boton></td>
         </tr>
       </template>
-      <template data-pieza="panel-tarjetas"><Panel titulo="MIS PROYECTOS"><ul class="proy-tarjetas"></ul></Panel></template>
+      <template data-pieza="panel-tarjetas"><Panel titulo="Mis proyectos"><ul class="proy-tarjetas"></ul></Panel></template>
       <template data-pieza="tarjeta"><li><TarjetaProyecto codigo=" " titulo=" " estado=" " href="#" /></li></template>
     </>
   )}

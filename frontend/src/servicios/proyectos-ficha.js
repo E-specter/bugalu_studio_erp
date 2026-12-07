@@ -112,7 +112,7 @@ export const metodosFicha = {
 
   pintar() {
     const { p } = this;
-    document.querySelector('h1').textContent = `PROYECTO ${p.folio}`;
+    document.querySelector('h1').textContent = `Proyecto ${p.folio}`;
     document.querySelector('.encabezado-indice').textContent = INDICES[this.rol] ?? INDICES.personal;
     this.encabezado(this.cliente ? `${p.nombre} · ${p.genero}` : `${p.nombre} · ${nombreCliente(p.cliente)} · ${p.genero}`, p.folio);
     this.pintarLateral();

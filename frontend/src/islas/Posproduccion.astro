@@ -47,7 +47,7 @@ import PlantillasFormulario from '../componentes/internos/PlantillasFormulario.a
   <template data-pieza="pos-radio"><Casilla tipo="radio" nombre="tipo" valor="" etiqueta=" " detalle=" " /></template>
 
   <template data-pieza="pos-encargar">
-    <Panel titulo="ENCARGAR POSPRODUCCIÓN" nivel={3} ayuda="Marca por tema lo que encargas. Los montos vienen de los precios sugeridos; cámbialos si hace falta.">
+    <Panel titulo="Encargar posproducción" nivel={3} ayuda="Marca por tema lo que encargas. Los montos vienen de los precios sugeridos; cámbialos si hace falta.">
       <form novalidate method="post" class="gestion-formulario" data-formulario="pos-encargar">
         <div data-aviso-precios></div>
         <div class="pos-temas" data-temas></div>
@@ -61,7 +61,7 @@ import PlantillasFormulario from '../componentes/internos/PlantillasFormulario.a
     </Panel>
   </template>
   <template data-pieza="pos-revisar">
-    <Panel titulo="REVISAR ENCARGO" nivel={3}>
+    <Panel titulo="Revisar encargo" nivel={3}>
       <form novalidate method="post" class="gestion-formulario" data-formulario="pos-revisar">
         <Tabla titulo="Líneas del encargo" variante="partidas" columnas={['Tema', 'Tipo', 'Monto']} numericas={[2]} />
         <p class="gestion-ayuda" data-igv></p>
@@ -74,7 +74,7 @@ import PlantillasFormulario from '../componentes/internos/PlantillasFormulario.a
     </Panel>
   </template>
   <template data-pieza="pos-anular">
-    <Panel titulo="ANULAR ENCARGO" nivel={3}>
+    <Panel titulo="Anular encargo" nivel={3}>
       <form novalidate method="post" class="gestion-formulario" data-formulario="pos-anular">
         <Campo tipo="area" id="pos-motivo" nombre="motivo" etiqueta="Motivo" obligatorio maxlength="300" rows="4" ayuda="Hasta 300 caracteres. Lo lee el cliente." />
         <p class="gestion-ayuda" data-consecuencias></p>
@@ -86,7 +86,7 @@ import PlantillasFormulario from '../componentes/internos/PlantillasFormulario.a
     </Panel>
   </template>
   <template data-pieza="pos-cobrar">
-    <Panel titulo="COBRAR RONDAS EXTRA" nivel={3}>
+    <Panel titulo="Cobrar rondas extra" nivel={3}>
       <form novalidate method="post" class="gestion-formulario" data-formulario="pos-cobrar">
         <div data-aviso-precios></div>
         <div class="campo">

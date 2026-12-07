@@ -29,7 +29,7 @@ const documentos = Object.entries(TIPOS_DOCUMENTO).map(([valor, nombre]) => [val
   {!transcripcion && (
     <div class="reclamacion-encabezado" data-encabezado data-no-imprimir>
       <p class="reclamacion-paso" data-paso>PASO 1 DE 2 · COMPLETA LA HOJA</p>
-      <h1 data-titulo>LIBRO DE RECLAMACIONES</h1>
+      <h1 data-titulo>Libro de reclamaciones</h1>
       <p class="reclamacion-descripcion">Presenta un reclamo o una queja sobre nuestros servicios. No necesitas cuenta. Te respondemos en un máximo de 15 días hábiles.</p>
     </div>
   )}
@@ -79,7 +79,7 @@ const documentos = Object.entries(TIPOS_DOCUMENTO).map(([valor, nombre]) => [val
       {!transcripcion && <p class="gestion-ayuda">Todos los datos son obligatorios salvo los marcados como opcionales.</p>}
 
       {transcripcion && (
-        <Panel codigo="T0" titulo="HOJA FÍSICA" ayuda="La fecha y la hora en que el consumidor llenó la hoja, no las de hoy.">
+        <Panel codigo="T0" titulo="Hoja física" ayuda="La fecha y la hora en que el consumidor llenó la hoja, no las de hoy.">
           <div class="gestion-formulario">
             <Campo id="rc-numero-fisica" nombre="numero_hoja_fisica" etiqueta="Número de la hoja física" autocomplete="off" required />
             <div class="gestion-fila-campos">
@@ -91,7 +91,7 @@ const documentos = Object.entries(TIPOS_DOCUMENTO).map(([valor, nombre]) => [val
         </Panel>
       )}
 
-      <Panel codigo="1" titulo="IDENTIFICACIÓN DEL CONSUMIDOR RECLAMANTE">
+      <Panel codigo="1" titulo="Identificación del consumidor reclamante">
         <div class="gestion-formulario">
           <Campo id="rc-nombre" nombre="nombre" etiqueta="Nombre completo" maxlength="200" autocomplete="name" required />
           <div class="gestion-fila-campos">
@@ -119,7 +119,7 @@ const documentos = Object.entries(TIPOS_DOCUMENTO).map(([valor, nombre]) => [val
         </div>
       </Panel>
 
-      <Panel codigo="2" titulo="IDENTIFICACIÓN DEL BIEN CONTRATADO">
+      <Panel codigo="2" titulo="Identificación del bien contratado">
         <div class="gestion-formulario">
           <div class="campo">
             <fieldset class="gestion-grupo">
@@ -134,7 +134,7 @@ const documentos = Object.entries(TIPOS_DOCUMENTO).map(([valor, nombre]) => [val
         </div>
       </Panel>
 
-      <Panel codigo="3" titulo="DETALLE DE LA RECLAMACIÓN Y PEDIDO DEL CONSUMIDOR">
+      <Panel codigo="3" titulo="Detalle de la reclamación y pedido del consumidor">
         <div class="gestion-formulario">
           <div class="campo">
             <fieldset class="gestion-grupo">
@@ -177,7 +177,7 @@ const documentos = Object.entries(TIPOS_DOCUMENTO).map(([valor, nombre]) => [val
   <!-- Estado 2: confirmacion (la hoja en lectura; lo escrito sigue en el formulario oculto) -->
   <div data-vista="confirmacion" hidden>
     <div class="reclamacion-revision" data-no-imprimir>
-      <h2 class="reclamacion-subtitulo" tabindex="-1" data-foco>{transcripcion ? 'REVISA LA HOJA' : 'REVISA TU HOJA'}</h2>
+      <h2 class="reclamacion-subtitulo" tabindex="-1" data-foco>{transcripcion ? 'Revisa la hoja' : 'Revisa tu hoja'}</h2>
       <p>{transcripcion ? 'Así quedará registrada. Las hojas no se editan ni se borran: corrígela ahora si algo no coincide con la hoja física.' : 'Así quedará registrada. Si algo no está bien, corrígelo ahora: una vez enviada no se puede cambiar.'}</p>
     </div>
     <div data-hoja></div>
@@ -432,7 +432,7 @@ const documentos = Object.entries(TIPOS_DOCUMENTO).map(([valor, nombre]) => [val
       this.querySelectorAll('[data-vista]').forEach((v) => (v.hidden = v.dataset.vista !== nombre));
       const titulo = this.querySelector('[data-titulo]');
       if (titulo) {
-        titulo.textContent = nombre === 'constancia' ? 'HOJA REGISTRADA' : 'LIBRO DE RECLAMACIONES';
+        titulo.textContent = nombre === 'constancia' ? 'Hoja registrada' : 'Libro de reclamaciones';
         titulo.tabIndex = -1;
         this.querySelector('[data-paso]').textContent = nombre === 'confirmacion' ? 'PASO 2 DE 2 · CONFIRMA' : 'PASO 1 DE 2 · COMPLETA LA HOJA';
         this.querySelector('[data-paso]').hidden = nombre === 'constancia';

@@ -68,9 +68,36 @@ export const celda = (tema, idFase) => tema.avance?.find((a) => a.id_fase === id
 export const faseConAvance = (p, idFase) => (p.temas ?? []).some((t) => celda(t, idFase) !== 'pendiente');
 export const temaConAvance = (t) => (t.avance ?? []).some((a) => a.estado !== 'pendiente');
 
-// Cambia el texto y la variante de una etiqueta clonada de un <template> (la clase de variante sustituye a la anterior; el scope de Astro se conserva).
-export function sello(nodo, texto, variante) {
-  nodo.className = nodo.className.replace(/etiqueta-(neutra|activa|invertida|exito|aviso|alerta)/, `etiqueta-${variante}`);
+const VARIANTES = ['neutra', 'activa', 'invertida', 'exito', 'aviso', 'en-curso', 'especial', 'alerta', 'critico'];
+const SVG = 'http://www.w3.org/2000/svg';
+
+// Cambia la variante de una etiqueta clonada de un <template> (sustituye la clase anterior; el scope de Astro se conserva). Exito lleva el icono `check` como EtiquetaTecnica.astro; las demas no.
+export function variante(nodo, nueva) {
+  nodo.classList.remove(...VARIANTES.map((v) => `etiqueta-${v}`));
+  nodo.classList.add(`etiqueta-${nueva}`);
+  const icono = nodo.querySelector(':scope > svg[data-icono-estado]');
+  if (nueva !== 'exito') icono?.remove();
+  else if (!icono) {
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-linecap', 'square');
+    svg.setAttribute('stroke-linejoin', 'miter');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    svg.setAttribute('data-icono-estado', '');
+    svg.setAttribute('class', 'icono icono-sm');
+    // El CSS de Icono.astro es de su scope; aqui las mismas medidas por token.
+    Object.assign(svg.style, { flex: 'none', inlineSize: 'var(--medida-icono-sm)', blockSize: 'var(--medida-icono-sm)', strokeWidth: 'var(--borde-grosor-base)' });
+    svg.innerHTML = '<path d="M20 6 9 17l-5-5"/>';
+    nodo.insertBefore(svg, nodo.querySelector(':scope > span:last-child'));
+  }
+  return nodo;
+}
+
+export function sello(nodo, texto, nueva) {
+  variante(nodo, nueva);
   nodo.querySelector(':scope > span:last-child').textContent = texto;
   return nodo;
 }

@@ -52,7 +52,7 @@ const nav = landing.navegacion;
     padding: var(--espacio-1-5);
   }
   .cp-logo :global(svg) {
-    block-size: var(--medida-logo-min);
+    block-size: var(--medida-placa-marca);
     inline-size: auto;
   }
   .cp-menu,
@@ -106,6 +106,7 @@ const nav = landing.navegacion;
     padding: var(--espacio-2) var(--espacio-4) var(--espacio-4);
     background: var(--color-fondo-invertido);
     border: 0;
+    border-block-end: var(--borde-grosor-base) solid var(--color-borde-tecnico); /* cierre lavanda del panel */
     color: var(--color-texto-invertido);
   }
   .cp-nav:popover-open {
@@ -149,6 +150,7 @@ const nav = landing.navegacion;
       gap: var(--espacio-8);
       inline-size: auto;
       padding: 0;
+      border: 0;
       overflow: visible;
     }
     .cp-enlaces {

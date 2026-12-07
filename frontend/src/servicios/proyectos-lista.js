@@ -8,9 +8,9 @@ import { fechaCorta } from './cierre.js';
 const NOMBRES = { '': 'Todos', propuesto: 'Propuestos', activo: 'Activos', en_cierre: 'En cierre', cerrado: 'Cerrados', rechazado: 'Rechazados' };
 const PLURAL_ESTADO = { propuesto: 'propuestos', activo: 'activos', en_cierre: 'en cierre', cerrado: 'cerrados', rechazado: 'rechazados' };
 const TEXTOS = {
-  administrador: { indice: '[A19] PRODUCCIÓN / PROYECTOS', titulo: 'PROYECTOS', descripcion: 'Todos los proyectos del estudio. Revisa las propuestas de los clientes y sigue el avance de cada tema.' },
-  personal: { indice: '[R4] PRODUCCIÓN / MIS PROYECTOS', titulo: 'MIS PROYECTOS', descripcion: 'Los proyectos que tienes asignados. Marca el avance de cada tema por fase y deja tus notas técnicas.' },
-  cliente: { indice: '[P6] PRODUCCIÓN / MIS PROYECTOS', titulo: 'MIS PROYECTOS', descripcion: 'Tus proyectos con el estudio: sus temas, en qué fase va cada uno y la fecha de entrega.' },
+  administrador: { indice: '[A19] PRODUCCIÓN / PROYECTOS', titulo: 'Proyectos', descripcion: 'Todos los proyectos del estudio. Revisa las propuestas de los clientes y sigue el avance de cada tema.' },
+  personal: { indice: '[R4] PRODUCCIÓN / MIS PROYECTOS', titulo: 'Mis proyectos', descripcion: 'Los proyectos que tienes asignados. Marca el avance de cada tema por fase y deja tus notas técnicas.' },
+  cliente: { indice: '[P6] PRODUCCIÓN / MIS PROYECTOS', titulo: 'Mis proyectos', descripcion: 'Tus proyectos con el estudio: sus temas, en qué fase va cada uno y la fecha de entrega.' },
 };
 const VACIO = {
   administrador: ['Aún no hay proyectos', 'Abre el primero para un cliente o espera sus propuestas: te avisaremos por correo.', 'Nuevo proyecto', '/app/proyectos/nuevo'],

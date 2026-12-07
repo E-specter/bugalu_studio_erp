@@ -108,7 +108,7 @@ export class IslaRevision extends IslaGestion {
   pintar() {
     const { p, v } = this;
     const tema = p.temas?.find((t) => t.id === v.id_tema)?.nombre ?? '';
-    document.querySelector('h1').textContent = `${TIPOS[v.tipo].toUpperCase()} ${this.numero}`;
+    document.querySelector('h1').textContent = `${TIPOS[v.tipo]} ${this.numero}`;
     document.querySelector('.encabezado-indice').textContent = INDICES[this.rol] ?? INDICES.personal;
     const enlace = document.querySelector('.encabezado-ruta li:nth-child(3) a');
     if (enlace) {

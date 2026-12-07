@@ -24,22 +24,23 @@ const actual = ruta.startsWith('/asesorias') ? 'asesorias' : ruta.startsWith('/r
 
 <style>
   .publico-principal {
+    box-sizing: border-box;
     max-inline-size: var(--medida-contenedor-max);
     margin-inline: auto;
-    padding: var(--espacio-8) var(--espacio-4);
+    padding: var(--espacio-8) var(--espacio-4); /* misma retícula que CabeceraPublica y PiePublico */
   }
-  @media (min-width: 90em) { /* punto-quiebre-amplio */
+  @media (min-width: 37.5em) { /* punto-quiebre-tableta */
     .publico-principal {
-      padding-inline: var(--espacio-12);
+      padding-inline: var(--espacio-10-5);
+    }
+  }
+  @media (min-width: 64em) { /* punto-quiebre-escritorio */
+    .publico-principal {
+      padding-inline: var(--espacio-17);
     }
   }
   .publico-completo {
     max-inline-size: none;
     padding: 0;
-  }
-  @media (min-width: 90em) { /* punto-quiebre-amplio */
-    .publico-completo {
-      padding-inline: 0;
-    }
   }
 </style>
