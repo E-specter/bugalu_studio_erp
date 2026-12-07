@@ -151,6 +151,10 @@ const categorias = [['voz', 'Voz'], ['instrumentos', 'Instrumentos'], ['balance'
 </script>
 
 <style is:global>
+  /* Los avisos de la revisión son frases enteras: tipo oración, no rótulo. */
+  .revision .aviso-titulo {
+    text-transform: none;
+  }
   .revision .rev-rejilla {
     display: flex;
     flex-direction: column;

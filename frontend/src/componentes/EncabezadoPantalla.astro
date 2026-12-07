@@ -31,6 +31,7 @@ const conContexto = variante === 'app' && (ruta.length > 0 || fecha);
   {indice && <p class="encabezado-indice">{indice}</p>}
   <!-- Orden de lectura: título, descripción, acciones; la posición visual la fija la rejilla. -->
   <h1 class="encabezado-titulo">{titulo}</h1>
+  {Astro.slots.has('saludo') && <div class="encabezado-saludo"><slot name="saludo" /></div>}
   {descripcion && <p class="encabezado-descripcion">{descripcion}</p>}
   {Astro.slots.has('acciones') && <div class="encabezado-acciones"><slot name="acciones" /></div>}
 </header>
@@ -39,7 +40,7 @@ const conContexto = variante === 'app' && (ruta.length > 0 || fecha);
   .encabezado {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'contexto' 'indice' 'titulo' 'descripcion' 'acciones';
+    grid-template-areas: 'contexto' 'indice' 'titulo' 'saludo' 'descripcion' 'acciones';
     row-gap: var(--espacio-3);
     justify-items: start;
     padding-block-end: var(--espacio-3);
@@ -88,6 +89,13 @@ const conContexto = variante === 'app' && (ruta.length > 0 || fecha);
     grid-area: titulo;
     overflow-wrap: anywhere;
   }
+  .encabezado-saludo {
+    grid-area: saludo;
+    min-inline-size: 0;
+  }
+  .encabezado-saludo:has(> [hidden]) {
+    display: none;
+  }
   .encabezado-descripcion {
     grid-area: descripcion;
     color: var(--color-texto-cuerpo);
@@ -100,7 +108,7 @@ const conContexto = variante === 'app' && (ruta.length > 0 || fecha);
   @media (min-width: 37.5em) { /* punto-quiebre-tableta */
     .encabezado {
       grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-areas: 'contexto contexto' 'indice acciones' 'titulo titulo' 'descripcion descripcion';
+      grid-template-areas: 'contexto contexto' 'indice acciones' 'titulo titulo' 'saludo saludo' 'descripcion descripcion';
       justify-items: stretch;
     }
     .encabezado-acciones {

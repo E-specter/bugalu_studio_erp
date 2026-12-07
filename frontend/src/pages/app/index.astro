@@ -9,8 +9,9 @@ const accesos = destinos.filter((d) => d.href !== '/app/');
 ---
 
 <LayoutApp titulo="Inicio">
-  <EncabezadoPantalla titulo="Inicio" ruta={[{ etiqueta: 'Inicio' }]} descripcion="Elige a dónde quieres ir." />
-  <p class="inicio-saludo" data-saludo hidden></p>
+  <EncabezadoPantalla titulo="Inicio" ruta={[{ etiqueta: 'Inicio' }]} descripcion="Elige a dónde quieres ir.">
+    <p class="inicio-saludo" data-saludo slot="saludo" hidden></p>
+  </EncabezadoPantalla>
   <ul class="inicio-accesos" aria-label="Accesos">
     {accesos.map((d) => (
       <li hidden data-solo={d.solo}>
@@ -26,7 +27,8 @@ const accesos = destinos.filter((d) => d.href !== '/app/');
 
 <style>
   .inicio-saludo {
-    margin: 0 0 var(--espacio-5);
+    margin: 0;
+    overflow-wrap: anywhere;
     color: var(--color-texto-principal);
     font-size: var(--fuente-tamano-lectura);
   }
