@@ -1226,12 +1226,17 @@ const filtros = ['neutra', 'exito', 'aviso', 'activa', 'alerta'] as const;
     .calendario :global(.cal-region) {
       display: block;
       overflow-x: auto;
+      position: relative; /* contiene el texto oculto de las celdas: sin esto, el de las lejanas desborda el documento */
     }
     .calendario :global(.cal-tabla-semana) {
       display: table;
     }
-    .calendario :global(.cal-tabla-semana .cal-cab) {
-      inline-size: var(--medida-miniatura); /* 6 rem: cabe «RESERVADA» con su relleno */
+    /* Hora de ancho fijo; los 7 días se reparten el resto, con 7,5 rem como mínimo (cabe «PRE-RESERVADA» con sus rellenos). Por debajo, la región se desplaza. */
+    .calendario :global(.cal-tabla-semana) {
+      min-inline-size: calc(var(--medida-control-grande) + 7 * (var(--medida-miniatura) + var(--espacio-6)) + 8 * var(--espacio-1));
+    }
+    .calendario :global(.cal-tabla-semana thead th:first-child) {
+      inline-size: var(--medida-control-grande);
     }
     .calendario :global(.cal-lista-dias) {
       display: none;
