@@ -1,13 +1,13 @@
 ---
 id: diseno-figma-v2-resumen-cambios
 titulo: Diseño V2 — resumen de cambios para aprobar
-estado: borrador
+estado: aprobado
 depende_de: [diseno-figma-v2, diseno-brief, diseno-tokens]
 ---
 
 # Diseño V2: qué cambia y qué propongo
 
-Este resumen es para que lo apruebes antes de implementar nada. Compara el brief V2 y los kits 01 a 09 de Figma con el diseño actual del sistema ([brief](../brief.md), [tokens](../tokens.md)). Todavía no se ha aplicado ningún cambio.
+**Aprobado por el usuario el 2026-12-07: las 22 recomendaciones, los ajustes de contraste y las 8 respuestas por defecto.** Este resumen es para que lo apruebes antes de implementar nada. Compara el brief V2 y los kits 01 a 09 de Figma con el diseño actual del sistema ([brief](../brief.md), [tokens](../tokens.md)). Todavía no se ha aplicado ningún cambio.
 
 ## 1. Qué se mantiene
 
