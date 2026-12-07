@@ -23,7 +23,7 @@ import psycopg
 
 from bugalu.compartido.bucle import crear_bucle
 from bugalu.compartido.configuracion import Configuracion, obtener_configuracion
-from bugalu.herramientas.demo import pasos
+from bugalu.herramientas.demo import limpieza, pasos
 from bugalu.herramientas.demo.contexto import Demo
 
 # Tareas periodicas de la API: en el sembrado ninguna corre (ni envio de correos ni escuchas).
@@ -71,9 +71,9 @@ def main(argumentos: Sequence[str]) -> int:
         print("Falta CLAVE_SERVICIO_SUPABASE en el entorno (ver el encabezado).", file=sys.stderr)
         return 1
     if opciones.limpiar:
-        # PENDIENTE: ver demo/pasos.py (funcion `limpiar`, aun no escrita).
-        print("--limpiar aun no esta implementado.", file=sys.stderr)
-        return 2
+        print("Limpiando lo sembrado:")
+        limpieza.limpiar(configuracion)
+        return 0
     asyncio.run(_sembrar(configuracion), loop_factory=crear_bucle)
     return 0
 

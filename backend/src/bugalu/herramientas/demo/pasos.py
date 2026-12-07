@@ -5,7 +5,14 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 
-from bugalu.herramientas.demo import asesorias, cuentas, proyectos, reservas
+from bugalu.herramientas.demo import (
+    asesorias,
+    cotizaciones,
+    cuentas,
+    proyectos,
+    reclamaciones,
+    reservas,
+)
 from bugalu.herramientas.demo.contexto import Demo
 
 PASOS: list[tuple[str, Callable[[Demo], Awaitable[None]]]] = [
@@ -14,6 +21,8 @@ PASOS: list[tuple[str, Callable[[Demo], Awaitable[None]]]] = [
     ("reservas de sala", reservas.sembrar_salas),
     ("asesorias", asesorias.sembrar),
     ("proyectos musicales", proyectos.sembrar),
+    ("cotizaciones", cotizaciones.sembrar),
+    ("libro de reclamaciones", reclamaciones.sembrar),
 ]
 
 
