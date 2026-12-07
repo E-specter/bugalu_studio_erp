@@ -45,7 +45,7 @@ const ESTADOS = [['disponible', 'Disponible'], ['en_reparacion', 'En reparación
   {vista === 'equipo' && (
     <template data-plantilla="confirmar-estado">
       <section class="equipos-confirmar" aria-labelledby="confirmar-estado-titulo">
-        <h2 id="confirmar-estado-titulo" class="equipos-confirmar-titulo" tabindex="-1">CONFIRMAR CAMBIO DE ESTADO</h2>
+        <h2 id="confirmar-estado-titulo" class="equipos-confirmar-titulo" tabindex="-1">Confirmar cambio de estado</h2>
         <form novalidate method="post" class="gestion-formulario" data-formulario="confirmar-estado">
           <Tabla titulo="Reservas futuras que lo llevan" columnas={['Reserva', 'Sesión', 'Cliente', 'Alquiler']} variante="compacta" numericas={[3]} />
           <p class="gestion-ayuda" data-consecuencias></p>

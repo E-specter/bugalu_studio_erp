@@ -76,16 +76,16 @@ const principal = { codigo: 'S1', titulo: 'Equipos' };
   <!-- CONFIRMAR CAMBIOS (428): un bloque por tabla; la isla los llena con lo que dice el servidor. -->
   <template data-plantilla="confirmar">
     <section class="stack-confirmar" aria-labelledby="stack-confirmar-titulo">
-      <h2 id="stack-confirmar-titulo" class="stack-confirmar-titulo" tabindex="-1">CONFIRMAR CAMBIOS</h2>
+      <h2 id="stack-confirmar-titulo" class="stack-confirmar-titulo" tabindex="-1">Confirmar cambios</h2>
       <div data-confirmar-aviso></div>
       <form novalidate method="post" class="gestion-formulario" data-accion="confirmar">
         <div data-bloque="anade" hidden>
-          <h3 class="stack-subtitulo">AÑADES</h3>
+          <h3 class="stack-subtitulo">Añades</h3>
           <Tabla titulo="Equipos que añades" columnas={['Equipo', 'Alquiler']} variante="partidas" numericas={[1]} />
           <p class="reservas-nota" data-cuota-vence hidden></p>
         </div>
         <div data-bloque="quita" hidden>
-          <h3 class="stack-subtitulo">QUITAS</h3>
+          <h3 class="stack-subtitulo">Quitas</h3>
           <div data-consecuencias></div>
           <div data-tabla-quita-cliente hidden><Tabla titulo="Equipos que quitas" columnas={['Equipo', 'Pagado', 'Se retiene', 'Pasa a crédito']} variante="partidas" numericas={[1, 2, 3]} /></div>
           <div data-tabla-quita-estudio hidden><Tabla titulo="Equipos que quitas" columnas={['Equipo', 'Pagado', 'Rebaja del saldo', 'Pasa a crédito']} variante="partidas" numericas={[1, 2, 3]} /></div>

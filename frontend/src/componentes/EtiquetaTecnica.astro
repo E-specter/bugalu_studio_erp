@@ -40,7 +40,7 @@ const atributos = href ? { href, 'aria-current': esFiltro && aplicado ? ('true' 
     line-height: var(--fuente-interlineado-interfaz);
     text-decoration: none;
     text-transform: uppercase;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal; /* solo parte entre palabras; la columna que la aloja debe darle ancho */
     transition:
       background-color var(--movimiento-duracion-rapida) var(--movimiento-curva-estandar),
       color var(--movimiento-duracion-rapida) var(--movimiento-curva-estandar);

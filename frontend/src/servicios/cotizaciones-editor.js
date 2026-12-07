@@ -91,8 +91,8 @@ export const metodosEditor = {
     const guardar = this.querySelector('[data-envio][type="submit"]');
     const cancelar = this.querySelector('[data-cancelar]');
     this.cabecera(modo === 'nueva'
-      ? { indice: textos.indice, titulo: 'NUEVA COTIZACIÓN', descripcion: 'Arma el precio del proyecto con horas de sala y partidas libres. Se guarda como borrador.', ruta: [['Inicio', '/app/'], textos.seccion, ['Cotizaciones', '/app/cotizaciones/'], ['Nueva']] }
-      : { indice: textos.indice, titulo: 'EDITAR COTIZACIÓN', descripcion: `${cot.titulo} · ${cot.cliente.nombre}`, ruta: [['Inicio', '/app/'], textos.seccion, ['Cotizaciones', '/app/cotizaciones/'], [cot.folio, `/app/cotizaciones/detalle?id=${encodeURIComponent(cot.id)}`], ['Editar']] });
+      ? { indice: textos.indice, titulo: 'Nueva cotización', descripcion: 'Arma el precio del proyecto con horas de sala y partidas libres. Se guarda como borrador.', ruta: [['Inicio', '/app/'], textos.seccion, ['Cotizaciones', '/app/cotizaciones/'], ['Nueva']] }
+      : { indice: textos.indice, titulo: 'Editar cotización', descripcion: `${cot.titulo} · ${cot.cliente.nombre}`, ruta: [['Inicio', '/app/'], textos.seccion, ['Cotizaciones', '/app/cotizaciones/'], [cot.folio, `/app/cotizaciones/detalle?id=${encodeURIComponent(cot.id)}`], ['Editar']] });
     guardar.textContent = modo === 'nueva' ? 'Guardar borrador' : 'Guardar cambios';
     cancelar.href = modo === 'editar' ? `/app/cotizaciones/detalle?id=${encodeURIComponent(cot.id)}` : this.idAsesoria ? `/app/asesorias/detalle?id=${encodeURIComponent(this.idAsesoria)}` : '/app/cotizaciones/';
     // Los paneles E1 y E5 llevan un campo que se llama como parte de su titulo: el nombre de la region no va en aria-labelledby (getByLabel/lectores no los toman por el campo).

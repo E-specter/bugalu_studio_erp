@@ -192,6 +192,10 @@ const escalas = [
     line-height: var(--fuente-interlineado-lectura);
     overflow-wrap: anywhere;
   }
+  /* El aviso de bloqueo es una frase entera: va en tipo oración, no en rótulo. */
+  .cierre .aviso-titulo {
+    text-transform: none;
+  }
   .cierre .cie-pregunta {
     color: var(--color-texto-principal);
     font-weight: var(--fuente-peso-titulo);

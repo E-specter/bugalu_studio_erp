@@ -40,6 +40,7 @@ const atributos = href ? { href } : { type: tipo, disabled: cargando || Boolean(
     font-size: var(--fuente-tamano-base);
     line-height: var(--fuente-interlineado-interfaz);
     text-align: center;
+    white-space: nowrap; /* nunca partir el texto a mitad de palabra en celdas estrechas */
     text-decoration: none;
     cursor: pointer;
     transition:

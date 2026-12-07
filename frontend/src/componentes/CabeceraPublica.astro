@@ -43,13 +43,14 @@ const nav = landing.navegacion;
     min-block-size: var(--medida-cabecera-movil);
     max-inline-size: var(--medida-contenedor-max);
     margin-inline: auto;
-    padding: var(--espacio-2) var(--espacio-4);
+    padding: 0 var(--espacio-4); /* el alto lo fija min-block-size: logo de 54 px + su holgura de 6 px entra en 68 px */
     anchor-name: --cp-barra;
   }
   .cp-logo {
     display: inline-block;
     color: var(--color-marca-lavanda); /* logotipo.md: lavanda sobre navy */
     padding: var(--espacio-1-5);
+    margin-inline-start: calc(-1 * var(--espacio-1-5)); /* el trazo del logo empieza en la columna del contenido, como el del pie */
   }
   .cp-logo :global(svg) {
     block-size: var(--medida-placa-marca);
@@ -116,10 +117,10 @@ const nav = landing.navegacion;
     inline-size: 100%;
     margin-block-start: var(--espacio-4);
   }
-  @supports (position-anchor: --cp-barra) {
+  /* Se ancla al borde inferior real de la barra; sin soporte queda el inset de respaldo de arriba. */
+  @supports (top: anchor(--cp-barra bottom)) {
     .cp-nav {
-      position-anchor: --cp-barra;
-      inset: anchor(bottom) 0 auto 0;
+      top: anchor(--cp-barra bottom);
     }
   }
 

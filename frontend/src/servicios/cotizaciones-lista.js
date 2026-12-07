@@ -8,9 +8,9 @@ import { listarCotizaciones, estadoVisto, plazo, fechaTexto } from './cotizacion
 
 const ROLES = ['administrador', 'profesional', 'cliente'];
 export const TEXTOS = {
-  administrador: { indice: '[A20] PRODUCCIÓN / COTIZACIONES', titulo: 'COTIZACIONES', seccion: ['Proyectos', '/app/proyectos/'], descripcion: 'Las cotizaciones a medida del estudio. Revisa los borradores de los profesionales, emítelas y sigue la respuesta de cada cliente.' },
-  profesional: { indice: '[E4] ASESORÍAS / COTIZACIONES', titulo: 'MIS COTIZACIONES', seccion: ['Asesorías', '/app/asesorias/agenda'], descripcion: 'Las cotizaciones que armaste tras tus asesorías. El Administrador las revisa y las envía al cliente.' },
-  cliente: { indice: '[P7] PRODUCCIÓN / MIS COTIZACIONES', titulo: 'MIS COTIZACIONES', seccion: ['Proyectos', '/app/proyectos/'], descripcion: 'Las propuestas de precio que te hizo el estudio. Al aceptar una, nace tu proyecto y sus horas de sala.' },
+  administrador: { indice: '[A20] PRODUCCIÓN / COTIZACIONES', titulo: 'Cotizaciones', seccion: ['Proyectos', '/app/proyectos/'], descripcion: 'Las cotizaciones a medida del estudio. Revisa los borradores de los profesionales, emítelas y sigue la respuesta de cada cliente.' },
+  profesional: { indice: '[E4] ASESORÍAS / COTIZACIONES', titulo: 'Mis cotizaciones', seccion: ['Asesorías', '/app/asesorias/agenda'], descripcion: 'Las cotizaciones que armaste tras tus asesorías. El Administrador las revisa y las envía al cliente.' },
+  cliente: { indice: '[P7] PRODUCCIÓN / MIS COTIZACIONES', titulo: 'Mis cotizaciones', seccion: ['Proyectos', '/app/proyectos/'], descripcion: 'Las propuestas de precio que te hizo el estudio. Al aceptar una, nace tu proyecto y sus horas de sala.' },
 };
 const VACIO = {
   administrador: ['Aún no hay cotizaciones', 'Crea una para un cliente o espera los borradores de los profesionales: te avisaremos por correo.', 'Nueva cotización', '/app/cotizaciones/nueva'],

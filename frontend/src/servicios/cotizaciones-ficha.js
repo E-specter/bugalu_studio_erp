@@ -45,7 +45,7 @@ export const metodosFicha = {
     const textos = TEXTOS[this.rol];
     this.cabecera({
       indice: textos.indice,
-      titulo: `COTIZACIÓN ${c.folio}`,
+      titulo: `Cotización ${c.folio}`,
       descripcion: this.rol === 'cliente' ? c.titulo : `${c.titulo} · ${c.cliente.nombre}`,
       ruta: [['Inicio', '/app/'], textos.seccion, ['Cotizaciones', '/app/cotizaciones/'], [c.folio]],
     });

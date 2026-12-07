@@ -1,12 +1,73 @@
 ---
 import LayoutApp from '../../layouts/LayoutApp.astro';
+import { destinos } from '../../layouts/destinos-app';
 import EncabezadoPantalla from '../../componentes/EncabezadoPantalla.astro';
+import Icono from '../../componentes/internos/Icono.astro';
+
+// Mismos destinos que la navegación (una sola fuente); cada acceso nace oculto y el layout lo muestra según el rol.
+const accesos = destinos.filter((d) => d.href !== '/app/');
 ---
 
 <LayoutApp titulo="Inicio">
-  <EncabezadoPantalla
-    titulo="Inicio"
-    ruta={[{ etiqueta: 'Inicio' }]}
-    descripcion="Página de prueba del layout de app."
-  />
+  <EncabezadoPantalla titulo="Inicio" ruta={[{ etiqueta: 'Inicio' }]} descripcion="Elige a dónde quieres ir." />
+  <p class="inicio-saludo" data-saludo hidden></p>
+  <ul class="inicio-accesos" aria-label="Accesos">
+    {accesos.map((d) => (
+      <li hidden data-solo={d.solo}>
+        <a class="inicio-acceso" href={d.href}>
+          <Icono nombre={d.icono} tamano="md" />
+          <span class="inicio-nombre">{d.etiqueta}</span>
+          <span class="inicio-descripcion">{d.descripcion}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
 </LayoutApp>
+
+<style>
+  .inicio-saludo {
+    margin: 0 0 var(--espacio-5);
+    color: var(--color-texto-principal);
+    font-size: var(--fuente-tamano-lectura);
+  }
+  .inicio-accesos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--medida-columna-lateral)), 1fr));
+    gap: var(--espacio-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .inicio-accesos > li[hidden] {
+    display: none;
+  }
+  .inicio-acceso {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--espacio-3);
+    row-gap: var(--espacio-1);
+    align-items: center;
+    box-sizing: border-box;
+    block-size: 100%;
+    padding: var(--espacio-4);
+    background: var(--color-fondo-superficie);
+    border: var(--borde-grosor-base) solid var(--color-borde-fuerte);
+    color: var(--color-texto-principal);
+    text-decoration: none;
+  }
+  .inicio-nombre {
+    font-weight: var(--fuente-peso-titulo);
+    overflow-wrap: break-word;
+  }
+  .inicio-descripcion {
+    grid-column: 2;
+    color: var(--color-texto-cuerpo);
+    font-size: var(--fuente-tamano-pequeno);
+  }
+  @media (hover: hover) {
+    .inicio-acceso:hover {
+      background: var(--color-fondo-destacado);
+      box-shadow: var(--sombra-plana);
+    }
+  }
+</style>

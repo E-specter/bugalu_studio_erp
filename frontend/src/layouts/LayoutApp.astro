@@ -6,39 +6,12 @@ import NavegacionTactil from '../componentes/NavegacionTactil.astro';
 import Boton from '../componentes/Boton.astro';
 import Aviso from '../componentes/Aviso.astro';
 import PiePublico from '../componentes/PiePublico.astro';
+import { destinos } from './destinos-app';
 
 interface Props {
   titulo: string;
 }
 const { titulo } = Astro.props;
-// Los destinos con `solo` (roles separados por espacio) nacen ocultos y el script los muestra según el rol del perfil (la API es la barrera real: 403).
-// Etiquetas de 9 caracteres como máximo (navegación táctil). Orden de navegacion-lateral.md#variantes; la barra táctil admite cinco: del sexto en adelante del Administrador (Usuarios, Franjas, Asesorías, Tarifas, Cambios, Textos y Reclamos) van al menú de la cabecera.
-const destinos = [
-  { etiqueta: 'Inicio', href: '/app/', icono: 'house' as const },
-  { etiqueta: 'Reservas', href: '/app/reservas/', icono: 'calendar-check' as const, solo: 'cliente' },
-  { etiqueta: 'Proyectos', href: '/app/proyectos/', icono: 'audio-waveform' as const, solo: 'cliente' }, // RF-08 (icono audio-waveform: el set no trae `music`)
-  { etiqueta: 'Asesorías', href: '/app/asesorias/mias', icono: 'messages-square' as const, solo: 'cliente' },
-  { etiqueta: 'Agenda', href: '/app/agenda/', icono: 'calendar' as const, solo: 'personal administrador', vivo: 'agenda' },
-  { etiqueta: 'Proyectos', href: '/app/proyectos/', icono: 'audio-waveform' as const, solo: 'administrador' },
-  { etiqueta: 'Sesiones', href: '/app/agenda/mias', icono: 'headphones' as const, solo: 'personal' }, // RF-07: MIS SESIONES (9 caracteres como máximo en la barra táctil)
-  { etiqueta: 'Proyectos', href: '/app/proyectos/', icono: 'audio-waveform' as const, solo: 'personal' },
-  { etiqueta: 'Ficha', href: '/app/ficha-tecnico/', icono: 'id-card' as const, solo: 'personal' }, // RF-07 B: FICHA del técnico
-  { etiqueta: 'Ficha', href: '/app/ficha/', icono: 'id-card' as const, solo: 'profesional' },
-  { etiqueta: 'Horarios', href: '/app/horarios/', icono: 'calendar-cog' as const, solo: 'profesional' },
-  { etiqueta: 'Asesorías', href: '/app/asesorias/agenda', icono: 'messages-square' as const, solo: 'profesional' },
-  { etiqueta: 'Pagos', href: '/app/pagos/', icono: 'receipt' as const, solo: 'administrador', vivo: 'pagos' },
-  { etiqueta: 'Accesos', href: '/app/solicitudes/', icono: 'user-plus' as const, solo: 'administrador' },
-  { etiqueta: 'Usuarios', href: '/app/usuarios/', icono: 'users' as const, solo: 'administrador' },
-  { etiqueta: 'Franjas', href: '/app/franjas/', icono: 'calendar-cog' as const, solo: 'administrador' },
-  { etiqueta: 'Parámetros', href: '/app/franjas/parametros', icono: 'sliders-horizontal' as const, solo: 'administrador' }, // RF-11 (d): precios sugeridos y reglas de reserva
-  { etiqueta: 'Asesorías', href: '/app/asesorias/', icono: 'messages-square' as const, solo: 'administrador' },
-  { etiqueta: 'Tarifas', href: '/app/tarifas/', icono: 'tag' as const, solo: 'administrador' },
-  { etiqueta: 'Cambios', href: '/app/cambios/', icono: 'history' as const, solo: 'administrador' },
-  { etiqueta: 'Textos', href: '/app/textos/', icono: 'file-text' as const, solo: 'administrador' },
-  { etiqueta: 'Reclamos', href: '/app/reclamos/', icono: 'book-open' as const, solo: 'administrador' },
-  { etiqueta: 'Reportes', href: '/app/reportes/', icono: 'chart-column' as const, solo: 'administrador' }, // RF-14 A: uso mensual, va al menú móvil
-  { etiqueta: 'Opiniones', href: '/app/evaluaciones/', icono: 'message-square-quote' as const, solo: 'administrador' }, // RF-13: evaluaciones y testimonios, va al menú móvil
-];
 // Un destino queda actual también en sus subrutas (Revisar solicitud); gana la coincidencia más larga.
 const actual = destinos.map((d) => d.href).filter((href) => href === Astro.url.pathname || (href !== '/app/' && Astro.url.pathname.startsWith(href))).sort((a, b) => b.length - a.length)[0] ?? Astro.url.pathname;
 ---
@@ -102,8 +75,9 @@ const actual = destinos.map((d) => d.href).filter((href) => href === Astro.url.p
       a.classList.toggle('tactil-actual', es && a.classList.contains('tactil-destino'));
     });
   }
-  function aplicar(perfil: { rol: string }) {
+  function aplicar(perfil: { rol: string; nombre?: string }) {
     rol = perfil.rol;
+    document.querySelectorAll<HTMLElement>('[data-saludo]').forEach((e) => { e.textContent = `Hola, ${(perfil.nombre ?? '').trim().split(/\s+/)[0] || 'bienvenido'}.`; e.hidden = false; });
     document.querySelectorAll<HTMLElement>('[data-solo]').forEach((e) => (e.hidden = !e.dataset.solo!.split(' ').includes(rol ?? '')));
     document.querySelectorAll<HTMLElement>('[data-solo][data-quitar]').forEach((e) => e.hidden && e.remove()); // islas que no deben quedar en el DOM de otro rol
     marcarActual();
