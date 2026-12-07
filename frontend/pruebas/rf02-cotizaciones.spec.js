@@ -124,7 +124,7 @@ test.describe('lista de cotizaciones por rol', () => {
       await page.setViewportSize({ width: t.ancho, height: t.alto });
       const vistas = await montarLista(page);
       await page.goto('/app/cotizaciones/');
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('COTIZACIONES');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cotizaciones');
       await expect(page.locator('.encabezado-indice')).toHaveText('[A20] PRODUCCIÓN / COTIZACIONES');
       await expect(page.getByText('Las cotizaciones a medida del estudio. Revisa los borradores de los profesionales, emítelas y sigue la respuesta de cada cliente.')).toBeVisible();
       expect(vistas[0].url.search).toBe('');
@@ -184,7 +184,7 @@ test.describe('lista de cotizaciones por rol', () => {
   test('Profesional: MIS COTIZACIONES, sin columna PROFESIONAL, solo el filtro de estado y sin "Nueva cotización"', async ({ page }) => {
     await montarLista(page, { rol: 'profesional', resp: json(200, [R_BORR, R_REV]) });
     await page.goto('/app/cotizaciones/');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('MIS COTIZACIONES');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mis cotizaciones');
     await expect(page.locator('.encabezado-indice')).toHaveText('[E4] ASESORÍAS / COTIZACIONES');
     await expect(page.getByText('Las cotizaciones que armaste tras tus asesorías. El Administrador las revisa y las envía al cliente.')).toBeVisible();
     await expect(page.getByRole('columnheader', { name: /cliente/i })).toHaveCount(1);
@@ -203,7 +203,7 @@ test.describe('lista de cotizaciones por rol', () => {
       await page.setViewportSize({ width: t.ancho, height: t.alto });
       await montarLista(page, { rol: 'cliente', resp: json(200, [R_ACEP, R_EMIT]) });
       await page.goto('/app/cotizaciones/');
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('MIS COTIZACIONES');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mis cotizaciones');
       await expect(page.locator('.encabezado-indice')).toHaveText('[P7] PRODUCCIÓN / MIS COTIZACIONES');
       await expect(page.getByText('Las propuestas de precio que te hizo el estudio. Al aceptar una, nace tu proyecto y sus horas de sala.')).toBeVisible();
       const folios = (await filas(page).allInnerTexts()).map((x) => x.match(/COT-2026-\d{4}/)[0]);
@@ -286,7 +286,7 @@ test.describe('ficha de la cotizacion por rol y estado', () => {
       await page.setViewportSize({ width: t.ancho, height: t.alto });
       await montarFicha(page, { c: cotizacion({ estado: 'en_revision', fecha_vigencia: null, emitida_en: null }) });
       await ficha(page);
-      await expect(page.getByRole('heading', { level: 1 })).toContainText('COTIZACIÓN COT-2026-0002');
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('Cotización COT-2026-0002');
       await expect(page.locator('.encabezado-descripcion')).toContainText('EP de cinco temas · Ana Pérez');
       await expect(page.locator('.encabezado-indice')).toHaveText('[A20] PRODUCCIÓN / COTIZACIONES');
       const c1 = panel(page, /C1 Cotización/);
@@ -651,7 +651,7 @@ test.describe('editor de la cotizacion', () => {
       await page.setViewportSize({ width: t.ancho, height: t.alto });
       const { calculos, guardados } = await montarEditor(page);
       await page.goto('/app/cotizaciones/nueva');
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('NUEVA COTIZACIÓN');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nueva cotización');
       await expect(page.locator('.encabezado-indice')).toHaveText('[A20] PRODUCCIÓN / COTIZACIONES');
       await expect(page.getByText('Arma el precio del proyecto con horas de sala y partidas libres. Se guarda como borrador.')).toBeVisible();
       await expect(fila(page, 1)).toContainText('HORAS DE SALA'); // la nueva empieza con una fila de horas vacia
@@ -859,7 +859,7 @@ test.describe('editor de la cotizacion', () => {
     await simular(page, 'GET', `/cotizaciones/${CID}`, json(200, medida));
     const puts = await simular(page, 'PUT', `/cotizaciones/${CID}`, json(200, medida));
     await page.goto(`/app/cotizaciones/editar?id=${CID}`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('EDITAR COTIZACIÓN');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Editar cotización');
     await expect(page.locator('.encabezado-descripcion')).toHaveText('EP de cinco temas · Ana Pérez');
     await expect(page.getByLabel('Título')).toHaveValue('EP de cinco temas');
     await expect(page.getByLabel('Vigencia')).toHaveValue('30');

@@ -474,3 +474,25 @@ test('vista Stack del Administrador, S0 NO DISPONIBLES: EN REPARACIÓN en Aviso 
   for (const t of ['EN REPARACIÓN', 'DE BAJA']) await expect(etq(t).locator('svg'), t).toHaveCount(0);
   expect(await etq('EN REPARACIÓN').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(243, 227, 166)');
 });
+
+// --- Diseno V2 ronda 3 (dev-audit, 2026-12-07): Boton con white-space: nowrap; el dialogo CONFIRMAR CAMBIOS con nombres largos a 320 px ---
+test('320 px: CONFIRMAR CAMBIOS con nombres de equipo largos (añade y quita) no saca ningun boton ni texto de la vista', async ({ page }) => {
+  const { botonesFuera, desbordeDocumento } = await import('./ayudas-v2.js');
+  const LARGO = 'Universal Audio Teletronix LA-2A Classic Leveling Amplifier';
+  const comp = { ...COMP, nombre: LARGO };
+  const nuevo = { ...LIBRES[3], nombre: 'Neve 1073 Preamplificador de micrófono con ecualizador clase A' };
+  const detalles = { agregados: [{ id: nuevo.id, nombre: nuevo.nombre, monto: '50.00' }], cuota: AGREGA.cuota, quitados: [{ ...QUITA(2).quitados[0], nombre: LARGO }], nivel: 2 };
+  await page.setViewportSize({ width: 320, height: 700 });
+  await montar(page, { r: reserva({ equipos: [MIC, comp] }), libres: [LIBRES[0], LIBRES[1], { ...LIBRES[2], nombre: LARGO }, nuevo], put: (r) => r.fulfill(D428(detalles)) });
+  await stack(page);
+  await casilla(page, 'Universal Audio').uncheck();
+  await casilla(page, 'Neve 1073 Preamplificador').check();
+  await guardar(page).click();
+  const panel = page.locator('[data-confirmacion]');
+  await expect(panel.getByRole('heading', { name: 'Confirmar cambios', exact: true })).toBeFocused();
+  await expect(panel.getByRole('heading', { name: 'Añades', exact: true })).toBeVisible();
+  await expect(panel.getByRole('heading', { name: 'Quitas', exact: true })).toBeVisible();
+  await page.screenshot({ path: 'pruebas/capturas/v2-ronda3-stack-confirmar-320.png', fullPage: true });
+  expect(await botonesFuera(page)).toEqual([]);
+  expect(await desbordeDocumento(page)).toBeLessThanOrEqual(0);
+});

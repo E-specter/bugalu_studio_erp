@@ -1,4 +1,4 @@
-// Capturas de la demo del 9-dic (dev-audit, V2 ronda 2): 10 pantallas a 1440 px con los datos reales de la base de desarrollo.
+// Capturas de la demo del 9-dic (dev-audit, V2 rondas 2 y 3): 10 pantallas a 1440 px con los datos reales de la base de desarrollo.
 // Solo navega (GET): no pulsa acciones que escriban. Registra errores de consola y respuestas >= 400 de la API por pantalla.
 import { test, expect } from '@playwright/test';
 
@@ -52,16 +52,33 @@ test('admin: inicio, agenda, proyectos, ficha en cierre, pagos, reportes y opini
   await capturar(page, f, 'admin-opiniones', '/app/evaluaciones/');
 });
 
-test('cliente: mis proyectos y la revision de una version', async ({ page }) => {
+test('cliente: inicio, mis proyectos y la revision de la v1 de «Tierra Mía» con observaciones a 0:12, 0:27 y 0:41', async ({ page }) => {
   const f = vigilar(page);
   await entrar(page, CUENTAS.vale);
+  await capturar(page, f, 'cliente-inicio', '/app/');
   await capturar(page, f, 'cliente-mis-proyectos', '/app/proyectos/');
-  const detalle = await page.locator('a[href*="/app/proyectos/detalle"]').first().getAttribute('href');
+  await expect(page.locator('a[href*="/app/proyectos/detalle"]').first()).toBeAttached({ timeout: 20_000 });
+  const enlaces = await page.locator('a[href*="/app/proyectos/detalle"]').evaluateAll((as) => as.map((a) => [a.closest('tr, li, article')?.textContent ?? a.textContent, a.getAttribute('href')]));
+  const detalle = (enlaces.find(([t]) => /Tierra Mía/.test(t)) ?? enlaces[0])[1];
   await page.goto(detalle);
   await page.waitForLoadState('networkidle');
   await expect(page.locator('a[href*="/app/proyectos/version"]').first()).toBeAttached({ timeout: 20_000 });
-  const version = await page.locator('a[href*="/app/proyectos/version"]').first().getAttribute('href');
-  await capturar(page, f, 'cliente-revision-version', version);
+  const versiones = await page.locator('a[href*="/app/proyectos/version"]').evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute('href')))]);
+  console.log(`[versiones] ${versiones.length}`);
+  for (const v of versiones) {
+    await page.goto(v);
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(1500);
+    const cuerpo = await page.locator('main').innerText();
+    if (['0:12', '0:27', '0:41'].every((m) => cuerpo.includes(m))) {
+      // el reproductor no deja la red en reposo (networkidle): se captura sin esperarlo
+      const tiempos = [...new Set(cuerpo.match(/\d{1,2}:\d{2}/g) ?? [])].join(' ');
+      await page.screenshot({ path: `${DIR}/demo-cliente-revision-version.png`, fullPage: true });
+      console.log(`[cliente-revision-version] ${v} | tiempos en pantalla: ${tiempos} | ${f.length ? f.join(' ; ') : 'sin errores'}`);
+      return;
+    }
+  }
+  throw new Error('ninguna version con observaciones a 0:12, 0:27 y 0:41');
 });
 
 test('profesional: su agenda', async ({ page }) => {

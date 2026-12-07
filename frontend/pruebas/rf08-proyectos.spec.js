@@ -1867,3 +1867,22 @@ test.describe('axe en las demas vistas y tamanos', () => {
     });
   }
 });
+
+// --- Diseno V2 ronda 3 (dev-audit, 2026-12-07): EtiquetaTecnica con overflow-wrap: normal; en la ficha (F2 matriz y F3) ninguna etiqueta
+// parte una palabra ni se sale de su celda, a 320, 1024 y 1440 px, para el Administrador (con selectores) y el cliente (en lectura) ---
+for (const rol of ['administrador', 'cliente']) {
+  for (const ancho of [320, 1024, 1440]) {
+    test(`F2 ${rol} a ${ancho} px: ninguna etiqueta parte palabras ni se sale de su celda; sin desborde de pagina`, async ({ page }) => {
+      const { palabrasPartidas, etiquetasFuera, desbordeDocumento } = await import('./ayudas-v2.js');
+      await page.setViewportSize({ width: ancho, height: 900 });
+      await montarFicha(page, { rol, p: rol === 'cliente' ? sinNotas(proyecto()) : proyecto() });
+      await ficha(page);
+      await expect(page.getByRole('region', { name: /F2 Avance por tema/i })).toBeVisible();
+      await expect(page.locator('.etiqueta:visible').first()).toBeVisible();
+      await page.screenshot({ path: `pruebas/capturas/v2-ronda3-f2-${rol}-${ancho}.png`, fullPage: true });
+      expect(await palabrasPartidas(page)).toEqual([]);
+      expect(await etiquetasFuera(page)).toEqual([]);
+      expect(await desbordeDocumento(page)).toBeLessThanOrEqual(0);
+    });
+  }
+}

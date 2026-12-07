@@ -534,3 +534,27 @@ for (const [modo, rol, selector] of [['reserva', null, '.cal-celda[data-estado="
     expect(real).toEqual(esperado);
   });
 }
+
+// --- Diseno V2 ronda 3 (dev-audit, 2026-12-07): EtiquetaTecnica con overflow-wrap: normal; en la agenda semanal ninguna etiqueta
+// (estado, PAGO POR VALIDAR) parte una palabra ni se sale de su celda, a 320, 1024 y 1440 px ---
+for (const ancho of [320, 1024, 1440]) {
+  for (const rol of ['personal', 'administrador']) {
+    test(`agenda semanal (${rol}) a ${ancho} px: etiquetas sin palabras partidas ni fuera de su celda; sin desborde`, async ({ page }) => {
+      const { palabrasPartidas, etiquetasFuera, desbordeDocumento } = await import('./ayudas-v2.js');
+      await page.setViewportSize({ width: ancho, height: 900 });
+      const disp = disponibilidad({ conDetalle: true });
+      disp.ocupados[0].detalle.pago_por_validar = true;
+      await montar(page, { rol, disp });
+      await page.route(`${API}/asignaciones/pendientes`, (r) => r.fulfill(json(200, [])));
+      await page.goto('/app/agenda/?vista=semana&fecha=2026-11-16');
+      await expect(titulo(page)).toHaveText(/semana del 16 al 22 nov 2026/i);
+      // en movil la semana es una lista de dias: se abren todos
+      await page.evaluate(() => document.querySelectorAll('bugalu-calendario details').forEach((d) => { d.open = true; }));
+      await expect(page.locator('bugalu-calendario .etiqueta:visible', { hasText: 'PAGO POR VALIDAR' }).first()).toBeVisible(); // a 320 px puede salir en la celda y en el resumen del dia
+      await page.screenshot({ path: `pruebas/capturas/v2-ronda3-agenda-${rol}-${ancho}.png`, fullPage: true });
+      expect(await palabrasPartidas(page, 'bugalu-calendario .etiqueta')).toEqual([]);
+      expect(await etiquetasFuera(page, 'bugalu-calendario .etiqueta')).toEqual([]);
+      expect(await desbordeDocumento(page)).toBeLessThanOrEqual(0);
+    });
+  }
+}
