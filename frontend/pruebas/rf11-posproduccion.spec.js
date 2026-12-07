@@ -1138,7 +1138,7 @@ test.describe('R4 de la revisión con una ronda extra por pagar', () => {
     await simularObservaciones(page, e);
     await simular(page, 'GET', `/proyectos/${PID}/saldo`, saldoCon ?? ((r) => r.fulfill(json(200, saldo(cuotas)))));
     await revision(page);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/MEZCLA V2\.1/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Mezcla V2\.1/);
     return e;
   }
   const agotadas = (page) => page.locator('[data-agotadas]');
@@ -1182,7 +1182,7 @@ test.describe('R4 de la revisión con una ronda extra por pagar', () => {
     await simularObservaciones(page, e);
     await simular(page, 'GET', `/proyectos/${PID}/saldo`, (r) => { pedidos += 1; return r.fulfill(json(200, saldo())); });
     await revision(page);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/MEZCLA V2\.1/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Mezcla V2\.1/);
     expect(pedidos).toBe(0);
   });
 

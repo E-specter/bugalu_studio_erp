@@ -126,7 +126,7 @@ test.describe('lista de proyectos', () => {
       await page.setViewportSize({ width: t.ancho, height: t.alto });
       const vistas = await montarLista(page);
       await page.goto('/app/proyectos/');
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('PROYECTOS');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Proyectos');
       await expect(page.locator('.encabezado-indice')).toHaveText('[A19] PRODUCCIÓN / PROYECTOS');
       await expect(page.getByText('Todos los proyectos del estudio. Revisa las propuestas de los clientes y sigue el avance de cada tema.')).toBeVisible();
       expect(vistas[0].url.search).toBe('');
@@ -254,7 +254,7 @@ test.describe('lista de proyectos', () => {
   test('ingeniero: MIS PROYECTOS, sin selectores ni "Nuevo proyecto", filtro de estado sin PROPUESTOS', async ({ page }) => {
     await montarLista(page, { rol: 'personal', resp: json(200, [D, C]) });
     await page.goto('/app/proyectos/');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('MIS PROYECTOS');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mis proyectos');
     await expect(page.locator('.encabezado-indice')).toHaveText('[R4] PRODUCCIÓN / MIS PROYECTOS');
     await expect(page.getByText('Los proyectos que tienes asignados. Marca el avance de cada tema por fase y deja tus notas técnicas.')).toBeVisible();
     expect((await page.getByRole('columnheader').allInnerTexts()).join('|')).not.toMatch(/ingeniero/i);
@@ -273,7 +273,7 @@ test.describe('lista de proyectos', () => {
       await page.setViewportSize({ width: t.ancho, height: t.alto });
       await montarLista(page, { rol: 'cliente', resp: json(200, [resumen(), resumen({ id: P2, folio: 'P-2026-00014', estado: 'propuesto', nombre: 'Disco de cumbia', ingeniero: null, fecha_entrega: null })]) });
       await page.goto('/app/proyectos/');
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('MIS PROYECTOS');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mis proyectos');
       await expect(page.locator('.encabezado-indice')).toHaveText('[P6] PRODUCCIÓN / MIS PROYECTOS');
       await expect(page.getByText('Tus proyectos con el estudio: sus temas, en qué fase va cada uno y la fecha de entrega.')).toBeVisible();
       await expect(page.getByRole('link', { name: 'Proponer proyecto' })).toHaveAttribute('href', '/app/proyectos/proponer');
@@ -394,7 +394,7 @@ test.describe('ficha: propuesta (F0)', () => {
     const consola = vigilarConsola(page);
     await montarFicha(page, { p: propuesto({ nota: 'Quiero guitarras limpias.\nSin reverb.' }) });
     await ficha(page);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('PROYECTO P-2026-00012');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Proyecto P-2026-00012');
     await expect(page.locator('.encabezado-descripcion')).toContainText('Disco de salsa · Ana Beat (Ana Pérez) · Salsa');
     await expect(page.locator('.encabezado-indice')).toHaveText('[A19] PRODUCCIÓN / PROYECTOS');
     const f0 = panel(page, /F0 Propuesta del cliente/i);
@@ -530,7 +530,7 @@ test.describe('ficha: avance por tema y fase (F2, F3)', () => {
       await page.setViewportSize({ width: t.ancho, height: t.alto });
       await montarFicha(page);
       await ficha(page);
-      await expect(page.getByRole('heading', { level: 1 })).toContainText('PROYECTO P-2026-00012');
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('Proyecto P-2026-00012');
       await expect(panel(page, /F1 Proyecto/i)).toContainText(EST.activo);
       await expect(panel(page, /F1 Proyecto/i)).toContainText('Luis Mora');
       await expect(panel(page, /F1 Proyecto/i)).toContainText('3 de 12 tareas hechas');
@@ -1062,7 +1062,7 @@ test.describe('ficha: avisos, errores de carga y sin JS', () => {
       if (f.reintentar) {
         cae = false;
         await page.getByRole('button', { name: 'Reintentar' }).click();
-        await expect(page.getByRole('heading', { level: 1 })).toContainText('PROYECTO P-2026-00012');
+        await expect(page.getByRole('heading', { level: 1 })).toContainText('Proyecto P-2026-00012');
       }
     });
   }
@@ -1073,7 +1073,7 @@ test.describe('ficha: avisos, errores de carga y sin JS', () => {
     await ficha(page);
     await expect(page.getByText('Cargando proyecto…').first()).toBeVisible();
     await expect(page.locator('[aria-busy="true"]').first()).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('PROYECTO P-2026-00012');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Proyecto P-2026-00012');
   });
 
   test('con `null` explicito en lugar de claves omitidas la ficha tambien se pinta', async ({ page }) => {
@@ -1123,7 +1123,7 @@ test.describe('alta del Administrador (/app/proyectos/nuevo)', () => {
       await page.setViewportSize({ width: t.ancho, height: t.alto });
       await montarForm(page);
       await page.goto('/app/proyectos/nuevo');
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('NUEVO PROYECTO');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nuevo proyecto');
       await expect(page.getByText('Ábrelo para un cliente con sus fases y sus temas. Queda activo al crearlo.')).toBeVisible();
       await expect(page.locator('.encabezado-indice')).toHaveText('[A19] PRODUCCIÓN / PROYECTOS');
       await expect(page.getByLabel(/^cliente/i)).toContainText('Ana Beat (Ana Pérez)');
@@ -1156,7 +1156,7 @@ test.describe('alta del Administrador (/app/proyectos/nuevo)', () => {
     await page.goto('/app/proyectos/nuevo');
     await rellenarAlta(page);
     await page.getByRole('button', { name: 'Crear proyecto' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('PROYECTO P-2026-00012');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Proyecto P-2026-00012');
     await expect(page.getByText(/Proyecto P-2026-00012 creado\. Avisamos a .+ por correo\./)).toBeVisible();
     expect(page.url()).toContain(`/app/proyectos/detalle?id=${PID}`);
     expect(post).toHaveLength(1);
@@ -1372,7 +1372,7 @@ test.describe('alta del Administrador (/app/proyectos/nuevo)', () => {
     await rellenarAlta(page);
     await page.getByRole('button', { name: 'Crear proyecto' }).dblclick();
     await expect(page.getByRole('button', { name: 'Creando…' })).toBeDisabled();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('PROYECTO P-2026-00012');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Proyecto P-2026-00012');
     expect(post).toHaveLength(1);
   });
 
@@ -1416,7 +1416,7 @@ test.describe('propuesta del cliente (/app/proyectos/proponer)', () => {
     const consola = vigilarConsola(page);
     const { post } = await montarForm(page, { rol: 'cliente', post: json(201, sinNotas(propuesto())) });
     await page.goto('/app/proyectos/proponer');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('PROPÓN TU PROYECTO');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Propón tu proyecto');
     await expect(page.getByText('Cuéntanos qué quieres grabar. El estudio revisará tu propuesta y te avisará por correo.')).toBeVisible();
     await expect(page.locator('.encabezado-indice')).toHaveText('[P6] PRODUCCIÓN / MIS PROYECTOS');
     await expect(page.getByLabel(/^cliente/i)).toHaveCount(0);
@@ -1472,7 +1472,7 @@ test.describe('edicion (/app/proyectos/editar?id=&parte=)', () => {
   test('datos: llega prellenado; solo envia lo cambiado, la entrega solo si cambio, e ingeniero null con "Sin asignar"', async ({ page }) => {
     const { patch } = await montarForm(page, { patch: json(200, proyecto()) });
     await editar(page, 'datos');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('EDITAR DATOS');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Editar datos');
     await expect(page.locator('.encabezado-descripcion')).toContainText('Disco de salsa · Ana Beat (Ana Pérez)');
     await expect(page.getByLabel('Nombre del proyecto')).toHaveValue('Disco de salsa');
     await expect(page.getByLabel('Género')).toHaveValue('Salsa');
@@ -1558,7 +1558,7 @@ test.describe('edicion (/app/proyectos/editar?id=&parte=)', () => {
   test('fases: filas con su id, renombrar y mover conservan el id y el PUT lleva el orden', async ({ page }) => {
     const { fases } = await montarForm(page, { p: proyectoSinVencidas(), putFases: json(200, proyecto()) });
     await editar(page, 'fases');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('EDITAR FASES');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Editar fases');
     await expect(campoFase(page, 2)).toHaveValue('Grabación');
     await expect(nombreFase(page, 3).getByLabel('Fecha límite')).toHaveValue('2026-12-01');
     await campoFase(page, 1).fill('Pre-producción');
@@ -1614,7 +1614,7 @@ test.describe('edicion (/app/proyectos/editar?id=&parte=)', () => {
   test('temas: duracion en m:ss con sus segundos, ids conservados y aviso al volver', async ({ page }) => {
     const { temas } = await montarForm(page, { putTemas: json(200, proyecto()) });
     await editar(page, 'temas');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('EDITAR TEMAS');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Editar temas');
     await expect(campoTema(page, 1, 'Duración')).toHaveValue('3:45');
     await expect(campoTema(page, 2, 'Duración')).toHaveValue('');
     await campoTema(page, 2).fill('Verso 1');

@@ -16,7 +16,7 @@ const onda = (page) => page.getByRole('slider', { name: 'Posición en la versió
 const ahora = (page) => page.locator('bugalu-reproductor [data-actual]');
 const play = (page) => page.getByRole('button', { name: /^(Reproducir|Pausar)$/ });
 const estado = (page, texto) => page.getByRole('status').filter({ hasText: texto });
-const cargada = async (page) => expect(page.getByRole('heading', { level: 1 })).toHaveText(/MEZCLA V2\.1|MÁSTER|MULTIPISTA/);
+const cargada = async (page) => expect(page.getByRole('heading', { level: 1 })).toHaveText(/MEZCLA V2\.1|MÁSTER|MULTIPISTA/i); // tipo oracion desde V2 (ajuste dev-audit ronda 2)
 
 async function abrir(page, { rol = 'cliente', observaciones = [], acciones = true, ...resto } = {}) {
   const e = await montarRevision(page, { rol, observaciones, ...resto });
@@ -39,7 +39,7 @@ async function dejar(page, { instante, categoria = 'Voz', texto = 'Más aire en 
 test.describe('Página y datos', () => {
   test('encabezado: tipo y versión, folio en la ruta, índice por rol, tema y proyecto; estado en texto', async ({ page }) => {
     const { consola } = await abrir(page);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('MEZCLA V2.1');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mezcla V2.1');
     await expect(page.getByText('[P6] PRODUCCIÓN / REVISIÓN')).toBeVisible();
     await expect(page.getByText('Intro · Disco de salsa')).toBeVisible();
     await expect(page.getByRole('link', { name: 'P-2026-00012' })).toHaveAttribute('href', `/app/proyectos/detalle?id=${PID}`);

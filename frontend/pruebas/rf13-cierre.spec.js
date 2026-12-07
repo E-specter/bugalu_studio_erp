@@ -1842,7 +1842,7 @@ test.describe('RF-10 dentro de un proyecto en cierre (precision 2: el backend re
       await simularObservaciones(page, e);
       e.crearCon = () => errorApi(409, 'estado_no_valido'); // la version sigue en_revision: lo que cambio es el proyecto
       await revision(page);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(/MEZCLA V2\.1/);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Mezcla V2\.1/);
       const f = page.getByRole('region', { name: /Nueva observación/ });
       await f.getByLabel('Instante').fill('0:10');
       await f.getByLabel('Categoría').selectOption({ label: 'Voz' });

@@ -1185,3 +1185,35 @@ test.describe('reservar con horas de una cotizacion', () => {
     }
   });
 });
+
+// --- Diseno V2 ronda 2 (dev-audit, 2026-12-07): las etiquetas de estado de la lista las pinta sello(); `check` solo en Exito ---
+test('lista: Aceptada en Exito con un `check`; las demas (Emitida, Vencida, Borrador, En revision...) sin icono y con su tono', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await montarLista(page);
+  await page.goto('/app/cotizaciones/');
+  const aceptada = page.locator('.etiqueta:visible', { hasText: /^\s*Aceptada\s*$/ }).first();
+  await expect(aceptada).toHaveClass(/etiqueta-exito/);
+  await expect(aceptada.locator('svg')).toHaveCount(1);
+  expect(await aceptada.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(199, 232, 208)');
+  const malas = await page.locator('.etiqueta').evaluateAll((es) => es.filter((e) => e.checkVisibility() && !e.classList.contains('etiqueta-aplicada'))
+    .map((e) => ({ t: e.textContent.trim(), clases: [...e.classList].filter((c) => /^etiqueta-/.test(c)), n: e.querySelectorAll('svg').length }))
+    .filter((x) => x.clases.length !== 1 || x.n !== (x.clases[0] === 'etiqueta-exito' ? 1 : 0)));
+  expect(malas).toEqual([]);
+  for (const [t, fondo] of [['Vencida', 'rgb(255, 184, 153)'], ['En revisión', 'rgb(243, 227, 166)']]) {
+    expect(await page.locator('.etiqueta:visible', { hasText: t }).first().evaluate((e) => getComputedStyle(e).backgroundColor), t).toBe(fondo);
+  }
+});
+
+// --- Diseno V2 ronda 2 (dev-audit, 2026-12-07): titulos en tipo oracion (figma-v2/resumen-cambios.md); el h1 lo pinta la isla ---
+for (const [rol, ruta] of [['administrador', '/app/cotizaciones/'], ['administrador', '/app/cotizaciones/nueva'], ['cliente', '/app/cotizaciones/']]) {
+  test(`tipo oracion: el h1 de ${ruta} (${rol}) no va en mayusculas`, async ({ page }) => {
+    await montarLista(page, { rol });
+    await page.goto(ruta);
+    const h1 = page.getByRole('heading', { level: 1 });
+    await expect(h1).not.toHaveText('');
+    await expect(h1).not.toHaveText(/^\s*\[?$/);
+    const texto = (await h1.textContent()).replace(/COT-[\d-]+/, '').trim();
+    expect(texto.length).toBeGreaterThan(3);
+    expect(texto, texto).not.toBe(texto.toUpperCase());
+  });
+}

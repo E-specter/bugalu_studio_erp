@@ -561,11 +561,11 @@ for (const t of tamanos) {
     await page.setViewportSize({ width: t.ancho, height: t.alto });
     await comoRol(page, 'administrador');
     await page.goto('/app/reclamos/transcribir');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('TRANSCRIBIR HOJA');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Transcribir hoja');
     await expect(page.locator('.encabezado-indice')).toHaveText('[A12] CONTROL / RECLAMOS');
     await expect(page.locator('.encabezado-ruta li')).toHaveText(['Inicio', 'Reclamos', 'Transcribir']);
     await expect(page.getByRole('link', { name: 'Volver a reclamos' })).toHaveAttribute('href', '/app/reclamos/');
-    await expect(page.locator('form h2')).toHaveText(['T0 HOJA FÍSICA', '1 IDENTIFICACIÓN DEL CONSUMIDOR RECLAMANTE', '2 IDENTIFICACIÓN DEL BIEN CONTRATADO', '3 DETALLE DE LA RECLAMACIÓN Y PEDIDO DEL CONSUMIDOR']);
+    await expect(page.locator('form h2')).toHaveText(['T0 Hoja física', '1 Identificación del consumidor reclamante', '2 Identificación del bien contratado', '3 Detalle de la reclamación y pedido del consumidor']);
     await expect(page.locator('input[name="sitio_web"]')).toHaveCount(0);
     await expect(page.getByText('La formulación del reclamo no impide acudir')).toHaveCount(0);
     await expect(page.getByText('La fecha y la hora en que el consumidor llenó la hoja, no las de hoy.')).toBeVisible();

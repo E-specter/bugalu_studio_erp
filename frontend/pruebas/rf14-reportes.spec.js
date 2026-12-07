@@ -685,7 +685,7 @@ test.describe('accesibilidad y adaptacion', () => {
     expect(texto).not.toContain('Descargar CSV');
     await expect(page.locator('[data-controles]')).toBeHidden();
     await expect(page.locator('[data-reporte]')).toHaveCount(0);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('REPORTES');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Reportes');
     await expect(page.locator('[data-salida]')).toBeHidden(); // el panel "Cargando…" se esconde sin JS
     await contexto.close();
   });
@@ -693,7 +693,7 @@ test.describe('accesibilidad y adaptacion', () => {
   test('estructura: un h1, cada seccion con su h2, cada tabla con h3 y caption, enlaces de secciones con ancla', async ({ page }) => {
     await abrir(page, MES);
     await listo(page);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('REPORTES');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Reportes');
     await expect(page).toHaveTitle('Reportes · Bugalú Studio');
     await expect(page.locator('.encabezado-indice')).toHaveText('[A21] CONTROL / REPORTES');
     await expect(page.locator('.encabezado-ruta li')).toHaveText(['Inicio', 'Reportes']);

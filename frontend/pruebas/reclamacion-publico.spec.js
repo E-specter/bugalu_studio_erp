@@ -69,7 +69,7 @@ for (const t of tamanos) {
     await page.goto('/libro-de-reclamaciones/');
     await expect(page).toHaveTitle('Paso 1 de 2 · Libro de Reclamaciones · Bugalú Studio');
     await expect(page.getByText('PASO 1 DE 2 · COMPLETA LA HOJA')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('LIBRO DE RECLAMACIONES');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Libro de reclamaciones');
     await expect(page.getByText('Presenta un reclamo o una queja sobre nuestros servicios. No necesitas cuenta.')).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'HOJA DE RECLAMACIÓN' })).toBeVisible();
     await expect(page.getByText('N.º Se asigna al enviar')).toBeVisible();
@@ -78,7 +78,7 @@ for (const t of tamanos) {
     await expect(proveedor).toContainText('Aural Perú E.I.R.L.');
     await expect(proveedor).toContainText('20615656128');
     await expect(proveedor).toContainText('Av. Javier Prado Este 5920, La Molina, Lima');
-    expect(await page.locator('form h2').allTextContents()).toEqual(['1 IDENTIFICACIÓN DEL CONSUMIDOR RECLAMANTE', '2 IDENTIFICACIÓN DEL BIEN CONTRATADO', '3 DETALLE DE LA RECLAMACIÓN Y PEDIDO DEL CONSUMIDOR']);
+    expect(await page.locator('form h2').allTextContents()).toEqual(['1 Identificación del consumidor reclamante', '2 Identificación del bien contratado', '3 Detalle de la reclamación y pedido del consumidor']);
     await expect(page.getByText('Todos los datos son obligatorios salvo los marcados como opcionales.')).toBeVisible();
     // Definiciones literales del Anexo I y leyendas.
     await expect(page.getByText('RECLAMO: Disconformidad relacionada a los productos o servicios.').first()).toBeVisible();
@@ -224,7 +224,7 @@ test('menor de edad: aparece el grupo del tutor, que se exige y se envia', async
   await expect(page.locator('article.hoja').getByText('Menor de edad', { exact: true })).toBeVisible();
   await expect(page.locator('article.hoja').getByText('Rosa Pérez')).toBeVisible();
   await enviar(page).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('HOJA REGISTRADA');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoja registrada');
   expect(vistas[0].datos.es_menor).toBe(true);
   expect(vistas[0].datos.representante).toEqual({ nombre: 'Rosa Pérez', domicilio: 'Av. Siempre Viva 123, Lima', correo: 'rosa@correo.com' });
 });
@@ -287,7 +287,7 @@ for (const t of tamanos) {
     const vistas = await montar(page, { envio: json(201, hoja({ adjuntos: [{ n: 1, nombre: 'voucher.png', tipo: 'image/png', tamano: 70 }] })) });
     await aConfirmar(page, { adjuntos: archivo() });
     await enviar(page).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('HOJA REGISTRADA');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoja registrada');
     await expect(page).toHaveTitle('Hoja N.º 000000001-2026 registrada · Libro de Reclamaciones · Bugalú Studio');
     expect(vistas).toHaveLength(1);
     expect(vistas[0].tipo).toMatch(/^multipart\/form-data; boundary=/);
@@ -329,7 +329,7 @@ test('el campo trampa lleno no pierde el reclamo: viaja en datos.sitio_web y se 
   await page.locator('input[name="sitio_web"]').evaluate((e) => (e.value = 'http://spam.example'));
   await revisar(page).click();
   await enviar(page).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('HOJA REGISTRADA');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoja registrada');
   expect(vistas[0].datos.sitio_web).toBe('http://spam.example');
 });
 
@@ -357,7 +357,7 @@ test('enviando: boton en carga, "Corregir datos" deshabilitado y aviso a los 10 
   await page.clock.runFor(10_000);
   await expect(page.locator('[data-progreso]')).toHaveText('Subiendo los adjuntos, puede tardar un minuto.');
   soltar();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('HOJA REGISTRADA');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoja registrada');
 });
 
 test('enviando sin adjuntos: el aviso lento es otro', async ({ page }) => {
@@ -371,7 +371,7 @@ test('enviando sin adjuntos: el aviso lento es otro', async ({ page }) => {
   await page.clock.runFor(10_000);
   await expect(page.locator('[data-progreso]')).toHaveText('Seguimos registrando tu hoja…');
   soltar();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('HOJA REGISTRADA');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoja registrada');
 });
 
 // --- 6. Errores del envio ---
@@ -415,7 +415,7 @@ test('un error y un reenvio posterior: la hoja se registra una vez cuando el ser
   await enviar(page).click();
   await expect(avisos(page)).toContainText('El Libro de Reclamaciones no responde');
   await enviar(page).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('HOJA REGISTRADA');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoja registrada');
   expect(vistas).toHaveLength(2);
   expect(vistas[1].datos).toEqual(vistas[0].datos);
 });
@@ -592,7 +592,7 @@ test('reintento con sesion que responde 200 y en_tu_cuenta:false: no promete Mis
   await enviar(page).click();
   await expect(avisos(page)).toContainText('El Libro de Reclamaciones no responde');
   await enviar(page).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('HOJA REGISTRADA');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoja registrada');
   await expect(avisos(page)).not.toContainText('Mis reclamos');
   await expect(avisos(page)).toContainText('Esta hoja no quedó en tu cuenta: guarda o imprime esta constancia antes de salir.');
   await expect(page.getByRole('link', { name: 'Ver mis reclamos' })).toBeHidden();
@@ -604,7 +604,7 @@ test('adjuntos_no_guardados: la constancia dice que archivos faltan, que la hoja
   await montar(page, { envio: json(201, hoja({ adjuntos: [{ n: 1, nombre: 'voucher.png', tipo: 'image/png', tamano: 70 }], adjuntos_no_guardados: [2, 3] })) });
   await aConfirmar(page, { adjuntos: [archivo('voucher.png'), archivo('captura.png'), archivo('chat.png')] });
   await enviar(page).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('HOJA REGISTRADA');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoja registrada');
   const nota = page.locator('[data-avisos] .aviso-aviso');
   await expect(nota).toContainText('No pudimos guardar 2 adjuntos');
   await expect(nota).toContainText('captura.png, chat.png');
@@ -623,7 +623,7 @@ test('sesion vencida (el servidor responde 401 al token): se reenvia una vez sin
   await page.locator('#rc-pedido').fill('Que me pidan disculpas por escrito.');
   await revisar(page).click();
   await enviar(page).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('HOJA REGISTRADA');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoja registrada');
   expect(vistas.map((v) => v.auth)).toEqual(['Bearer token-de-prueba', undefined]);
   // La hoja no quedo en la cuenta: la constancia no promete Mis reclamos y pide guardarla o imprimirla.
   await expect(avisos(page)).toContainText('Esta hoja no quedó en tu cuenta: guarda o imprime esta constancia antes de salir.');
@@ -644,7 +644,7 @@ test('sesion vencida que no se puede renovar: el envio sale sin token', async ({
   const vistas = await simularEnvio(page);
   await aConfirmar(page);
   await enviar(page).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('HOJA REGISTRADA');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoja registrada');
   expect(vistas).toHaveLength(1);
   expect(vistas[0].auth).toBeUndefined();
   await expect(page.getByRole('link', { name: 'Volver al inicio' })).toBeVisible();
@@ -655,7 +655,7 @@ test('imprimir: boton Imprimir llama a window.print y el estilo de impresion dej
   await montar(page, { envio: json(201, hoja({ adjuntos: [{ n: 1, nombre: 'voucher.png', tipo: 'image/png', tamano: 70 }] })) });
   await aConfirmar(page);
   await enviar(page).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('HOJA REGISTRADA');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoja registrada');
   await page.getByRole('button', { name: 'Imprimir o guardar en PDF' }).click();
   expect(await page.evaluate(() => window.__impreso)).toBe(1);
   await page.emulateMedia({ media: 'print' });
@@ -692,7 +692,7 @@ test('doble envio: dblclick y dos enviar() sobre el elemento mandan una sola pet
   await page.waitForTimeout(300);
   expect(vistas).toHaveLength(1);
   soltar();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('HOJA REGISTRADA');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoja registrada');
   expect(vistas).toHaveLength(1);
 });
 
@@ -707,7 +707,7 @@ test('beforeunload: mientras se envia pide confirmar la salida y despues ya no',
   await expect(page.getByRole('button', { name: 'Enviando…' })).toBeVisible();
   expect(await salida()).toBe(true);
   soltar();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('HOJA REGISTRADA');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoja registrada');
   expect(await salida()).toBe(false);
 });
 
@@ -717,7 +717,7 @@ test('clave_envio: UUID generada al abrir la confirmacion y reutilizada en el re
   await enviar(page).click();
   await expect(avisos(page)).toContainText('El Libro de Reclamaciones no responde');
   await enviar(page).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('HOJA REGISTRADA');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoja registrada');
   expect(vistas).toHaveLength(2);
   expect(vistas[0].datos.clave_envio).toMatch(UUID);
   expect(vistas[1].datos.clave_envio).toBe(vistas[0].datos.clave_envio);
@@ -733,6 +733,6 @@ test('clave_envio: una nueva confirmacion (tras corregir) genera otra clave', as
   await page.locator('#rc-pedido').fill('Que me devuelvan todo el importe.');
   await revisar(page).click();
   await enviar(page).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('HOJA REGISTRADA');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoja registrada');
   expect(vistas[1].datos.clave_envio).not.toBe(vistas[0].datos.clave_envio);
 });

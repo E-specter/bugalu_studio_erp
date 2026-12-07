@@ -47,7 +47,7 @@ for (const t of tamanos) {
     await page.setViewportSize({ width: t.ancho, height: t.alto });
     await directorio(page);
     await page.goto('/asesorias/');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('PROFESIONALES DEL ESTUDIO');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Profesionales del estudio');
     const lista = page.getByRole('list', { name: 'Profesionales' });
     await expect(page.locator('.dir-item')).toHaveCount(2);
     await expect(page.getByRole('link', { name: /^Ana Beat ?, ver perfil$/ })).toHaveAttribute('href', '/asesorias/profesional/?id=p1');

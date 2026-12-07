@@ -459,3 +459,18 @@ test.describe('S0 NO DISPONIBLES', () => {
     await expect(page.locator('[data-grupos]')).toContainText('NO DISPONIBLE');
   });
 });
+
+// --- Diseno V2 ronda 2 (dev-audit, 2026-12-07): la etiqueta de un equipo no disponible la pinta la isla con variante() ---
+test('vista Stack del Administrador, S0 NO DISPONIBLES: EN REPARACIÓN en Aviso y DE BAJA en Neutra, sin icono `check` (solo Exito lo lleva)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await montar(page, { rol: 'administrador', r: reserva({ equipos: [{ ...MIC, estado: 'en_reparacion' }, { ...COMP, estado: 'baja' }] }) });
+  await stack(page);
+  const etq = (t) => page.locator('.etiqueta:visible', { hasText: t }).first();
+  await expect(etq('EN REPARACIÓN')).toBeVisible();
+  await expect(etq('EN REPARACIÓN')).toHaveClass(/etiqueta-aviso/);
+  await expect(etq('EN REPARACIÓN')).not.toHaveClass(/etiqueta-(neutra|exito)/);
+  await expect(etq('DE BAJA')).toHaveClass(/etiqueta-neutra/);
+  await expect(etq('DE BAJA')).not.toHaveClass(/etiqueta-aviso/);
+  for (const t of ['EN REPARACIÓN', 'DE BAJA']) await expect(etq(t).locator('svg'), t).toHaveCount(0);
+  expect(await etq('EN REPARACIÓN').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(243, 227, 166)');
+});

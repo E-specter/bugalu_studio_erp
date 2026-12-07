@@ -448,3 +448,14 @@ for (const t of anchos) {
     }
   }
 }
+
+// --- Diseno V2 ronda 2 (dev-audit, 2026-12-07): el requisito cumplido no repite icono; solo el `check` de su etiqueta Exito ---
+test('profesional F5: cada requisito cumplido lleva un solo icono (el `check` de CUMPLIDO); el pendiente, su circulo y PENDIENTE sin icono', async ({ page }) => {
+  await fichaPropia(page, profesional(['precio']));
+  await page.goto(IR_PROPIA);
+  const items = lista(page).getByRole('listitem');
+  await expect(items).toHaveCount(4);
+  const filas = await items.evaluateAll((lis) => lis.map((li) => ({ texto: li.querySelector('.etiqueta')?.textContent.trim(), total: li.querySelectorAll('svg').length, enEtiqueta: li.querySelectorAll('.etiqueta svg').length })));
+  expect(filas.filter((f) => f.texto === 'CUMPLIDO')).toEqual(Array(3).fill({ texto: 'CUMPLIDO', total: 1, enEtiqueta: 1 }));
+  expect(filas.filter((f) => f.texto === 'PENDIENTE')).toEqual([{ texto: 'PENDIENTE', total: 1, enEtiqueta: 0 }]);
+});

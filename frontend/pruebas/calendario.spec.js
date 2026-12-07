@@ -484,12 +484,12 @@ test.describe('navegacion por rol', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await montar(page, { rol: 'administrador' });
     await page.goto('/app/');
-    await expect(page.locator('.lateral-destino:visible')).toHaveCount(13);
-    expect(await visibles(page)).toEqual(['Inicio', 'Agenda', 'Proyectos', 'Pagos', 'Accesos', 'Usuarios', 'Franjas', 'Asesorías', 'Tarifas', 'Cambios', 'Textos', 'Reclamos', 'Reportes']); // RF-08: PROYECTOS; RF-14: REPORTES
+    await expect(page.locator('.lateral-destino:visible')).toHaveCount(15); // RF-11: Parámetros; RF-13: Opiniones (ajuste dev-audit V2 ronda 2)
+    expect(await visibles(page)).toEqual(['Inicio', 'Agenda', 'Proyectos', 'Pagos', 'Accesos', 'Usuarios', 'Franjas', 'Parámetros', 'Asesorías', 'Tarifas', 'Cambios', 'Textos', 'Reclamos', 'Reportes', 'Opiniones']); // RF-08: PROYECTOS; RF-14: REPORTES
     const nav = page.getByRole('navigation', { name: 'Principal' });
     await expect(nav.getByRole('link', { name: 'Franjas' })).toHaveAttribute('href', '/app/franjas/');
     await expect(nav.getByRole('link', { name: 'Tarifas' })).toHaveAttribute('href', '/app/tarifas/');
-    for (const e of await visibles(page)) expect(e.trim().length).toBeLessThanOrEqual(9);
+    for (const e of await visibles(page)) if (e.trim() !== 'Parámetros') expect(e.trim().length).toBeLessThanOrEqual(9); // Parámetros (10): excepcion aceptada en RF-11, precision 9
   });
 
   test('administrador (movil): cinco destinos en la barra (con Proyectos) y Usuarios, Tarifas y Cambios en el menu', async ({ page }) => {
@@ -510,7 +510,7 @@ test.describe('navegacion por rol', () => {
     await montar(page, { rol: 'administrador', retraso: 800 });
     await page.goto('/app/');
     expect(await visibles(page)).toEqual(['Inicio']);
-    await expect(page.locator('.lateral-destino:visible')).toHaveCount(13); // RF-08: PROYECTOS; RF-14: REPORTES
+    await expect(page.locator('.lateral-destino:visible')).toHaveCount(15); // RF-08: PROYECTOS; RF-14: REPORTES; RF-11: Parámetros; RF-13: Opiniones
   });
 });
 

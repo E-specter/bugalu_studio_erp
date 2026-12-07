@@ -36,7 +36,7 @@ for (const t of tamanos) {
     await page.setViewportSize({ width: t.ancho, height: t.alto });
     const { vistas } = await base(page);
     await page.goto('/app/pagos/');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('PAGOS');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagos');
     await expect(page.getByRole('link', { name: 'Editar datos para pagar' })).toHaveAttribute('href', '/app/pagos/datos');
     await expect(page.getByRole('main').getByRole('link', { name: 'POR VALIDAR', exact: true })).toHaveAttribute('aria-current', 'true');
     await expect(page.getByRole('main').getByRole('link', { name: 'APROBADOS', exact: true })).toHaveAttribute('href', '/app/pagos/?estado=aprobado');
@@ -150,7 +150,7 @@ for (const t of tamanos) {
     await page.setViewportSize({ width: t.ancho, height: t.alto });
     await base(page, { detalle: pago({ monto: '200.00', monto_coincide: false }) });
     await page.goto(REVISAR);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('REVISAR PAGO');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Revisar pago');
     await expect(page.locator('.encabezado-descripcion')).toHaveText('Ana Pérez · Al reservar de la reserva R-2026-00042');
     const img = page.getByRole('img', { name: 'Captura del comprobante de Ana Pérez, Yape, S/ 200,00' });
     await expect(img).toBeVisible();
@@ -184,7 +184,7 @@ test('revisar un pago de proyecto: folio al proyecto, rótulos «Proyecto», sin
   const consola = vigilarConsola(page);
   await base(page, { detalle: pago({ reserva: PROYECTO, cuota: { id: 'c1', hito: 'al_encargar', monto: '225.00' } }) });
   await page.goto(REVISAR);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('REVISAR PAGO');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Revisar pago');
   const seccion = page.getByRole('region', { name: /Proyecto$/ });
   await expect(seccion.getByRole('link', { name: 'P-2026-00012' })).toHaveAttribute('href', '/app/proyectos/detalle?id=y1');
   await expect(seccion.getByText('Proyecto', { exact: true })).toBeVisible(); // rotulo del dt
@@ -205,7 +205,7 @@ for (const hito of ['al_encargar', 'al_aprobar_version', 'ronda_extra']) {
   test(`revisar un pago de proyecto: el hito ${hito} sale con un texto legible, no con su identificador`, async ({ page }) => {
     await base(page, { detalle: pago({ reserva: PROYECTO, cuota: { id: 'c1', hito, monto: '225.00' } }) });
     await page.goto(REVISAR);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('REVISAR PAGO');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Revisar pago');
     await expect(page.getByText(new RegExp(hito))).toHaveCount(0);
   });
 }
@@ -394,7 +394,7 @@ for (const t of tamanos) {
     await page.setViewportSize({ width: t.ancho, height: t.alto });
     await baseDatos(page);
     await page.goto('/app/pagos/datos');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('DATOS PARA PAGAR');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Datos para pagar');
     for (const n of ['Transferencia bancaria', 'Yape', 'Plin', 'Tarjeta']) await expect(metodo(page, n)).toBeVisible();
     await expect(metodo(page, 'Yape').getByRole('textbox')).toHaveValue('999 888 777 · Bugalú SAC');
     await expect(metodo(page, 'Yape').getByRole('checkbox', { name: /Activo/ })).toBeChecked();
@@ -470,7 +470,7 @@ test('navegacion (escritorio): PAGOS cuarto (tras PROYECTOS) con contador y text
   await page.setViewportSize({ width: 1440, height: 900 });
   await base(page);
   await page.goto('/app/');
-  expect(await visibles(page)).toEqual(['Inicio', 'Agenda', 'Proyectos', 'Pagos', 'Accesos', 'Usuarios', 'Franjas', 'Parámetros', 'Asesorías', 'Tarifas', 'Cambios', 'Textos', 'Reclamos', 'Reportes']); // RF-08: PROYECTOS; RF-14: REPORTES; RF-11 p.9d: PARÁMETROS
+  expect(await visibles(page)).toEqual(['Inicio', 'Agenda', 'Proyectos', 'Pagos', 'Accesos', 'Usuarios', 'Franjas', 'Parámetros', 'Asesorías', 'Tarifas', 'Cambios', 'Textos', 'Reclamos', 'Reportes', 'Opiniones']); // RF-08: PROYECTOS; RF-14: REPORTES; RF-11 p.9d: PARÁMETROS; RF-13: Opiniones (ajuste dev-audit V2 ronda 2)
   const enlace = page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: /Pagos/ });
   await expect(enlace).toHaveAttribute('href', '/app/pagos/');
   await expect(enlace).toHaveAccessibleName('Pagos 2 pagos por validar');
