@@ -1,0 +1,88 @@
+{
+  "navegacion": {
+    "logo": "Bugalú Studio, inicio",
+    "menu": "Menú",
+    "enlaces": [
+      { "clave": "enfoque", "texto": "Nuestro enfoque", "href": "/#enfoque" },
+      { "clave": "asesorias", "texto": "Asesorías", "href": "/asesorias/" },
+      { "clave": "reservar", "texto": "Reservar", "href": "/reservar/" },
+      { "clave": "acceso", "texto": "Entrar", "href": "/acceso/" }
+    ],
+    "accion": { "texto": "Cuéntanos tu proyecto", "href": "/asesorias/agendar" }
+  },
+  "hero": {
+    "antetitulo": "PRODUCCIÓN MUSICAL · GUÍA ARTÍSTICA",
+    "titular": { "acento": "Tu identidad.", "resto": "El punto de partida de tu sonido." },
+    "apoyo": "Versatilidad creativa para cualquier género musical. Preparamos y guiamos cada proyecto desde tu concepto, tus referencias y lo que buscas transmitir, cuidando cada detalle de la producción.",
+    "accion": { "texto": "Cuéntanos tu proyecto", "href": "/asesorias/agendar" },
+    "enlace": { "texto": "Conoce nuestro enfoque", "href": "#enfoque" },
+    "pieArte": ["EXPRESIÓN CON CARÁCTER", "EXPERIMENTACIÓN CON INTENCIÓN"]
+  },
+  "franja": {
+    "valores": ["CREATIVIDAD", "TÉCNICA", "PASIÓN"],
+    "separador": "|",
+    "etiqueta": "#DONDELOSSONIDOSCONVERGEN"
+  },
+  "enfoque": {
+    "indice": "01 / NUESTRO ENFOQUE",
+    "titulo": "No partimos de un género. Partimos de ti.",
+    "apoyo": "Trabajamos desde la identidad de cada artista para dar dirección al proyecto, sin limitar la creatividad a un género musical.",
+    "bloqueA": {
+      "titulo": "La intención marca el camino.",
+      "items": [
+        { "numero": "01", "titulo": "Preparación personalizada", "texto": "Cada proyecto parte de tus requerimientos, tu identidad y lo que buscas comunicar." },
+        { "numero": "02", "titulo": "Guía artística", "texto": "Asesorías con productores para explorar tu concepto, tus referencias e inspiraciones." }
+      ]
+    },
+    "bloqueB": {
+      "titulo": "Del sonido al detalle.",
+      "item": { "numero": "03", "titulo": "Revisión minuciosa", "texto": "Atención a los arreglos, las grabaciones, las ediciones y las masterizaciones." },
+      "contrapunto": ["Arreglos.", "Grabaciones.", "Ediciones.", "Masterizaciones."]
+    }
+  },
+  "asesorias": {
+    "indice": "02 / ASESORÍAS ESPECIALIZADAS",
+    "titulo": "Tu proyecto. Otra mirada.",
+    "apoyo": "Una conversación con nuestros productores para explorar el concepto artístico, las referencias e inspiraciones y la identidad de tu proyecto.",
+    "modalidades": [
+      { "titulo": "Independiente", "texto": "Una asesoría especializada que puedes contratar por separado." },
+      { "titulo": "Dentro de tu proyecto", "texto": "La guía artística también puede formar parte del trabajo de producción." }
+    ],
+    "accion": { "texto": "Solicitar asesoría", "href": "/asesorias/agendar" },
+    "nota": "Presencial en el estudio o en otro ambiente del local. También por videollamada."
+  },
+  "ficha": {
+    "indice": "03 / ENFOQUE CREATIVO",
+    "titulo": "Una asesoría que toma forma.",
+    "apoyo": "La asesoría independiente se concreta en una Ficha de Enfoque Creativo: dirección artística, planificación y alcance de producción en un mismo documento.",
+    "rotulo": "Tres piezas. Un enfoque.",
+    "piezas": [
+      { "rotulo": "01 / CÓMO AVANZAREMOS", "titulo": "Hoja de Ruta del Proyecto", "texto": "Etapas, prioridades y puntos de revisión para dar dirección al recorrido." },
+      { "rotulo": "02 / QUÉ REALIZAREMOS", "titulo": "Brief de Producción y Cotización", "texto": "Objetivos, servicios, entregables, exclusiones y presupuesto del proyecto." },
+      { "rotulo": "03 / QUÉ CONSTRUIREMOS", "titulo": "Blueprint de Producción", "texto": "Concepto, identidad, referencias, intención sonora y enfoque de arreglos." }
+    ]
+  },
+  "cierre": {
+    "indice": "04 / CUÉNTANOS TU PROYECTO",
+    "titulo": "Hablemos de tu idea.",
+    "apoyo": "Queremos aportar al desarrollo del arte y del artista. Cuéntanos qué estás creando y qué buscas transmitir.",
+    "subtitulo": "Presencial, o por videollamada.",
+    "texto": "Priorizamos conversar en el estudio o en otro ambiente del mismo local. También puedes elegir un encuentro virtual.",
+    "accion": { "texto": "Cuéntanos tu proyecto", "href": "/asesorias/agendar" },
+    "ayuda": "Elige la modalidad y un horario disponible para solicitar tu asesoría.",
+    "rotulo": { "antes": "SOLICITUD", "signo": "≠", "lectura": "no es", "despues": "CONFIRMACIÓN" },
+    "nota": "La asesoría se confirma después de revisar el comprobante del pago del 50 % o del 100 % del servicio, enviado por correo."
+  },
+  "pie": {
+    "lema": ["EXPRESIÓN CON CARÁCTER.", "EXPERIMENTACIÓN CON INTENCIÓN."],
+    "navegacion": [
+      { "texto": "Nuestro enfoque", "href": "/#enfoque" },
+      { "texto": "Asesorías", "href": "/asesorias/" },
+      { "texto": "Reservar", "href": "/reservar/" },
+      { "texto": "Cuéntanos tu proyecto", "href": "/asesorias/agendar" }
+    ],
+    "estudio": { "rotulo": "ESTUDIO", "valor": "Lima · Perú" },
+    "tecnica": ["Aural Perú E.I.R.L. · RUC 20615656128 · Av. Javier Prado Este 5920, La Molina, Lima", "Bugalú Studio © 2026"],
+    "etiqueta": "#DONDELOSSONIDOSCONVERGEN"
+  }
+}

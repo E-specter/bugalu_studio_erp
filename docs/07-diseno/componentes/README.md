@@ -41,7 +41,7 @@ Todos los componentes interactivos los cumplen; cada ficha solo documenta lo que
 | Panel | [panel](panel.md) | `componentes/Panel.astro` | Implementado |
 | Encabezado de pantalla | [encabezado-pantalla](encabezado-pantalla.md) | `componentes/EncabezadoPantalla.astro` | Implementado |
 | Cabecera de app | [cabecera-app](cabecera-app.md) | `componentes/CabeceraApp.astro` | Implementado |
-| Cabecera pública | [cabecera-publica](cabecera-publica.md) | `componentes/CabeceraPublica.astro` | Por implementar (V2) |
+| Cabecera pública | [cabecera-publica](cabecera-publica.md) | `componentes/CabeceraPublica.astro` | Implementado (en `LayoutPublico`) |
 | Navegación lateral | [navegacion-lateral](navegacion-lateral.md) | `componentes/NavegacionLateral.astro` | Implementado |
 | Navegación táctil | [navegacion-tactil](navegacion-tactil.md) | `componentes/NavegacionTactil.astro` | Implementado |
 | Pasos | [pasos](pasos.md) | `componentes/Pasos.astro` | Implementado |

@@ -1,0 +1,163 @@
+---
+import Boton from './Boton.astro';
+import LogoApilado from '../assets/logo-apilado.svg';
+import landing from '../contenido/landing.json';
+
+interface Props {
+  actual?: 'enfoque' | 'asesorias' | 'reservar' | 'acceso';
+}
+const { actual } = Astro.props as Props;
+const nav = landing.navegacion;
+---
+
+<!-- La clase publico-cabecera la usa la regla de impresion de LayoutBase. -->
+<header class="publico-cabecera">
+  <div class="cp-barra">
+    <!-- Lavanda sobre navy según logotipo.md (9,05:1); el logo usa currentColor. -->
+    <a href="/" class="cp-logo" aria-label={nav.logo}>
+      <LogoApilado aria-hidden="true" focusable="false" />
+    </a>
+    <button type="button" class="cp-menu" popovertarget="menu-publico">{nav.menu}</button>
+    <nav id="menu-publico" class="cp-nav" aria-label="Principal" popover>
+      <ul class="cp-enlaces">
+        {nav.enlaces.map((e) => (
+          <li><a href={e.href} aria-current={e.clave === actual ? 'page' : undefined}>{e.texto}</a></li>
+        ))}
+      </ul>
+      <Boton variante="acento" href={nav.accion.href} class="cp-accion">{nav.accion.texto}</Boton>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .publico-cabecera {
+    background: var(--color-fondo-invertido);
+    color: var(--color-texto-invertido);
+  }
+  .cp-barra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espacio-8);
+    box-sizing: border-box;
+    min-block-size: var(--medida-cabecera-movil);
+    max-inline-size: var(--medida-contenedor-max);
+    margin-inline: auto;
+    padding: var(--espacio-2) var(--espacio-4);
+    anchor-name: --cp-barra;
+  }
+  .cp-logo {
+    display: inline-block;
+    color: var(--color-marca-lavanda); /* logotipo.md: lavanda sobre navy */
+    padding: var(--espacio-1-5);
+  }
+  .cp-logo :global(svg) {
+    block-size: var(--medida-logo-min);
+    inline-size: auto;
+  }
+  .cp-menu,
+  .cp-enlaces a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--medida-control-tactil);
+    color: var(--color-texto-invertido);
+    font-family: var(--fuente-familia-texto);
+    font-size: var(--fuente-tamano-lectura);
+    text-decoration: none;
+  }
+  .cp-menu {
+    padding: 0 var(--espacio-2);
+    background: none;
+    border: 0;
+    border-block-end: var(--borde-grosor-base) solid transparent;
+    cursor: pointer;
+  }
+  /* Menú abierto: el botón lleva el subrayado de página actual; aria-expanded lo anuncia el navegador. */
+  .cp-menu:has(~ .cp-nav:popover-open) {
+    border-block-end-color: var(--color-texto-invertido);
+  }
+  .cp-enlaces a {
+    border-block-end: var(--borde-grosor-base) solid transparent;
+  }
+  .cp-enlaces a:hover {
+    border-block-end-color: var(--color-borde-tecnico);
+  }
+  .cp-enlaces a[aria-current='page'] {
+    border-block-end-color: var(--color-texto-invertido);
+  }
+  .cp-enlaces {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .publico-cabecera :global(:focus-visible) {
+    outline-color: var(--color-foco-invertido);
+  }
+
+  /* Compacta: panel bajo la barra. Sin soporte de popover el atributo se ignora y el panel se ve siempre. */
+  .cp-nav {
+    position: fixed;
+    inset: var(--medida-cabecera-movil) 0 auto 0;
+    box-sizing: border-box;
+    inline-size: 100%;
+    margin: 0;
+    padding: var(--espacio-2) var(--espacio-4) var(--espacio-4);
+    background: var(--color-fondo-invertido);
+    border: 0;
+    color: var(--color-texto-invertido);
+  }
+  .cp-nav:popover-open {
+    display: block;
+  }
+  .cp-nav :global(.cp-accion) {
+    inline-size: 100%;
+    margin-block-start: var(--espacio-4);
+  }
+  @supports (position-anchor: --cp-barra) {
+    .cp-nav {
+      position-anchor: --cp-barra;
+      inset: anchor(bottom) 0 auto 0;
+    }
+  }
+
+  @media (min-width: 37.5em) { /* punto-quiebre-tableta */
+    .cp-barra {
+      padding-inline: var(--espacio-10-5);
+    }
+    .cp-nav {
+      padding-inline: var(--espacio-10-5);
+    }
+  }
+
+  /* Completa: logo, enlaces y botón en una fila; el panel deja de ser popover visualmente. */
+  @media (min-width: 64em) { /* punto-quiebre-escritorio */
+    .cp-barra {
+      min-block-size: var(--medida-cabecera-escritorio);
+      padding-inline: var(--espacio-17);
+    }
+    .cp-menu {
+      display: none;
+    }
+    .cp-nav {
+      position: static;
+      display: flex;
+      flex: 1;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--espacio-8);
+      inline-size: auto;
+      padding: 0;
+      overflow: visible;
+    }
+    .cp-enlaces {
+      flex-direction: row;
+      gap: var(--espacio-8);
+    }
+    .cp-nav :global(.cp-accion) {
+      inline-size: auto;
+      margin: 0;
+    }
+  }
+</style>

@@ -1,9 +1,13 @@
 ---
+import LogoApilado from '../assets/logo-apilado.svg';
+import landing from '../contenido/landing.json';
+
 interface Props {
   variante?: 'completa' | 'acceso';
   class?: string;
 }
 const { variante = 'completa', class: clase } = Astro.props as Props;
+const pie = landing.pie;
 const enlaces = [
   { texto: 'Términos de uso', href: '/legal/terminos-de-uso/' },
   { texto: 'Política de privacidad', href: '/legal/privacidad/' },
@@ -15,16 +19,37 @@ const enlaces = [
 
 <footer class:list={['pie', `pie-${variante}`, clase]}>
   <div class="pie-contenido">
-    <nav aria-label="Legal">
+    {variante === 'completa' && (
+      <div class="pie-marca">
+        <!-- Lavanda sobre navy según logotipo.md (9,05:1); el logo usa currentColor. -->
+        <a href="/" class="pie-logo" aria-label={landing.navegacion.logo}>
+          <LogoApilado aria-hidden="true" focusable="false" />
+        </a>
+        <p class="pie-lema">{pie.lema.map((l) => <span>{l}</span>)}</p>
+        <nav aria-label="Secundaria">
+          <ul class="pie-secundaria">
+            {pie.navegacion.map((e) => <li><a href={e.href}>{e.texto}</a></li>)}
+          </ul>
+        </nav>
+        <div class="pie-estudio">
+          <p class="pie-rotulo">{pie.estudio.rotulo}</p>
+          <p>{pie.estudio.valor}</p>
+        </div>
+      </div>
+    )}
+    <nav aria-label="Legal" class="pie-legal">
       <ul class="pie-enlaces">
         {enlaces.map((e) => <li><a href={e.href}>{e.texto}</a></li>)}
       </ul>
     </nav>
     {variante === 'completa' && (
-      <>
-        <p class="pie-tecnica">Aural Perú E.I.R.L. · RUC 20615656128 · Av. Javier Prado Este 5920, La Molina, Lima</p>
-        <p class="pie-tecnica">Bugalú Studio © 2026</p>
-      </>
+      <div class="pie-linea">
+        <div>
+          <p class="pie-tecnica">{pie.tecnica[0]}</p>
+          <p class="pie-tecnica">{pie.tecnica[1]}</p>
+        </div>
+        <p class="pie-tecnica">{pie.etiqueta}</p>
+      </div>
     )}
   </div>
 </footer>
@@ -79,16 +104,119 @@ const enlaces = [
     font-size: var(--fuente-tamano-micro);
     text-transform: uppercase; /* la razon social se escribe como en los Terminos; el estilo tecnico la pone en mayusculas */
   }
-  @media (min-width: 90em) { /* punto-quiebre-amplio */
-    .pie-completa .pie-contenido {
-      padding-inline: var(--espacio-12);
-    }
-  }
   @media (min-width: 37.5em) { /* punto-quiebre-tableta: en fila */
     .pie-enlaces {
       flex-direction: row;
       flex-wrap: wrap;
       column-gap: var(--espacio-4); /* la altura tactil de cada enlace ya separa las filas */
+    }
+  }
+
+  /* Completa (V2): navy, fila de marca, regla, fila legal y linea tecnica. */
+  .pie-completa {
+    padding-block: var(--espacio-17);
+    background: var(--color-fondo-invertido);
+    border: 0;
+    color: var(--color-texto-invertido);
+  }
+  .pie-completa .pie-contenido {
+    gap: var(--espacio-10-5);
+  }
+  .pie-completa a {
+    color: var(--color-texto-invertido);
+  }
+  .pie-completa :focus-visible {
+    outline-color: var(--color-foco-invertido);
+  }
+  .pie-marca {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--espacio-6);
+  }
+  .pie-logo {
+    display: inline-block;
+    justify-self: start;
+    color: var(--color-marca-lavanda); /* logotipo.md: lavanda sobre navy */
+  }
+  .pie-logo :global(svg) {
+    block-size: var(--medida-logo-min);
+    inline-size: auto;
+  }
+  .pie-lema,
+  .pie-rotulo {
+    color: var(--color-texto-invertido);
+    font-size: var(--fuente-tamano-pequeno);
+    line-height: var(--fuente-interlineado-interfaz);
+  }
+  .pie-lema span {
+    display: block;
+  }
+  .pie-secundaria {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pie-secundaria a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--medida-control-tactil);
+    font-size: var(--fuente-tamano-lectura);
+    text-decoration: none;
+  }
+  .pie-completa a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: var(--borde-grosor-base);
+  }
+  .pie-estudio p {
+    font-size: var(--fuente-tamano-lectura);
+  }
+  .pie-estudio .pie-rotulo {
+    font-size: var(--fuente-tamano-pequeno);
+  }
+  .pie-completa .pie-legal {
+    padding-block-start: var(--espacio-10-5);
+    border-block-start: var(--borde-grosor-fino) solid var(--color-texto-invertido);
+  }
+  .pie-completa .pie-enlaces a {
+    color: var(--color-texto-invertido);
+  }
+  .pie-completa .pie-tecnica {
+    color: var(--color-texto-invertido); /* texto-secundario no va sobre navy */
+    font-family: var(--fuente-familia-texto);
+    font-size: var(--fuente-tamano-pequeno);
+  }
+  .pie-linea {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-4);
+  }
+  @media (min-width: 37.5em) { /* punto-quiebre-tableta */
+    .pie-completa .pie-contenido {
+      padding-inline: var(--espacio-10-5);
+    }
+    .pie-marca {
+      grid-template-columns: repeat(2, 1fr);
+      column-gap: var(--espacio-5);
+    }
+  }
+  @media (min-width: 64em) { /* punto-quiebre-escritorio */
+    .pie-completa .pie-contenido {
+      padding-inline: var(--espacio-17);
+    }
+    .pie-marca {
+      grid-template-columns: repeat(12, 1fr);
+      column-gap: var(--espacio-6-5);
+    }
+    .pie-logo { grid-column: 1 / 4; }
+    .pie-lema { grid-column: 4 / 7; }
+    .pie-marca nav { grid-column: 7 / 10; }
+    .pie-estudio { grid-column: 10 / 13; }
+    .pie-linea {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
     }
   }
 </style>

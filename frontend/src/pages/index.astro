@@ -1,8 +1,487 @@
 ---
 import LayoutPublico from '../layouts/LayoutPublico.astro';
+import Boton from '../componentes/Boton.astro';
+import ContornosHero from '../assets/patrones/contornos-hero.svg';
+import ContornosEnfoque from '../assets/patrones/contornos-enfoque.svg';
+import landing from '../contenido/landing.json';
+
+// Todo el texto sale de landing.json; si falta una clave de región, la compilación falla (landing.md, Estados).
+const { hero, franja, enfoque, asesorias, ficha, cierre } = landing;
 ---
 
-<LayoutPublico titulo="Inicio">
-  <h1>Bugalú Studio</h1>
-  <p>Página de prueba del layout público.</p>
+<LayoutPublico titulo="Producción musical y guía artística" completo>
+  <!-- 1. Hero -->
+  <section class="navy hero" aria-labelledby="titular">
+    <div class="rej">
+      <div class="hero-texto">
+        <p class="indice entra" style="--n: 0">{hero.antetitulo}</p>
+        <h1 id="titular" class="titular-hero entra entra-titular" style="--n: 1">
+          <span class="acento">{hero.titular.acento}</span>
+          <span>{hero.titular.resto}</span>
+        </h1>
+        <p class="entradilla entra" style="--n: 2">{hero.apoyo}</p>
+        <div class="acciones entra" style="--n: 3">
+          <Boton variante="acento" tamano="grande" href={hero.accion.href}>{hero.accion.texto}</Boton>
+          <Boton variante="terciario" href={hero.enlace.href}>{hero.enlace.texto}</Boton>
+        </div>
+      </div>
+      <figure class="hero-arte">
+        <ContornosHero aria-hidden="true" focusable="false" />
+        <figcaption class="indice">{hero.pieArte.map((l) => <span>{l}</span>)}</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 1b. Franja -->
+  <div class="navy franja">
+    <div class="franja-fila">
+      <p class="indice">
+        {franja.valores.map((v, i) => (
+          <>
+            {i > 0 && <span aria-hidden="true"> {franja.separador} </span>}
+            <span>{v}</span>
+          </>
+        ))}
+      </p>
+      <p class="indice">{franja.etiqueta}</p>
+    </div>
+  </div>
+
+  <!-- 1c. Transición a lienzo -->
+  <div class="transicion" aria-hidden="true"></div>
+
+  <!-- 2. Nuestro enfoque -->
+  <section class="seccion" aria-labelledby="enfoque">
+    <div class="rej cab-centrada rev">
+      <p class="indice">{enfoque.indice}</p>
+      <h2 id="enfoque" tabindex="-1" class="titular-hero">{enfoque.titulo}</h2>
+      <p class="entradilla">{enfoque.apoyo}</p>
+    </div>
+
+    <div class="rej bloque rev">
+      <div class="enf-a-texto">
+        <h3 class="titulo-seccion">{enfoque.bloqueA.titulo}</h3>
+        {enfoque.bloqueA.items.map((it) => (
+          <article class="item">
+            <p class="indice">{it.numero}</p>
+            <h4>{it.titulo}</h4>
+            <p>{it.texto}</p>
+          </article>
+        ))}
+      </div>
+      <div class="enf-a-arte"><ContornosEnfoque aria-hidden="true" focusable="false" /></div>
+    </div>
+
+    <div class="rej bloque rev">
+      <div class="enf-b-texto">
+        <h3 class="titulo-seccion">{enfoque.bloqueB.titulo}</h3>
+        <article class="item">
+          <p class="indice">{enfoque.bloqueB.item.numero}</p>
+          <h4>{enfoque.bloqueB.item.titulo}</h4>
+          <p>{enfoque.bloqueB.item.texto}</p>
+        </article>
+      </div>
+      <p class="contrapunto">{enfoque.bloqueB.contrapunto.map((p) => <span>{p}</span>)}</p>
+    </div>
+  </section>
+
+  <!-- 3. Asesorías -->
+  <section class="seccion" aria-labelledby="asesorias">
+    <div class="rej ases">
+      <p class="indice ases-indice rev">{asesorias.indice}</p>
+      <h2 id="asesorias" tabindex="-1" class="titulo-seccion ases-titulo rev">{asesorias.titulo}</h2>
+      <p class="ases-apoyo rev">{asesorias.apoyo}</p>
+      <div class="ases-modalidades rev">
+        {asesorias.modalidades.map((m) => (
+          <div>
+            <h3>{m.titulo}</h3>
+            <p>{m.texto}</p>
+          </div>
+        ))}
+      </div>
+      <div class="ases-accion rev">
+        <Boton variante="primario" tamano="grande" href={asesorias.accion.href}>{asesorias.accion.texto}</Boton>
+      </div>
+      <p class="ases-nota rev">{asesorias.nota}</p>
+    </div>
+  </section>
+
+  <!-- 4. Enfoque creativo -->
+  <section class="seccion" aria-labelledby="ficha">
+    <div class="rej fic">
+      <p class="indice fic-cab rev">{ficha.indice}</p>
+      <h2 id="ficha" tabindex="-1" class="titulo-seccion fic-cab rev">{ficha.titulo}</h2>
+      <p class="fic-apoyo rev">{ficha.apoyo}</p>
+      <p class="indice fic-cab rev">{ficha.rotulo}</p>
+      {ficha.piezas.map((p, i) => (
+        <article class={`pieza pieza-${i + 1} rev`} style={`--n: ${i}`}>
+          <p class="indice">{p.rotulo}</p>
+          <h3 class="titulo-seccion">{p.titulo}</h3>
+          <p>{p.texto}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <!-- 4b. Transición a navy -->
+  <div class="transicion transicion-vuelta" aria-hidden="true"></div>
+
+  <!-- 5. Cierre -->
+  <section class="navy cierre" aria-labelledby="cuentanos">
+    <div class="rej">
+      <div class="cierre-izq rev">
+        <p class="indice">{cierre.indice}</p>
+        <h2 id="cuentanos" tabindex="-1" class="titular-hero acento">{cierre.titulo}</h2>
+        <p class="entradilla">{cierre.apoyo}</p>
+      </div>
+      <div class="cierre-der rev">
+        <h3 class="titulo-subtitulo">{cierre.subtitulo}</h3>
+        <p>{cierre.texto}</p>
+        <div class="acciones">
+          <Boton variante="acento" tamano="grande" href={cierre.accion.href}>{cierre.accion.texto}</Boton>
+        </div>
+        <p>{cierre.ayuda}</p>
+        <p class="indice">
+          {cierre.rotulo.antes} <span aria-hidden="true">{cierre.rotulo.signo}</span><span class="visualmente-oculto"> {cierre.rotulo.lectura} </span> {cierre.rotulo.despues}
+        </p>
+        <p>{cierre.nota}</p>
+      </div>
+    </div>
+  </section>
 </LayoutPublico>
+
+<style>
+  /* Retícula de la landing: 4, 8 y 12 columnas (landing.md, Retícula y escala). */
+  .rej {
+    display: grid;
+    /* Móvil: 4 columnas de medianil espacio-4 donde todo ocupa el ancho; una sola pista equivale y deja que las clases de abajo ganen sin subir la especificidad. */
+    grid-template-columns: minmax(0, 1fr);
+    box-sizing: border-box;
+    max-inline-size: var(--medida-contenedor-max);
+    margin-inline: auto;
+    padding-inline: var(--espacio-4);
+  }
+
+  /* Fondos y color de texto */
+  .navy {
+    background: var(--color-fondo-invertido);
+    color: var(--color-texto-invertido);
+  }
+  .navy :is(h1, h2, h3, p, figcaption) {
+    color: var(--color-texto-invertido);
+  }
+  .navy .acento {
+    color: var(--color-texto-acento);
+  }
+  .navy :global(:focus-visible) {
+    outline-color: var(--color-foco-invertido);
+  }
+  /* Terciario sobre navy (boton.md): texto invertido. */
+  .navy :global(.boton-terciario) {
+    color: var(--color-texto-invertido);
+  }
+
+  /* Tipografía: Unbounded solo en titulares, en tipo oración (tipografia.md). */
+  h1, h2, h3, h4 {
+    margin: 0;
+    color: var(--color-texto-principal);
+    font-family: var(--fuente-familia-display);
+    font-weight: var(--fuente-peso-display);
+    line-height: var(--fuente-interlineado-titulo);
+    text-transform: none;
+    overflow-wrap: break-word;
+  }
+  .titular-hero {
+    font-size: var(--fuente-tamano-hero);
+    line-height: var(--fuente-interlineado-display);
+  }
+  .titulo-seccion {
+    font-size: var(--fuente-tamano-seccion);
+  }
+  h4,
+  .titulo-subtitulo,
+  .ases-modalidades h3 {
+    font-size: var(--fuente-tamano-subtitulo);
+  }
+  h2[tabindex='-1'] {
+    scroll-margin-block-start: var(--espacio-12); /* deja ver el índice al llegar por el ancla */
+  }
+  h1 .acento {
+    display: block;
+  }
+  .indice {
+    margin: 0;
+    font-size: var(--fuente-tamano-pequeno);
+    font-weight: var(--fuente-peso-medio);
+    line-height: var(--fuente-interlineado-interfaz);
+  }
+  figcaption span {
+    display: block;
+  }
+  .entradilla {
+    font-size: var(--fuente-tamano-titulo-sm);
+  }
+  .item p:last-child,
+  .pieza > p:last-child,
+  .ases-modalidades p {
+    color: var(--color-texto-cuerpo);
+  }
+
+  /* Hero */
+  .hero {
+    padding-block: var(--espacio-17);
+  }
+  .hero-texto {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-6);
+    align-items: flex-start;
+  }
+  .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espacio-6);
+  }
+  .hero-arte {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-4);
+    max-inline-size: calc(var(--espacio-20) * 4); /* 20 rem en móvil */
+    margin: var(--espacio-10-5) 0 0;
+  }
+  .hero-arte :global(svg),
+  .enf-a-arte :global(svg) {
+    inline-size: 100%;
+    block-size: auto;
+  }
+
+  /* Franja y transiciones: estáticas, no se mueven. */
+  .franja {
+    padding-block: var(--espacio-4);
+  }
+  .franja-fila {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-2);
+    box-sizing: border-box;
+    max-inline-size: var(--medida-contenedor-max);
+    margin-inline: auto;
+    padding-inline: var(--espacio-4);
+  }
+  .transicion {
+    block-size: var(--espacio-17);
+    background: var(--efecto-transicion-seccion);
+  }
+  .transicion-vuelta {
+    transform: rotate(180deg);
+  }
+
+  /* Secciones en lienzo */
+  .seccion {
+    --separacion: var(--espacio-17);
+    padding-block: calc(var(--separacion) / 2);
+  }
+  .cab-centrada {
+    row-gap: var(--espacio-4);
+    text-align: center;
+  }
+  .cab-centrada p {
+    margin-inline: auto;
+  }
+  .bloque {
+    row-gap: var(--espacio-10-5);
+    margin-block-start: var(--espacio-17);
+  }
+  .enf-a-texto,
+  .enf-b-texto {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-4);
+  }
+  .item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-2);
+  }
+  .enf-a-arte {
+    max-inline-size: calc(var(--espacio-20) * 4);
+  }
+  .contrapunto {
+    margin: 0;
+    color: var(--color-texto-principal);
+    font-family: var(--fuente-familia-display);
+    font-weight: var(--fuente-peso-display);
+    font-size: var(--fuente-tamano-subtitulo); /* móvil y tableta: «Masterizaciones.» no cabe a 30 px */
+    line-height: var(--fuente-interlineado-titulo);
+    overflow-wrap: break-word;
+  }
+  .contrapunto span {
+    display: block;
+  }
+
+  /* Asesorías: móvil en orden del DOM; las columnas de escritorio no lo cambian. */
+  .ases {
+    row-gap: var(--espacio-4);
+  }
+  .ases-modalidades {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-6);
+    margin-block: var(--espacio-4);
+  }
+  .ases-modalidades div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-2);
+  }
+  .ases-accion {
+    margin-block-start: var(--espacio-4);
+  }
+
+  /* Ficha */
+  .fic {
+    row-gap: var(--espacio-4);
+  }
+  .pieza {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-4);
+    margin-block-start: var(--espacio-6);
+  }
+
+  /* Cierre */
+  .cierre {
+    padding-block: var(--espacio-17);
+  }
+  .cierre-izq,
+  .cierre-der {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-4);
+    align-items: flex-start;
+  }
+  .cierre-der {
+    margin-block-start: var(--espacio-10-5);
+  }
+  .cierre-der .acciones {
+    margin-block: var(--espacio-2);
+  }
+
+  /* Movimiento: solo CSS, solo opacity y transform (movimiento.md, Solo en la landing). */
+  @keyframes entrada {
+    from {
+      opacity: 0;
+      transform: translateY(var(--desplaza));
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .entra {
+    --desplaza: var(--espacio-4);
+    animation: entrada var(--movimiento-duracion-amplia) var(--movimiento-curva-estandar) both;
+    animation-delay: calc(var(--n) * var(--movimiento-escalonado));
+  }
+  .entra-titular {
+    animation-duration: var(--movimiento-duracion-escena);
+  }
+  /* Revelado al entrar en pantalla; sin soporte de view() el contenido ya está visible. */
+  @supports (animation-timeline: view()) {
+    .rev {
+      --desplaza: var(--espacio-6-5);
+      animation-name: entrada;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      /* La duración no aplica a una línea de tiempo de scroll: el escalonado se expresa como desfase del rango. */
+      animation-range: entry calc(var(--n, 0) * 10%) entry calc(40% + var(--n, 0) * 10%);
+    }
+  }
+
+  @media (min-width: 37.5em) { /* punto-quiebre-tableta: 8 columnas */
+    .rej {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      column-gap: var(--espacio-5);
+      padding-inline: var(--espacio-10-5);
+    }
+    .franja-fila {
+      padding-inline: var(--espacio-10-5);
+    }
+    .entra {
+      --desplaza: var(--espacio-6-5);
+    }
+    .seccion {
+      --separacion: var(--espacio-20);
+    }
+    .hero-texto { grid-column: 1 / 6; }
+    .hero-arte {
+      grid-column: 6 / 9;
+      align-self: center;
+      max-inline-size: none;
+      margin: 0;
+    }
+    .franja-fila {
+      flex-direction: row;
+      justify-content: space-between;
+    }
+    .enf-a-texto { grid-column: 4 / 9; grid-row: 1; }
+    .enf-a-arte { grid-column: 1 / 4; grid-row: 1; align-self: center; max-inline-size: none; }
+    .enf-b-texto { grid-column: 1 / 5; }
+    .contrapunto { grid-column: 5 / 9; }
+    .cab-centrada > * { grid-column: 1 / -1; }
+    .ases-indice, .ases-titulo, .ases-apoyo, .ases-accion, .ases-nota { grid-column: 5 / 9; }
+    .ases-indice { grid-row: 1; }
+    .ases-titulo { grid-row: 2; }
+    .ases-apoyo { grid-row: 3; }
+    .ases-accion { grid-row: 4; }
+    .ases-nota { grid-row: 5; }
+    .ases-modalidades { grid-column: 1 / 5; grid-row: 1 / 6; align-self: center; margin: 0; }
+    .fic-cab, .fic-apoyo { grid-column: 1 / 7; }
+    .pieza-1 { grid-column: 1 / 6; }
+    .pieza-2 { grid-column: 2 / 7; }
+    .pieza-3 { grid-column: 3 / 8; }
+    .pieza { margin-block-start: var(--espacio-6-5); }
+    .cierre-izq { grid-column: 1 / 5; }
+    .cierre-der { grid-column: 5 / 9; margin-block-start: 0; }
+  }
+
+  @media (min-width: 64em) { /* punto-quiebre-escritorio: 12 columnas */
+    .rej {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--espacio-6-5);
+      padding-inline: var(--espacio-17);
+    }
+    .franja-fila {
+      padding-inline: var(--espacio-17);
+    }
+    .seccion {
+      --separacion: var(--espacio-28);
+    }
+    .transicion {
+      block-size: var(--espacio-28);
+    }
+    .hero-texto { grid-column: 1 / 7; }
+    .hero-arte { grid-column: 8 / 13; }
+    .cab-centrada > * { grid-column: 2 / 12; }
+    .enf-a-arte { grid-column: 1 / 6; }
+    .enf-a-texto { grid-column: 7 / 13; }
+    .enf-b-texto { grid-column: 1 / 6; }
+    .contrapunto {
+      grid-column: 7 / 13;
+      font-size: var(--fuente-tamano-seccion);
+      margin-block-start: var(--espacio-10-5); /* desfase de ruptura */
+    }
+    .ases-indice, .ases-titulo, .ases-apoyo, .ases-accion, .ases-nota { grid-column: 7 / 13; }
+    .ases-modalidades { grid-column: 1 / 6; }
+    .fic-apoyo { grid-column: 1 / 7; }
+    .fic-cab { grid-column: 1 / 8; }
+    .pieza { margin-block-start: var(--espacio-10-5); }
+    .pieza-1 { grid-column: 1 / 7; }
+    .pieza-2 { grid-column: 3 / 9; }
+    .pieza-3 { grid-column: 5 / 11; }
+    .cierre-izq { grid-column: 1 / 7; }
+    .cierre-der { grid-column: 7 / 13; }
+  }
+</style>
