@@ -7,13 +7,13 @@ depende_de: [diseno-tokens, fund-tipografia]
 
 # Campo
 
-Capa "Campo" del brief de proyecto (`141:28788`: "Etiqueta y ayuda" + "Entrada"), campos de acceso (`112:363`, `112:367`) y "Búsqueda" del directorio de clientes (`161:842`). Entrada de un dato con su etiqueta.
+Capa "Campo" del brief de proyecto (`141:28788`: "Etiqueta y ayuda" + "Entrada"), campos de acceso (`112:363`, `112:367`) y "Búsqueda" del directorio de clientes (`161:842`). Entrada de un dato con su etiqueta. Aspecto del kit 04 del diseño V2 («Pocas preguntas. Bien hechas.», aprobado el 2026-12-07, [resumen](../figma-v2/resumen-cambios.md), fila 17): campo del color de la superficie, borde fino, radio suave y sin sombra.
 
 ## Anatomía
 
 1. Etiqueta: `fuente-familia-tecnica`, `fuente-peso-medio`, `fuente-tamano-micro`, mayúsculas. Indicador de obligatorio: texto "(obligatorio)", no solo asterisco. En la estructura Acceso lleva el prefijo `//` (`// CORREO REGISTRADO`) como adorno: `content: "// " / ""` en `::before`, para que no se lea; lo aplica el layout de acceso, no el componente.
 2. Ayuda opcional a la derecha de la etiqueta o debajo: `fuente-tamano-pequeno`, `color-texto-secundario`.
-3. Entrada: `color-fondo-claro`, `borde-grosor-base` `color-borde-fuerte`, `borde-radio-ninguno`, `sombra-plana` (`112:365`), alto `medida-control-base`, relleno `espacio-4`, valor en `fuente-familia-texto` `fuente-tamano-base`.
+3. Entrada: `color-fondo-superficie`, `borde-grosor-fino` `color-borde-fuerte`, `borde-radio-control`, **sin sombra**, alto `medida-control-base`, relleno `espacio-4`, valor en `fuente-familia-texto` `fuente-tamano-base`.
 4. Mensaje de error bajo la entrada.
 
 Separación etiqueta → entrada: `espacio-2`. Campos en fila: hueco `espacio-3`.
@@ -72,15 +72,17 @@ Comunes: [catálogo](README.md#estados-comunes). Propios:
 
 | Estado | Visual |
 |---|---|
-| Hover | Borde sin cambio; fondo `color-fondo-lienzo` |
-| Foco | Anillo común; la etiqueta no cambia de color |
-| Error | Borde `color-texto-alerta`; mensaje en `color-texto-alerta` con `alert-triangle` y texto que dice cómo corregir |
+| Hover | Borde sin cambio; fondo `color-fondo-claro` |
+| Foco | Foco doble común: el borde sube a `borde-grosor-base` y se suma el anillo. La etiqueta no cambia de color |
+| Error | Borde `borde-grosor-base` en `color-texto-alerta` (6,46:1; el grosor también lo distingue); mensaje en `color-texto-alerta` con `alert-triangle` y texto que dice cómo corregir. En foco, el borde sigue en `color-texto-alerta` y el anillo es el común |
 | Solo lectura | Sin borde de caja, solo regla inferior `borde-grosor-fino`; `readonly` |
-| Deshabilitado | Común; el valor sigue legible |
+| Deshabilitado | Común; el valor sigue legible. El selector segmentado y el interruptor del kit 04 quedan para después de la demo |
 
 ## Tokens
 
-`color-fondo-claro`, `color-fondo-lienzo`, `sombra-plana`, `color-borde-fuerte`, `color-texto-principal`, `color-texto-secundario`, `color-texto-alerta`, `borde-grosor-base`, `borde-grosor-fino`, `borde-radio-ninguno`, `medida-control-base`, `medida-icono-sm`, `espacio-1`, `espacio-2`, `espacio-3`, `espacio-4`, `fuente-*`. Medidor: `color-texto-cuerpo`, `color-texto-exito` y los del [indicador de estado](indicador-estado.md).
+`color-fondo-superficie`, `color-fondo-claro`, `color-borde-fuerte`, `color-texto-principal`, `color-texto-secundario`, `color-texto-alerta`, `borde-grosor-base`, `borde-grosor-fino`, `borde-radio-control`, `medida-control-base`, `medida-icono-sm`, `espacio-1`, `espacio-2`, `espacio-3`, `espacio-4`, `fuente-*`. Medidor: `color-texto-cuerpo`, `color-texto-exito` y los del [indicador de estado](indicador-estado.md).
+
+Deja de usar: `sombra-plana`, `color-fondo-lienzo` (hover), `borde-radio-ninguno`.
 
 ## Relaciones
 

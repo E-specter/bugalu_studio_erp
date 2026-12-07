@@ -47,7 +47,7 @@ Sin navegación lateral: [cabecera-app](../componentes/cabecera-app.md) Flujo + 
 
 ## Landing
 
-Secciones a ancho completo, contenedor `medida-contenedor-max`, separación `espacio-20`. Orden de Figma: hero → manifiesto → pilares → proyectos → servicios → control de versiones → proceso → llamada al portal → pie. Cada sección: índice `[ 01 ]`, título display y descripción. El CTA principal es "Reservar" / "Cotizar" (botón primario grande).
+Diseño V2 (2026-12-07): [cabecera pública](../componentes/cabecera-publica.md), secciones a ancho completo sin marcos sobre la retícula de 12, 8 o 4 columnas, [pie público](../componentes/pie-publico.md) Completa. Composición, copy, retícula y movimiento en la [spec de la landing](../pantallas/landing.md). Cada sección: índice (`01 / NUESTRO ENFOQUE`), título en Unbounded y texto. La acción es el botón Acento «Cuéntanos tu proyecto».
 
 ## Navegación
 

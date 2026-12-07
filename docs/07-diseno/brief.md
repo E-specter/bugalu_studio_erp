@@ -62,6 +62,22 @@ Decisiones `brief:` de la auditoría de cierre (TAREA-203):
 - **Listado vacío:** la acción del vacío es la primaria y la fila de controles no se muestra ([estados del sistema](patrones/estados-sistema.md#vacío)).
 - **Foco no tapado en móvil:** `scroll-padding-top` con `medida-zona-fija-movil` ([estructura de app](patrones/estructura-app.md#app)).
 
+### V2 (2026-12-07)
+
+El usuario aprobó el diseño V2 completo: las 22 recomendaciones, los ajustes de contraste y las 8 respuestas por defecto del [resumen de cambios](figma-v2/resumen-cambios.md) (fuente: [extracción de Figma V2](figma-v2/README.md)). Lema de dirección: **«Expresión con carácter. Experimentación con intención.»** La expresión manda en la landing; el ERP cambia por tokens y cinco componentes. Ya **no rigen**:
+
+- **El naranja `#FF5A1F`.** El acento es la menta (`color-fondo-acento`) y el error es el melocotón «Señal» ([color](fundamentos/color.md)). Ningún hover es naranja.
+- **El botón principal lavanda con hover naranja.** El Primario es navy con sombra menta en el hover; el Acento menta es la acción comercial pública ([botón](componentes/boton.md)).
+- **«Un foco naranja por pantalla».** Ahora: un botón Acento y un aviso Crítico por vista ([color](fundamentos/color.md#reglas), regla 1).
+- **Éxito, aviso y alerta solo como texto.** Hay seis tonos de estado con fondo 300 y texto o relleno 700 ([color](fundamentos/color.md#estados-seis-tonos)).
+- **Mona Sans.** Dos voces: Unbounded Black en todo titular y Geist en lo demás; Geist Mono sigue en el ERP hasta después de la demo ([tipografía](fundamentos/tipografia.md)).
+- **Títulos y botones en mayúsculas técnicas.** Van en tipo oración; las mayúsculas quedan para rótulos cortos (etiquetas, índices, columnas). Sigue la voz: español, de tú, frases cortas.
+- **Radio 0 en todo y sombra lavanda de 4 px en campos.** Radios 0, 4 (controles) y círculo; sombra plana de 6 px según el fondo; campos con borde fino y sin sombra ([forma y elevación](fundamentos/forma-elevacion.md)).
+- **Marcos en la landing.** La landing separa por espacio, escala y fondo, con patrones procedurales en SVG ([landing](pantallas/landing.md)).
+- **Cabecera pública sin menú.** Ahora con navegación ([cabecera pública](componentes/cabecera-publica.md)).
+
+Se mantienen: navy, lavanda, lienzo y tinta; la estructura del ERP (bordes de panel, tablas, densidad, base de 14 px); los puntos de quiebre; el movimiento mecánico (en el ERP, nunca más de 200 ms); WCAG 2.2 AA.
+
 ## Índice
 
 | Tema | Archivo | Estado |
@@ -74,10 +90,10 @@ Decisiones `brief:` de la auditoría de cierre (TAREA-203):
 | Movimiento | [movimiento](fundamentos/movimiento.md) | Borrador (decisión del brief) |
 | Iconografía e imagen | [iconografía e imagen](fundamentos/iconografia-imagen.md) | Borrador |
 | Tokens | [tokens](tokens.md) | Borrador |
-| Componentes | [catálogo](componentes/README.md) (32 fichas) | Borrador |
+| Componentes | [catálogo](componentes/README.md) (33 fichas) | Borrador |
 | Patrones | [patrones](patrones/README.md) (6) | Borrador |
 | Correos | [plantilla de correo](correos/plantilla.md) (HTML, texto plano, `.ics` y bloques por aviso; [ADR-016](../00-proyecto/decisiones/ADR-016-correos-con-plantilla-y-calendario.md)) | Borrador |
-| Pantallas | `pantallas/`: RF-01 ([acceso](pantallas/RF-01-acceso.md), [acceso interno](pantallas/RF-01-acceso-interno.md), [restablecer](pantallas/RF-01-restablecer.md), [perfil](pantallas/RF-01-perfil.md), [solicitudes](pantallas/RF-01-solicitudes.md)); RF-02 ([tarifas](pantallas/RF-02-tarifas.md)); RF-03 ([calendario](pantallas/RF-03-calendario.md), [franjas](pantallas/RF-03-franjas.md)); RF-04 ([reservar](pantallas/RF-04-reservar.md), [mis reservas](pantallas/RF-04-mis-reservas.md)); RF-05 ([registrar pago](pantallas/RF-05-registrar-pago.md), [pagos](pantallas/RF-05-pagos.md)); RF-15, etapa A ([directorio](pantallas/RF-15-directorio.md), [perfil público](pantallas/RF-15-perfil-publico.md), [ficha](pantallas/RF-15-ficha.md), [horarios](pantallas/RF-15-horarios.md), [administración](pantallas/RF-15-administracion.md)); RF-16 ([formulario](pantallas/RF-16-formulario.md), [confirmación y constancia](pantallas/RF-16-confirmacion-y-constancia.md), [mis reclamos](pantallas/RF-16-mis-reclamos.md), [bandeja](pantallas/RF-16-bandeja.md), [transcribir](pantallas/RF-16-transcribir.md), [correos](pantallas/RF-16-correos.md)); RF-17 ([registro y aceptaciones](pantallas/RF-17-registro-y-aceptaciones.md), [perfil](pantallas/RF-17-perfil.md), [textos legales](pantallas/RF-17-textos-legales.md)); RF-18 ([acciones del Administrador](pantallas/RF-18-acciones-administrador.md), [cancelar](pantallas/RF-18-cancelar.md), [créditos](pantallas/RF-18-creditos.md), [devoluciones](pantallas/RF-18-devoluciones.md), [reprogramar](pantallas/RF-18-reprogramar.md)); RF-19 ([estado del calendario](pantallas/RF-19-estado-calendario.md)); RF-20 ([cambios sensibles](pantallas/RF-20-cambios-sensibles.md), [registro de cambios](pantallas/RF-20-registro-cambios.md)) | Borrador; el resto se especifica por RF desde el brief |
+| Pantallas | `pantallas/`: [landing](pantallas/landing.md) (V2); RF-01 ([acceso](pantallas/RF-01-acceso.md), [acceso interno](pantallas/RF-01-acceso-interno.md), [restablecer](pantallas/RF-01-restablecer.md), [perfil](pantallas/RF-01-perfil.md), [solicitudes](pantallas/RF-01-solicitudes.md)); RF-02 ([tarifas](pantallas/RF-02-tarifas.md)); RF-03 ([calendario](pantallas/RF-03-calendario.md), [franjas](pantallas/RF-03-franjas.md)); RF-04 ([reservar](pantallas/RF-04-reservar.md), [mis reservas](pantallas/RF-04-mis-reservas.md)); RF-05 ([registrar pago](pantallas/RF-05-registrar-pago.md), [pagos](pantallas/RF-05-pagos.md)); RF-15, etapa A ([directorio](pantallas/RF-15-directorio.md), [perfil público](pantallas/RF-15-perfil-publico.md), [ficha](pantallas/RF-15-ficha.md), [horarios](pantallas/RF-15-horarios.md), [administración](pantallas/RF-15-administracion.md)); RF-16 ([formulario](pantallas/RF-16-formulario.md), [confirmación y constancia](pantallas/RF-16-confirmacion-y-constancia.md), [mis reclamos](pantallas/RF-16-mis-reclamos.md), [bandeja](pantallas/RF-16-bandeja.md), [transcribir](pantallas/RF-16-transcribir.md), [correos](pantallas/RF-16-correos.md)); RF-17 ([registro y aceptaciones](pantallas/RF-17-registro-y-aceptaciones.md), [perfil](pantallas/RF-17-perfil.md), [textos legales](pantallas/RF-17-textos-legales.md)); RF-18 ([acciones del Administrador](pantallas/RF-18-acciones-administrador.md), [cancelar](pantallas/RF-18-cancelar.md), [créditos](pantallas/RF-18-creditos.md), [devoluciones](pantallas/RF-18-devoluciones.md), [reprogramar](pantallas/RF-18-reprogramar.md)); RF-19 ([estado del calendario](pantallas/RF-19-estado-calendario.md)); RF-20 ([cambios sensibles](pantallas/RF-20-cambios-sensibles.md), [registro de cambios](pantallas/RF-20-registro-cambios.md)) | Borrador; el resto se especifica por RF desde el brief |
 
 ## Transversales
 
