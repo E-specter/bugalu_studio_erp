@@ -73,13 +73,29 @@ CLIENTES_NUEVOS: list[dict[str, Any]] = [
 # Los perfiles de las cuentas que ya existian (sin contrasena conocida): solo se completan.
 CUENTAS_EXISTENTES: dict[str, dict[str, Any]] = {
     ARTISTA: {
+        "nombre": "Renzo Gutiérrez Salas",
         "dni": "45871236",
         "domicilio": "Av. Javier Prado Este 1234, San Borja, Lima",
         "redes": [("instagram", "@demobeats.pe"), ("spotify", "Demo Beats")],
     },
-    ADMIN: {"dni": "40123456", "domicilio": "Calle Los Cedros 150, La Molina, Lima", "redes": []},
-    PROFESIONAL: {"dni": "41236789", "domicilio": "Av. Larco 890, Miraflores, Lima", "redes": []},
-    TECNICO: {"dni": "46209831", "domicilio": "Jr. Huaraz 456, Breña, Lima", "redes": []},
+    ADMIN: {
+        "nombre": "Carla Rivas Ugarte",
+        "dni": "40123456",
+        "domicilio": "Calle Los Cedros 150, La Molina, Lima",
+        "redes": [],
+    },
+    PROFESIONAL: {
+        "nombre": "Pablo Andrés Medina Cárdenas",
+        "dni": "41236789",
+        "domicilio": "Av. Larco 890, Miraflores, Lima",
+        "redes": [],
+    },
+    TECNICO: {
+        "nombre": "Jorge Luis Huamán Flores",
+        "dni": "46209831",
+        "domicilio": "Jr. Huaraz 456, Breña, Lima",
+        "redes": [],
+    },
 }
 
 PERSONAL_NUEVO = {
@@ -130,6 +146,7 @@ async def _completar(d: Demo, correo: str, datos: dict[str, Any]) -> None:
     cuerpo: dict[str, Any] = {
         "documento": {"tipo": "dni", "numero": datos["dni"]},
         "domicilio": datos["domicilio"],
+        **({"nombre": datos["nombre"]} if "nombre" in datos else {}),
         "redes": [{"red": r, "valor": v} for r, v in datos["redes"]],
     }
     if grupo:
