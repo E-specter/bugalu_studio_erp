@@ -3,6 +3,7 @@
 import { defineConfig } from '@playwright/test';
 
 const PUERTO = Number(process.env.PUERTO_PRUEBAS) || 4351;
+process.env.PUERTO_PRUEBAS = String(PUERTO); // puertos.js (ORIGEN) lo lee en los workers: sin esto su 4321 por defecto no coincide con baseURL y las pruebas que enrutan ORIGEN caen por timeout
 const SALIDA = `node_modules/.cache/dist-auditoria-${PUERTO}`;
 const servir = `npm run preview -- --outDir ${SALIDA} --port ${PUERTO}`;
 

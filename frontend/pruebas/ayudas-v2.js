@@ -1,13 +1,14 @@
 // Ayudas del diseno V2 (dev-audit, ronda 3): medidas de texto que no dependen de que pantalla se mire.
 
 // Palabras partidas: una palabra de una etiqueta visible cuyo texto ocupa mas de una linea (Range.getClientRects > 1).
-export const palabrasPartidas = (page, sel = '.etiqueta') => page.evaluate((s) => {
+// Con `cortePorGuion` se tolera el salto de linea justo despues de un guion («PRE- / RESERVADA»), decision de leader (ronda 4).
+export const palabrasPartidas = (page, sel = '.etiqueta', cortePorGuion = false) => page.evaluate(([s, guion]) => {
   const malas = [];
   for (const e of document.querySelectorAll(s)) {
     if (!e.checkVisibility()) continue;
     const andar = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     for (let n = andar.nextNode(); n; n = andar.nextNode()) {
-      for (const m of n.textContent.matchAll(/\S+/g)) {
+      for (const m of n.textContent.matchAll(guion ? /[^\s-]+-?/g : /\S+/g)) {
         const r = document.createRange();
         r.setStart(n, m.index);
         r.setEnd(n, m.index + m[0].length);
@@ -17,7 +18,7 @@ export const palabrasPartidas = (page, sel = '.etiqueta') => page.evaluate((s) =
     }
   }
   return malas;
-}, sel);
+}, [sel, cortePorGuion]);
 
 // Etiquetas visibles que se salen de su celda o caja (td, th, li, .cal-celda) o del viewport.
 export const etiquetasFuera = (page, sel = '.etiqueta') => page.evaluate((s) => [...document.querySelectorAll(s)]

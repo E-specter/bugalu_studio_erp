@@ -1886,3 +1886,24 @@ for (const rol of ['administrador', 'cliente']) {
     });
   }
 }
+
+// --- Diseno V2 ronda 4 (dev-audit, 2026-12-07): Boton con white-space: normal; «Revisar» sigue en una sola linea en la lista de proyectos ---
+for (const ancho of [1024, 1440]) {
+  test(`lista de proyectos a ${ancho} px: «Revisar» en una linea y dentro de su boton y su celda en todas las filas`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await montarLista(page);
+    await page.goto('/app/proyectos/');
+    await expect(filas(page)).toHaveCount(6);
+    const r = await page.evaluate(() => [...document.querySelectorAll('[data-revisar]')].filter((b) => b.checkVisibility()).map((b) => {
+      const rg = document.createRange();
+      rg.selectNodeContents(b.firstChild);
+      const lineas = new Set([...rg.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size;
+      const celda = b.closest('td').getBoundingClientRect();
+      const bb = b.getBoundingClientRect();
+      return { lineas, cabe: b.scrollWidth <= b.clientWidth + 1, enCelda: bb.right <= celda.right + 1 && bb.left >= celda.left - 1, alto: Math.round(bb.height) };
+    }));
+    expect(r.length).toBe(6);
+    expect(r.filter((x) => x.lineas !== 1 || !x.cabe || !x.enCelda)).toEqual([]);
+    expect(new Set(r.map((x) => x.alto)).size, 'todos los botones Revisar con la misma altura').toBe(1);
+  });
+}

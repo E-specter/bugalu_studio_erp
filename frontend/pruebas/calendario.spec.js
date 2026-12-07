@@ -552,9 +552,41 @@ for (const ancho of [320, 1024, 1440]) {
       await page.evaluate(() => document.querySelectorAll('bugalu-calendario details').forEach((d) => { d.open = true; }));
       await expect(page.locator('bugalu-calendario .etiqueta:visible', { hasText: 'PAGO POR VALIDAR' }).first()).toBeVisible(); // a 320 px puede salir en la celda y en el resumen del dia
       await page.screenshot({ path: `pruebas/capturas/v2-ronda3-agenda-${rol}-${ancho}.png`, fullPage: true });
-      expect(await palabrasPartidas(page, 'bugalu-calendario .etiqueta')).toEqual([]);
+      expect(await palabrasPartidas(page, 'bugalu-calendario .etiqueta', true)).toEqual([]); // «Pre-reservada» puede partirse tras el guion (decision de leader)
       expect(await etiquetasFuera(page, 'bugalu-calendario .etiqueta')).toEqual([]);
       expect(await desbordeDocumento(page)).toBeLessThanOrEqual(0);
     });
   }
+}
+
+// --- Diseno V2 ronda 4 (dev-audit, 2026-12-07): «PAGO POR VALIDAR» dentro de su propia caja y de su celda en la semana a 1440 px ---
+for (const rol of ['personal', 'administrador']) {
+  test(`agenda semanal (${rol}) a 1440 px: el texto de «PAGO POR VALIDAR» cabe en su etiqueta y la etiqueta en su celda`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const disp = disponibilidad({ conDetalle: true });
+    disp.ocupados[0].detalle.pago_por_validar = true;
+    await montar(page, { rol, disp });
+    await page.route(`${API}/asignaciones/pendientes`, (r) => r.fulfill(json(200, [])));
+    await page.goto('/app/agenda/?vista=semana&fecha=2026-11-16');
+    const e = page.locator('bugalu-calendario .etiqueta:visible', { hasText: 'PAGO POR VALIDAR' }).first();
+    await expect(e).toBeVisible();
+    const m = await e.evaluate((n) => {
+      const r = n.getBoundingClientRect();
+      const cs = getComputedStyle(n);
+      const txt = document.createRange();
+      txt.selectNodeContents(n.querySelector(':scope > span:last-child'));
+      const t = txt.getBoundingClientRect();
+      const celda = n.closest('td, th, li, .cal-celda').getBoundingClientRect();
+      return {
+        etiqueta: [Math.round(r.left), Math.round(r.right)], texto: [Math.round(t.left), Math.round(t.right)], celda: [Math.round(celda.left), Math.round(celda.right)],
+        scrollW: n.scrollWidth, clientW: n.clientWidth, lineas: new Set([...txt.getClientRects()].map((x) => Math.round(x.top))).size,
+        relleno: cs.paddingLeft, borde: cs.borderLeftWidth, caja: cs.boxSizing, display: cs.display, ancho: cs.width,
+      };
+    });
+    console.log(JSON.stringify(m));
+    expect(m.scrollW, JSON.stringify(m)).toBeLessThanOrEqual(m.clientW + 1);
+    expect(m.texto[1], JSON.stringify(m)).toBeLessThanOrEqual(m.etiqueta[1] + 1);
+    expect(m.etiqueta[1], JSON.stringify(m)).toBeLessThanOrEqual(m.celda[1] + 1);
+    await e.screenshot({ path: `pruebas/capturas/v2-ronda4-pago-por-validar-${rol}-1440.png` });
+  });
 }
