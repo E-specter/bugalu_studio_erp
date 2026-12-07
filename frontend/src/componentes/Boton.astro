@@ -2,7 +2,7 @@
 import Icono from './internos/Icono.astro';
 
 interface Props {
-  variante?: 'primario' | 'secundario' | 'peligro';
+  variante?: 'primario' | 'acento' | 'secundario' | 'terciario' | 'peligro';
   tamano?: 'base' | 'grande';
   tipo?: 'button' | 'submit';
   href?: string;
@@ -32,23 +32,27 @@ const atributos = href ? { href } : { type: tipo, disabled: cargando || Boolean(
     box-sizing: border-box;
     min-block-size: var(--medida-control-tactil); /* móvil: medida-control-tactil */
     padding: var(--espacio-2) var(--espacio-5);
+    background: transparent;
     border: var(--borde-grosor-base) solid var(--color-borde-fuerte);
-    border-radius: var(--borde-radio-ninguno);
-    font-family: var(--fuente-familia-titulo);
-    font-weight: var(--fuente-peso-titulo);
+    border-radius: var(--borde-radio-control);
+    font-family: var(--fuente-familia-texto);
+    font-weight: var(--fuente-peso-regular);
     font-size: var(--fuente-tamano-base);
     line-height: var(--fuente-interlineado-interfaz);
     text-align: center;
     text-decoration: none;
-    text-transform: uppercase;
     cursor: pointer;
     transition:
       background-color var(--movimiento-duracion-rapida) var(--movimiento-curva-estandar),
       color var(--movimiento-duracion-rapida) var(--movimiento-curva-estandar),
-      border-color var(--movimiento-duracion-rapida) var(--movimiento-curva-estandar);
+      border-color var(--movimiento-duracion-rapida) var(--movimiento-curva-estandar),
+      box-shadow var(--movimiento-duracion-rapida) var(--movimiento-curva-estandar),
+      transform var(--movimiento-duracion-rapida) var(--movimiento-curva-estandar);
   }
   .boton-grande {
     min-block-size: var(--medida-control-grande);
+    padding-inline: var(--espacio-6-5);
+    font-size: var(--fuente-tamano-lectura);
   }
   @media (min-width: 37.5em) { /* punto-quiebre-tableta */
     .boton-base {
@@ -57,29 +61,65 @@ const atributos = href ? { href } : { type: tipo, disabled: cargando || Boolean(
   }
 
   .boton-primario {
-    background: var(--color-fondo-destacado);
+    background: var(--color-fondo-invertido);
+    color: var(--color-texto-invertido);
+  }
+  .boton-acento {
+    background: var(--color-fondo-acento);
     color: var(--color-texto-principal);
   }
   .boton-secundario {
-    background: var(--color-fondo-superficie);
     color: var(--color-texto-principal);
   }
+  .boton-terciario {
+    padding-inline: 0;
+    border-color: transparent;
+    color: var(--color-texto-principal);
+    text-decoration: underline;
+    text-decoration-thickness: var(--borde-grosor-fino);
+    text-underline-offset: var(--espacio-1);
+  }
   .boton-peligro {
-    background: var(--color-fondo-superficie);
     border-color: var(--color-texto-alerta);
     color: var(--color-texto-alerta);
   }
 
   @media (hover: hover) {
-    .boton-primario:not(:disabled):not([aria-disabled='true']):hover,
+    .boton-primario:not(:disabled):not([aria-disabled='true']):hover {
+      box-shadow: var(--sombra-plana-acento);
+    }
+    .boton-acento:not(:disabled):not([aria-disabled='true']):hover {
+      box-shadow: var(--sombra-plana-fuerte);
+    }
     .boton-secundario:not(:disabled):not([aria-disabled='true']):hover {
-      background: var(--color-fondo-alerta);
-      color: var(--color-texto-sobre-alerta);
+      background: var(--color-fondo-destacado);
+    }
+    .boton-terciario:not(:disabled):not([aria-disabled='true']):hover {
+      text-decoration-thickness: var(--borde-grosor-base);
+      text-decoration-color: var(--color-borde-tecnico);
     }
     .boton-peligro:not(:disabled):not([aria-disabled='true']):hover {
       background: var(--color-fondo-peligro);
       color: var(--color-texto-invertido);
     }
+  }
+
+  /* Pulsado: el boton "baja" lo que mide la sombra y esta pasa a 0. */
+  .boton-primario:not(:disabled):not([aria-disabled='true']):active,
+  .boton-acento:not(:disabled):not([aria-disabled='true']):active {
+    transform: translate(var(--sombra-plana-paso), var(--sombra-plana-paso));
+    box-shadow: none;
+  }
+  .boton-secundario:not(:disabled):not([aria-disabled='true']):active {
+    background: var(--color-fondo-destacado);
+  }
+  .boton-terciario:not(:disabled):not([aria-disabled='true']):active {
+    text-decoration-thickness: var(--borde-grosor-base);
+    text-decoration-color: var(--color-borde-fuerte);
+  }
+  .boton-peligro:not(:disabled):not([aria-disabled='true']):active {
+    background: var(--color-fondo-peligro);
+    color: var(--color-texto-invertido);
   }
 
   .boton:disabled,

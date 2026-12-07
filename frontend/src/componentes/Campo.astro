@@ -103,10 +103,9 @@ const clases = ['campo-control', tipo === 'password' && 'campo-control-boton', t
     box-sizing: border-box;
     min-block-size: var(--medida-control-tactil); /* móvil: medida-control-tactil */
     padding: var(--espacio-2) var(--espacio-4);
-    background: var(--color-fondo-claro);
-    border: var(--borde-grosor-base) solid var(--color-borde-fuerte);
-    border-radius: var(--borde-radio-ninguno);
-    box-shadow: var(--sombra-plana);
+    background: var(--color-fondo-superficie);
+    border: var(--borde-grosor-fino) solid var(--color-borde-fuerte);
+    border-radius: var(--borde-radio-control);
     color: var(--color-texto-principal);
     font-family: var(--fuente-familia-texto);
     font-size: var(--fuente-tamano-base);
@@ -143,10 +142,15 @@ const clases = ['campo-control', tipo === 'password' && 'campo-control-boton', t
 
   @media (hover: hover) {
     .campo-control:not(:disabled):not([readonly]):hover {
-      background: var(--color-fondo-lienzo);
+      background: var(--color-fondo-claro);
     }
   }
+  /* Foco doble: el borde sube a grosor base y se suma el anillo global. */
+  .campo-control:focus-visible {
+    border-width: var(--borde-grosor-base);
+  }
   .campo-control[aria-invalid='true'] {
+    border-width: var(--borde-grosor-base);
     border-color: var(--color-texto-alerta);
   }
   .campo-control[readonly] {
@@ -154,11 +158,10 @@ const clases = ['campo-control', tipo === 'password' && 'campo-control-boton', t
     background: transparent;
     border-width: 0;
     border-block-end: var(--borde-grosor-fino) solid var(--color-borde-fuerte);
-    box-shadow: none;
+    border-radius: 0;
   }
   .campo-control:disabled {
     opacity: var(--efecto-opacidad-capa);
-    box-shadow: none;
     cursor: not-allowed;
   }
 </style>

@@ -1,7 +1,7 @@
 ---
 interface Props {
   variante?: 'linea' | 'barra';
-  tono?: 'correcto' | 'pendiente' | 'problema' | 'neutro';
+  tono?: 'correcto' | 'pendiente' | 'en-curso' | 'problema' | 'neutro';
   texto: string;
   dato?: string;
   activo?: boolean;
@@ -43,7 +43,7 @@ const { variante = 'linea', tono = 'neutro', texto, dato, activo = false, class:
     flex: none;
     inline-size: var(--medida-senal);
     block-size: var(--medida-senal);
-    border-radius: 50%;
+    border-radius: var(--borde-radio-circulo);
     background: var(--color-texto-secundario);
   }
   .indicador-correcto .indicador-senal {
@@ -51,6 +51,9 @@ const { variante = 'linea', tono = 'neutro', texto, dato, activo = false, class:
   }
   .indicador-pendiente .indicador-senal {
     background: var(--color-texto-aviso);
+  }
+  .indicador-en-curso .indicador-senal {
+    background: var(--color-texto-en-curso);
   }
   .indicador-problema .indicador-senal {
     background: var(--color-texto-alerta);

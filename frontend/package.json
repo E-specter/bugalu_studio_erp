@@ -14,7 +14,6 @@
     "@astrojs/check": "^0.9.12",
     "@fontsource/geist": "^5.3.0",
     "@fontsource/geist-mono": "^5.3.0",
-    "@fontsource/mona-sans": "^5.3.0",
     "@fontsource/unbounded": "^5.3.0",
     "@supabase/supabase-js": "^2.119.0",
     "astro": "^7.4.12",

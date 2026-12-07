@@ -37,7 +37,6 @@ h1, h2, h3 {
   margin: 0;
   overflow-wrap: break-word; /* Unbounded es ancha: a letra de 20 px una palabra larga no debe desbordar */
   color: var(--color-texto-principal);
-  text-transform: uppercase;
 }
 
 h1 {
@@ -48,8 +47,8 @@ h1 {
 }
 
 h2, h3 {
-  font-family: var(--fuente-familia-titulo);
-  font-weight: var(--fuente-peso-titulo);
+  font-family: var(--fuente-familia-display);
+  font-weight: var(--fuente-peso-display);
   line-height: var(--fuente-interlineado-titulo);
 }
 
@@ -76,10 +75,11 @@ img, svg {
   max-inline-size: 100%;
 }
 
-/* Anillo de foco de las fichas: solo con teclado, nunca se elimina sin sustituto. */
+/* Foco doble (V2): anillo separado del borde, que el control sube a grosor base. Aparece al instante, sin transicion. */
 :focus-visible {
   outline: var(--borde-grosor-base) solid var(--color-foco-anillo);
   outline-offset: var(--borde-grosor-base);
+  transition: none;
 }
 
 /* Destino de "Saltar al contenido": recibe el foco sin anillo; el anillo vuelve en el primer control (estructura-app). */
