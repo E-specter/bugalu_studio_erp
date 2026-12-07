@@ -1,42 +1,45 @@
 # ruff: noqa: E501 - SQL y textos de demostracion en una linea
-"""Archivos de muestra generados sin librerias externas: WAV cortos, capturas y fotos en PNG."""
+"""Archivos de muestra generados sin librerias externas: WAV de 45 s, capturas y fotos en PNG."""
 
 import math
 import struct
 import zlib
+from array import array
 from collections.abc import Sequence
+from functools import cache
 
 FRECUENCIA = 48000
 
 
-def wav(segundos: float, base_hz: float, cuerpo: float = 1.0) -> bytes:
-    """WAV PCM de 24 bits, 48 kHz, estereo: un acorde con ataque y caida (suena a musica, no a tono)."""
+@cache
+def wav(segundos: float, base_hz: float) -> bytes:
+    """WAV PCM de 24 bits, 48 kHz, estereo: progresion de acordes con envolvente, bombo a 120 bpm y swell de volumen."""
     n = int(FRECUENCIA * segundos)
-    notas = (1.0, 1.25, 1.5, 2.0)  # acorde mayor con octava
-    marcas = bytearray()
+    tono = 2 ** (1 / 12)
+    # i - VI - III - VII en menor: semitonos de la fundamental, 3 notas por acorde, 2 s cada uno
+    acordes = ((0, 3, 7), (-4, 0, 3), (3, 7, 10), (-2, 2, 5))
+    muestras = array("i")
     for i in range(n):
         t = i / FRECUENCIA
-        envolvente = (
-            min(1.0, t / 0.04) * min(1.0, (segundos - t) / 0.4) * (0.6 + 0.4 * math.sin(t * 3))
-        )
-        muestra = sum(
-            math.sin(2 * math.pi * base_hz * k * t) / (j + 1) for j, k in enumerate(notas)
-        )
-        muestra *= 0.18 * cuerpo * envolvente
-        izquierda = int(muestra * 8388607)
-        derecha = int(muestra * 0.92 * 8388607)
-        marcas += izquierda.to_bytes(3, "little", signed=True) + derecha.to_bytes(
-            3, "little", signed=True
-        )
+        pos = t % 2.0  # posicion dentro del acorde
+        notas = acordes[int(t // 2) % 4]
+        cuerpo = sum(math.sin(2 * math.pi * base_hz * tono**s * t) for s in notas) / 3
+        cuerpo *= min(1.0, pos / 0.03) * math.exp(-pos * 0.9)  # ataque y caida de cada acorde
+        fase = t % 0.5  # bombo cada medio segundo, mas fuerte en el primer tiempo del compas
+        acento = 1.0 if t % 2.0 < 0.5 else 0.6
+        bombo = math.sin(2 * math.pi * (45 * fase + 55 * (1 - math.exp(-fase * 30)) / 30)) * math.exp(-fase * 9) * acento
+        swell = 0.55 + 0.45 * math.sin(t * 0.35) ** 2  # secciones suaves y fuertes
+        fin = min(1.0, t / 0.05) * min(1.0, (segundos - t) / 0.5)
+        m = (0.55 * cuerpo + 0.45 * bombo) * swell * fin * 0.8
+        muestras.append(int(m * 8388607))
+        muestras.append(int(m * 0.92 * 8388607))
+    crudo = muestras.tobytes()  # int32 little-endian: se descarta el byte alto
+    datos = bytearray(len(crudo) // 4 * 3)
+    for k in range(3):
+        datos[k::3] = crudo[k::4]
     fmt = struct.pack("<HHIIHH", 1, 2, FRECUENCIA, FRECUENCIA * 6, 6, 24)
-    trozos = b"fmt " + struct.pack("<I", len(fmt)) + fmt + b"data" + struct.pack("<I", len(marcas))
-    return (
-        b"RIFF"
-        + struct.pack("<I", 4 + len(trozos) + len(marcas))
-        + b"WAVE"
-        + trozos
-        + bytes(marcas)
-    )
+    trozos = b"fmt " + struct.pack("<I", len(fmt)) + fmt + b"data" + struct.pack("<I", len(datos))
+    return b"RIFF" + struct.pack("<I", 4 + len(trozos) + len(datos)) + b"WAVE" + trozos + bytes(datos)
 
 
 def _trozo(tipo: bytes, datos: bytes) -> bytes:

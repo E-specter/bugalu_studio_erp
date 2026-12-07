@@ -105,7 +105,7 @@ async def _subir(
     tipo: str,
     hz: float,
     pista: str | None = None,
-    segundos: float = 6.0,
+    segundos: float = 45.0,
 ) -> dict[str, Any]:
     """Reserva la subida, deja el WAV en Storage (con la clave de servicio) y confirma: devuelve la version."""
     id_tema = next(t["id"] for t in p["temas"] if t["nombre"] == tema)
@@ -190,21 +190,21 @@ async def tierra_mia(d: Demo) -> None:
         v1 = await _subir(d, INGENIERA, p, "Tierra Mía", "mezcla", 196.0)
         await _subir(d, INGENIERA, p, "Quilla", "mezcla", 220.0)
         for pista, hz in (("Voz", 261.6), ("Charango", 392.0), ("Guitarra", 329.6)):
-            await _subir(d, INGENIERA, p, "Tierra Mía", "multipista", hz, pista=pista, segundos=5.0)
+            await _subir(d, INGENIERA, p, "Tierra Mía", "multipista", hz, pista=pista)
         await _escuchas(d)
         await _observar(
             d,
             VALE,
             v1["id"],
             [
-                (1200, "voz", "La voz entra un poco baja en el primer verso; súbela unos dos dB."),
+                (12000, "voz", "La voz entra un poco baja en el primer verso; súbela unos dos dB."),
                 (
-                    3400,
+                    27000,
                     "instrumentos",
                     "El charango se pierde en el estribillo, dale más presencia.",
                 ),
                 (
-                    5100,
+                    41000,
                     "efectos",
                     "La reverb de la cola final me suena larga, ¿la podemos acortar?",
                 ),
@@ -219,7 +219,7 @@ async def tierra_mia(d: Demo) -> None:
             d,
             VALE,
             v2["id"],
-            [(2500, "balance", "Ahora sí, solo falta afinar el volumen de la quena.")],
+            [(27000, "balance", "Ahora sí, solo falta afinar el volumen de la quena.")],
         )
     await d.api(
         INGENIERA,
@@ -281,7 +281,7 @@ async def calle_oscura(d: Demo) -> None:
         await _subir(d, TECNICO, p, "Noche Eterna", "mezcla", 123.5)
         await _escuchas(d)
         await _observar(
-            d, DIEGO, v["id"], [(2200, "voz", "Quiero el autotune un poco más marcado en el coro.")]
+            d, DIEGO, v["id"], [(12000, "voz", "Quiero el autotune un poco más marcado en el coro.")]
         )
         await d.api(DIEGO, "POST", f"/versiones/{v['id']}/pedir-cambios")
         v2 = await _subir(d, TECNICO, p, "Calle Oscura", "mezcla", 110.0)
@@ -331,7 +331,7 @@ async def _llegar_a_cierre(
                 m = await _subir(d, ingeniero, p, tema, "mezcla", 174.6)
                 await _escuchas(d)
             await d.api(cliente, "POST", f"/versiones/{m['id']}/aprobar")
-            ma = await _subir(d, ingeniero, p, tema, "master", 174.6 + 20 * i, segundos=7.0)
+            ma = await _subir(d, ingeniero, p, tema, "master", 174.6 + 20 * i)
             await _escuchas(d)
             await d.api(cliente, "POST", f"/versiones/{ma['id']}/aprobar")
             await d.api(
@@ -373,7 +373,7 @@ async def cumbre_y_valle(d: Demo) -> None:
         ["Nevado", "Cumbre y Valle"],
         ("260.00", "130.00"),
         ("transferencia", "yape"),
-        (1800, "balance", "La batería tapa un poco el bajo; subir el bajo medio dB."),
+        (12000, "balance", "La batería tapa un poco el bajo; subir el bajo medio dB."),
     )
 
 
@@ -399,7 +399,7 @@ async def luna_de_papel(d: Demo) -> None:
         ["Luna de Papel"],
         ("150.00", "80.00"),
         ("yape", "plin"),
-        (900, "voz", "Los coros del segundo estribillo suenan algo duros."),
+        (27000, "voz", "Los coros del segundo estribillo suenan algo duros."),
     )
     estado = (await d.api(ADMIN, "GET", f"/proyectos/{p['id']}"))["estado"]
     if estado == "en_cierre":
