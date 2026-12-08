@@ -96,6 +96,20 @@ Con el usuario ya registrado y `URL_BASE_DATOS_ADMIN` en `backend/.env`, desde `
 
 Tras cada `npx supabase db reset` los textos legales quedan vacíos. Desde `backend/`, con `URL_BASE_DATOS_ADMIN` en `.env`: `uv run python -m bugalu.herramientas.cargar_textos_legales [carpeta]`. Publica, vigente ya, la primera versión de cada texto sin versiones desde `docs/08-legal/` (versión del frontmatter; condiciones con el anexo de propiedad intelectual; resúmenes de `resumenes-para-pantallas.md`). Es idempotente y no toca un texto que ya tenga versiones. En producción se corre una vez, con los textos ya aprobados por el abogado.
 
+## Datos de demostración (desarrollo)
+
+Puebla la base de desarrollo con datos creíbles para cada módulo. Desde `backend/`:
+
+```bash
+uv run python -m bugalu.herramientas.sembrar_demo            # siembra (idempotente)
+uv run python -m bugalu.herramientas.sembrar_demo --limpiar  # borra lo sembrado
+```
+
+- **Solo desarrollo:** no se ejecuta contra producción.
+- **Clave de servicio:** `CLAVE_SERVICIO_SUPABASE` va por variable de entorno (la herramienta la lee de ahí; el ejemplo del encabezado de `sembrar_demo.py` la toma de `backend/.env` sin imprimirla). Nunca se escribe en la salida ni en los documentos.
+- **`--limpiar`:** borra solo los datos de demo, es decir lo que cuelga de las cuentas `@demo.bugalu.pe`. Las cuentas originales se conservan con sus datos borrados; las creadas por el sembrado se quitan de Auth.
+- **Correos:** los avisos que encola el sembrado se marcan como enviados; no sale ningún correo.
+
 ## Configuración de Supabase que conviene conocer
 
 Tras cambiar `supabase/config.toml`: `npx supabase stop` y `npx supabase start`.

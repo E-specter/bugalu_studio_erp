@@ -1,7 +1,7 @@
 ---
 id: comp-encabezado-pantalla
 titulo: Componente — Encabezado de pantalla
-estado: borrador
+estado: implementado
 depende_de: [diseno-tokens, fund-tipografia]
 ---
 
@@ -14,8 +14,9 @@ Capa "Encabezado de pantalla" (24 apariciones; `161:609`, `145:2885`, `141:28605
 1. Contexto: ruta a la izquierda (`fuente-tamano-pequeno`, `color-texto-secundario`) y fecha o sesión a la derecha (`fuente-familia-tecnica`).
 2. Índice y acción: índice técnico (`fuente-familia-tecnica`, `fuente-tamano-micro`: `[03] TABLERO / PRODUCCIÓN`) y, a la derecha, la acción principal de la vista o un grupo de etiqueta + acción.
 3. Título: `fuente-familia-display`, `fuente-tamano-titulo-lg`, mayúsculas.
-4. Descripción: `fuente-tamano-lectura`, `color-texto-cuerpo`, `medida-linea-lectura`.
-5. Regla: `borde-grosor-base` `color-borde-fuerte` a todo el ancho.
+4. Saludo (opcional, ranura `saludo`): entre el título y la descripción. Sin contenido no ocupa hueco; la clase `encabezado-con-saludo` solo se aplica si la ranura existe.
+5. Descripción: `fuente-tamano-lectura`, `color-texto-cuerpo`, `medida-linea-lectura`.
+6. Regla: `borde-grosor-base` `color-borde-fuerte` a todo el ancho.
 
 Separaciones: `espacio-2` entre contexto e índice, `espacio-3` hasta el título y la descripción; `espacio-6` desde la regla hasta el siguiente bloque.
 
@@ -46,4 +47,4 @@ Siempre el primer bloque de `<main>` en [estructura de app](../patrones/estructu
 
 ## Código
 
-`frontend/src/componentes/EncabezadoPantalla.astro`, props `ruta` (`{ etiqueta, href }[]`, el último es la página actual), `fecha`, `indice`, `titulo`, `descripcion`, `variante` (`app|flujo`); ranura `acciones`.
+`frontend/src/componentes/EncabezadoPantalla.astro`, props `ruta` (`{ etiqueta, href }[]`, el último es la página actual), `fecha`, `indice`, `titulo`, `descripcion`, `variante` (`app|flujo`); ranuras `saludo` (opcional, entre título y descripción) y `acciones`.
