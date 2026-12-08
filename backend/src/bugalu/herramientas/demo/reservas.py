@@ -157,7 +157,7 @@ CITAS = (
         DIEGO,
         "Grabación de voces",
         4,
-        14,
+        16,
         2,
         "por_validar",
         "plin",
@@ -317,7 +317,12 @@ async def _franjas(d: Demo, id_sala: str) -> None:
                 ),
             ).rowcount,
         )
-    mantenimiento = d.dia_habil(6)
+    # el cierre va en un dia sin citas futuras: el corrimiento de dia_habil las puede acercar
+    con_cita = {d.dia_habil(c.dia) for c in CITAS if c.destino not in PASADOS}
+    n = 6
+    while d.dia_habil(n) in con_cita:
+        n += 1
+    mantenimiento = d.dia_habil(n)
     ini, fin = d.en(mantenimiento, 14), d.en(mantenimiento, 16)
     if not d.uno(
         "select 1 from public.cierre_sala where id_sala = %s and inicio = %s", id_sala, ini
