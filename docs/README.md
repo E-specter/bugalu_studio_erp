@@ -80,6 +80,10 @@ Empresa: [requisitos-empresariales](06-operacion/requisitos-empresariales.md) (t
 
 [textos legales](08-legal/README.md) (borradores para revisión de un abogado, [ADR-012](00-proyecto/decisiones/ADR-012-textos-legales-y-consentimientos.md))
 
+## 09 · Evidencias
+
+[evidencias de la demo](09-evidencias/README.md) (capturas con datos de prueba: portal, catálogo y simulador, calendario y reserva, anticipo y comprobante, panel de pagos y operación)
+
 ## Hoja de ruta
 
 | Fase | Entregable | Rol | Estado |
